@@ -7,6 +7,20 @@ import { type Processor, unified } from "unified";
 
 let parser: Processor<Root> | undefined = undefined;
 let autolinkLiteralParser: Processor<Root> | undefined = undefined;
+let inlineParser: Processor<Root> | undefined = undefined;
+
+// Disabled so that every line of the text is inline content
+const blockConstructs = [
+  "blockQuote",
+  "codeFenced",
+  "codeIndented",
+  "definition",
+  "headingAtx",
+  "htmlFlow",
+  "list",
+  "setextUnderline",
+  "thematicBreak",
+];
 
 // A CommonMark parser that also reads GFM autolink literals
 export function markdownAutolinkLiteralParser(): Processor<Root> {
@@ -17,6 +31,14 @@ export function markdownAutolinkLiteralParser(): Processor<Root> {
       micromarkExtensions: [gfmAutolinkLiteral()],
     });
   return autolinkLiteralParser;
+}
+
+// Reads text as a textblock's content: no line of it starts a block
+export function markdownInlineParser(): Processor<Root> {
+  inlineParser ??= unified()
+    .use(remarkParse)
+    .data({ micromarkExtensions: [{ disable: { null: blockConstructs } }] });
+  return inlineParser;
 }
 
 // A CommonMark parser for reading text as Markdown outside the editor's own
