@@ -1,5 +1,6 @@
 import type { PhrasingContent, Root, Text } from "mdast";
 import type { EditorState, Transaction } from "prosemirror-state";
+import type { Processor } from "unified";
 
 import { InputRule } from "prosemirror-inputrules";
 import {
@@ -11,6 +12,16 @@ import {
 import { hasCodeMark, isCodeMarkType } from "./hasCodeMark";
 import { normaliseTitle } from "./linkTransaction";
 import { markdownInlineParser } from "./markdownParser";
+
+// Offsets are into the parsed text
+interface ParsedLink {
+  // Null if the link has no text
+  contentEnd: number | null;
+  end: number;
+  mark: Mark;
+  start: number;
+  textChanges: Array<TextChange>;
+}
 
 interface TextChange {
   end: number;
@@ -28,36 +39,40 @@ interface TypedInput {
   typed: string;
 }
 
-// Typing the ")" of an inline link links the text. The parser decides whether
-// the text ends in a complete link, and reads its text, URL and title as
-// Markdown would. A link that wouldn't mean the same once saved doesn't fire.
-// The link text keeps its marks.
+// Typing the ")" of an inline link or the ">" of an autolink links the text.
+// The parser decides whether the text ends in a complete link, and reads its
+// text, URL and title as Markdown would. A link that wouldn't mean the same
+// once saved doesn't fire. The link text keeps its marks. An autolink in an
+// unfinished link's destination or title belongs to it.
 export function linkInputRule(markType: MarkType): InputRule {
   return new InputRule(
-    /\]\((?:(?!\]\()[\s\S])*\)$/u,
+    /(?:\]\((?:(?!\]\()[\s\S])*\)|<[^\s<>]+>)$/u,
     (state, match, start, end, typed) => {
       const input = typedInput(state, match, start, end, typed);
       if (input === null) {
         return null;
       }
-      const range = parseTrailingLink(input.text);
-      if (range === null) {
+      const link = parseLastLink(markdownInlineParser(), input.text, markType);
+      if (
+        link?.end !== input.text.length ||
+        link.contentEnd === null ||
+        (input.text.startsWith("<", link.start) &&
+          inUnfinishedLink(input.text, link.start)) ||
+        input.textblockStart + link.contentEnd > input.from
+      ) {
         return null;
       }
-      const from = input.textblockStart + range.from;
-      const to = input.textblockStart + range.labelEnd;
-      const mark = markType.create({
-        href: range.href,
-        title: normaliseTitle(range.title),
-      });
+      const from = input.textblockStart + link.start;
+      const to = input.textblockStart + link.contentEnd;
+      // An autolink's text is its URL
+      const urlFrom = input.text.startsWith("<", link.start) ? from : to;
       if (
-        to > input.from ||
         state.doc.rangeHasMark(from, input.from, markType) ||
         hasCodeMark(state.doc, from, from + 1) ||
         hasCodeMark(state.doc, to, input.from) ||
-        marksVary(state.doc, to, input.from) ||
-        !markApplies(state.doc, from + 1, to, mark) ||
-        range.textChanges.some(
+        marksVary(state.doc, urlFrom, input.from) ||
+        !markApplies(state.doc, from + 1, to, link.mark) ||
+        link.textChanges.some(
           (change) =>
             !isTextRun(
               state.doc,
@@ -73,16 +88,27 @@ export function linkInputRule(markType: MarkType): InputRule {
         state.storedMarks ?? state.doc.resolve(input.from).marks(),
       );
       const tr = state.tr.delete(to, end);
-      for (const change of [...range.textChanges].reverse()) {
+      for (const change of [...link.textChanges].reverse()) {
         replaceText(tr, change, input.textblockStart);
       }
       tr.delete(from, from + 1);
       return tr
-        .addMark(from, tr.mapping.map(to), mark)
+        .addMark(from, tr.mapping.map(to), link.mark)
         .setStoredMarks(marksAfter);
     },
     { inCodeMark: false },
   );
+}
+
+// After a "[" and a "](" that no ")" follows yet, in the same paragraph
+function inUnfinishedLink(text: string, offset: number): boolean {
+  const before =
+    text
+      .slice(0, offset)
+      .split(/\n[\t ]*\n/u)
+      .pop() ?? "";
+  const open = before.lastIndexOf("](");
+  return open > before.lastIndexOf(")") && before.lastIndexOf("[", open) !== -1;
 }
 
 // Other Markdown in link text, such as an image or emphasis, is plain text in
@@ -135,17 +161,15 @@ function marksVary(doc: ProseMirrorNode, from: number, to: number): boolean {
   return varies;
 }
 
-// The inline link the text ends with, null if it has no text. The text is read
-// as a textblock's content, so no line of it starts a block.
-function parseTrailingLink(text: string): {
-  from: number;
-  href: string;
-  labelEnd: number;
-  textChanges: Array<TextChange>;
-  title: string | null;
-} | null {
+// The link the text ends with. The text is read as a textblock's content, so no
+// line of it starts a block.
+function parseLastLink(
+  parser: Processor<Root>,
+  text: string,
+  markType: MarkType,
+): ParsedLink | null {
   // A blank line still ends a paragraph, so the link is in the last one
-  const { children: blocks } = markdownInlineParser().parse(text);
+  const { children: blocks } = parser.parse(text);
   const paragraph = blocks[blocks.length - 1] as
     Root["children"][number] | undefined;
   if (paragraph?.type !== "paragraph") {
@@ -153,9 +177,12 @@ function parseTrailingLink(text: string): {
   }
   const link = paragraph.children[paragraph.children.length - 1] as
     PhrasingContent | undefined;
+  const start = link?.position?.start.offset;
+  const end = link?.position?.end.offset;
   if (
     link?.type !== "link" ||
-    link.position?.end.offset !== text.length ||
+    start === undefined ||
+    end === undefined ||
     !isPlainText(link.children)
   ) {
     return null;
@@ -164,23 +191,21 @@ function parseTrailingLink(text: string): {
   if (`${link.url}${link.title ?? ""}`.includes("\ufffc")) {
     return null;
   }
-  const from = link.position.start.offset;
-  const labelEnd = (
-    link.children[link.children.length - 1] as PhrasingContent | undefined
-  )?.position?.end.offset;
-  if (from === undefined || labelEnd === undefined) {
-    return null;
-  }
+  const lastChild = link.children[link.children.length - 1] as
+    PhrasingContent | undefined;
   const changes = textChanges(link.children, text);
   if (changes === null) {
     return null;
   }
   return {
-    from,
-    href: link.url,
-    labelEnd,
+    contentEnd: lastChild?.position?.end.offset ?? null,
+    end,
+    mark: markType.create({
+      href: link.url,
+      title: normaliseTitle(link.title),
+    }),
+    start,
     textChanges: changes,
-    title: link.title ?? null,
   };
 }
 

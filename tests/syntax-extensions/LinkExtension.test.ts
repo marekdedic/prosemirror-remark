@@ -416,6 +416,10 @@ describe("LinkExtension", () => {
       ["[text][id]", "\\[text]\\[id]"],
       ["[a <br/>](https://a.test)", "\\[a \\<br/>]\\(https://a.test)"],
       ["[![x](y)](https://a.test)", "\\[!\\[x]\\(y)]\\(https://a.test)"],
+      ["<www.a.test>", "\\<www.a.test>"],
+      ["<a.test>", "\\<a.test>"],
+      ["\\<https://a.test>", "\\\\\\<https://a.test>"],
+      ["<br/>", "\\<br/>"],
     ] as const)("does not match %s", (input, md) => {
       expect(fx).toTransformInput(
         (b) => [b.p("<cursor>")],
@@ -457,6 +461,87 @@ describe("LinkExtension", () => {
         ")",
         (b) => [b.p("[a\\* ", b.br(), "b](https://a.test)")],
         "\\[a\\\\\\* \\\nb]\\(https://a.test)",
+      );
+    });
+
+    test("matches an autolink", () => {
+      expect(fx).toTransformInlineInput(
+        "<https://a.test>",
+        (b) => [b.link({ href: "https://a.test" }, "https://a.test")],
+        "<https://a.test>",
+      );
+    });
+
+    test("matches an email autolink", () => {
+      expect(fx).toTransformInlineInput(
+        "<a@b.test>",
+        (b) => [b.link({ href: "mailto:a@b.test" }, "a@b.test")],
+        "<a@b.test>",
+      );
+    });
+
+    test("matches an inline link with an autolink as its destination", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "[[text](<https://a.test>)",
+        (b) => [b.p(b.link({ href: "https://a.test" }, "text"))],
+        "[text](https://a.test)",
+      );
+    });
+
+    test("keeps an autolink in the title of an inline link", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        '[[text](https://a.test "<https://b.test>")',
+        (b) => [
+          b.p(
+            b.link(
+              { href: "https://a.test", title: "<https://b.test>" },
+              "text",
+            ),
+          ),
+        ],
+        '[text](https://a.test "<https://b.test>")',
+      );
+    });
+
+    test("matches an autolink in link text", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "[[see <https://a.test>](https://b.test)",
+        (b) => [
+          b.p(
+            "[see ",
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            "](https://b.test)",
+          ),
+        ],
+        "\\[see <https://a.test>]\\(https://b.test)",
+      );
+    });
+
+    test("matches an autolink after a stray link syntax", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("a](b <https://a.test<cursor>")],
+        "cursor",
+        ">",
+        (b) => [
+          b.p("a](b ", b.link({ href: "https://a.test" }, "https://a.test")),
+        ],
+        "a]\\(b <https://a.test>",
+      );
+    });
+
+    test("does not match formatting in part of an autolink", () => {
+      expect(fxInContext).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "<https://a.test/**b**/c>",
+        (b) => [b.p("<https://a.test/", b.strong("b"), "/c>")],
+        "\\<https://a.test/**b**/c>",
       );
     });
 
