@@ -507,19 +507,13 @@ describe("LinkExtension", () => {
       );
     });
 
-    test("matches an autolink in link text", () => {
+    test("lets an inline link take over an autolink in its text", () => {
       expect(fx).toTransformInput(
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[see <https://a.test>](https://b.test)",
-        (b) => [
-          b.p(
-            "[see ",
-            b.link({ href: "https://a.test" }, "https://a.test"),
-            "](https://b.test)",
-          ),
-        ],
-        "\\[see <https://a.test>]\\(https://b.test)",
+        (b) => [b.p(b.link({ href: "https://b.test" }, "see https://a.test"))],
+        "[see https://a.test](https://b.test)",
       );
     });
 

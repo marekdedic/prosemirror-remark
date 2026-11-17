@@ -8,6 +8,7 @@ import { type Processor, unified } from "unified";
 let parser: Processor<Root> | undefined = undefined;
 let autolinkLiteralParser: Processor<Root> | undefined = undefined;
 let inlineParser: Processor<Root> | undefined = undefined;
+let inlineAutolinkLiteralParser: Processor<Root> | undefined = undefined;
 
 // Disabled so that every line of the text is inline content
 const blockConstructs = [
@@ -31,6 +32,20 @@ export function markdownAutolinkLiteralParser(): Processor<Root> {
       micromarkExtensions: [gfmAutolinkLiteral()],
     });
   return autolinkLiteralParser;
+}
+
+// As markdownInlineParser, but also reading GFM autolink literals
+export function markdownInlineAutolinkLiteralParser(): Processor<Root> {
+  inlineAutolinkLiteralParser ??= unified()
+    .use(remarkParse)
+    .data({
+      fromMarkdownExtensions: [gfmAutolinkLiteralFromMarkdown()],
+      micromarkExtensions: [
+        gfmAutolinkLiteral(),
+        { disable: { null: blockConstructs } },
+      ],
+    });
+  return inlineAutolinkLiteralParser;
 }
 
 // Reads text as a textblock's content: no line of it starts a block

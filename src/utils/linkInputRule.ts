@@ -11,13 +11,19 @@ import {
 
 import { hasCodeMark, isCodeMarkType } from "./hasCodeMark";
 import { normaliseTitle } from "./linkTransaction";
-import { markdownInlineParser } from "./markdownParser";
+import {
+  markdownInlineAutolinkLiteralParser,
+  markdownInlineParser,
+} from "./markdownParser";
+import { typedSpaceCharacters } from "./typedSpace";
 
 // Offsets are into the parsed text
 interface ParsedLink {
   // Null if the link has no text
   contentEnd: number | null;
   end: number;
+  // A GFM autolink literal, whose source is its text
+  isLiteral: boolean;
   mark: Mark;
   start: number;
   textChanges: Array<TextChange>;
@@ -39,11 +45,62 @@ interface TypedInput {
   typed: string;
 }
 
+// Typing a space or Enter after a GFM autolink literal links it. The parser
+// decides where it ends, so trailing punctuation stays out. Only a last word
+// with "www.", "http(s)://" or "@" is parsed: mailto: and xmpp: have "@".
+export function autolinkLiteralInputRule(markType: MarkType): InputRule {
+  return new InputRule(
+    new RegExp(
+      `(?:www\\.|https?://|@)[^\\s\\ufffc]*[${typedSpaceCharacters}\\n]$`,
+      "iu",
+    ),
+    (state, match, start, end, typed) => {
+      const input = typedInput(state, match, start, end, typed);
+      if (input === null || (input.typed === "\n" && input.from !== end)) {
+        return null;
+      }
+      // Only the last character ends the literal: autocorrect or an IME can
+      // send more along with it
+      const text = input.text.slice(0, -1);
+      const link = parseLastLink(
+        markdownInlineAutolinkLiteralParser(),
+        text,
+        markType,
+      );
+      // Only punctuation GFM leaves out of the literal may follow it. A literal
+      // in an unfinished link's destination or title is left to that link.
+      if (
+        link?.isLiteral !== true ||
+        /[\s\ufffc]/u.test(text.slice(link.end)) ||
+        inUnfinishedLink(text, link.start)
+      ) {
+        return null;
+      }
+      const tr = state.tr;
+      if (input.typed !== "\n") {
+        tr.insertText(input.typed, input.from, end);
+      }
+      const from = input.textblockStart + link.start;
+      const to = input.textblockStart + link.end;
+      if (
+        tr.doc.rangeHasMark(from, to, markType) ||
+        hasCodeMark(tr.doc, from, to) ||
+        marksVary(tr.doc, from, to, markType) ||
+        !markApplies(tr.doc, from, to, link.mark)
+      ) {
+        return null;
+      }
+      return tr.addMark(from, to, link.mark);
+    },
+    { inCodeMark: false },
+  );
+}
+
 // Typing the ")" of an inline link or the ">" of an autolink links the text.
 // The parser decides whether the text ends in a complete link, and reads its
 // text, URL and title as Markdown would. A link that wouldn't mean the same
-// once saved doesn't fire. The link text keeps its marks. An autolink in an
-// unfinished link's destination or title belongs to it.
+// once saved doesn't fire. The link text keeps its marks, except links typed in
+// it. An autolink in an unfinished link's destination or title belongs to it.
 export function linkInputRule(markType: MarkType): InputRule {
   return new InputRule(
     /(?:\]\((?:(?!\]\()[\s\S])*\)|<[^\s<>]+>)$/u,
@@ -58,7 +115,8 @@ export function linkInputRule(markType: MarkType): InputRule {
         link.contentEnd === null ||
         (input.text.startsWith("<", link.start) &&
           inUnfinishedLink(input.text, link.start)) ||
-        input.textblockStart + link.contentEnd > input.from
+        input.textblockStart + link.contentEnd > input.from ||
+        literalRunsInto(input.text, link)
       ) {
         return null;
       }
@@ -67,10 +125,11 @@ export function linkInputRule(markType: MarkType): InputRule {
       // An autolink's text is its URL
       const urlFrom = input.text.startsWith("<", link.start) ? from : to;
       if (
-        state.doc.rangeHasMark(from, input.from, markType) ||
+        state.doc.rangeHasMark(from, from + 1, markType) ||
+        state.doc.rangeHasMark(input.from - 1, input.from, markType) ||
         hasCodeMark(state.doc, from, from + 1) ||
         hasCodeMark(state.doc, to, input.from) ||
-        marksVary(state.doc, urlFrom, input.from) ||
+        marksVary(state.doc, urlFrom, input.from, markType) ||
         !markApplies(state.doc, from + 1, to, link.mark) ||
         link.textChanges.some(
           (change) =>
@@ -78,6 +137,7 @@ export function linkInputRule(markType: MarkType): InputRule {
               state.doc,
               input.textblockStart + change.start,
               input.textblockStart + change.end,
+              markType,
             ),
         )
       ) {
@@ -117,9 +177,14 @@ function isPlainText(nodes: ReadonlyArray<PhrasingContent>): boolean {
   return nodes.every((node) => node.type === "text" || node.type === "break");
 }
 
-// Text only, with the same marks throughout
-function isTextRun(doc: ProseMirrorNode, from: number, to: number): boolean {
-  if (marksVary(doc, from, to)) {
+// Text only, with the same marks throughout, links of `linkType` aside
+function isTextRun(
+  doc: ProseMirrorNode,
+  from: number,
+  to: number,
+  linkType: MarkType,
+): boolean {
+  if (marksVary(doc, from, to, linkType)) {
     return false;
   }
   let text = true;
@@ -127,6 +192,25 @@ function isTextRun(doc: ProseMirrorNode, from: number, to: number): boolean {
     text &&= !node.isInline || node.isText;
   });
   return text;
+}
+
+// Whether a GFM literal before the link runs into it, as in
+// www.example.com/[text](url), so that GFM doesn't read the link
+function literalRunsInto(text: string, link: ParsedLink): boolean {
+  const word =
+    text
+      .slice(0, link.start)
+      .split(/[\s\ufffc]/u)
+      .pop() ?? "";
+  if (!/w{3}\.|https?:\/\/|@/iu.test(word)) {
+    return false;
+  }
+  const gfmLink = parseLastLink(
+    markdownInlineAutolinkLiteralParser(),
+    text,
+    link.mark.type,
+  );
+  return gfmLink?.start !== link.start || gfmLink.end !== link.end;
 }
 
 // Whether the textblock allows the mark and no mark between from and to
@@ -147,22 +231,29 @@ function markApplies(
   return applies;
 }
 
-// Whether the marks differ between from and to. Formatting on only part of
-// Markdown syntax means a mark's input rule took delimiters typed in it.
-function marksVary(doc: ProseMirrorNode, from: number, to: number): boolean {
+// Whether the marks differ between from and to, links of `linkType` aside.
+// Formatting on only part of Markdown syntax means a mark's input rule took
+// delimiters typed in it.
+function marksVary(
+  doc: ProseMirrorNode,
+  from: number,
+  to: number,
+  linkType: MarkType,
+): boolean {
   let marks: ReadonlyArray<Mark> | null = null;
   let varies = false;
   doc.nodesBetween(from, to, (node) => {
     if (node.isInline) {
-      marks ??= node.marks;
-      varies ||= !Mark.sameSet(marks, node.marks);
+      const nodeMarks = linkType.removeFromSet(node.marks);
+      marks ??= nodeMarks;
+      varies ||= !Mark.sameSet(marks, nodeMarks);
     }
   });
   return varies;
 }
 
-// The link the text ends with. The text is read as a textblock's content, so no
-// line of it starts a block.
+// The link the text ends with, or that only text follows. The text is read as a
+// textblock's content, so no line of it starts a block.
 function parseLastLink(
   parser: Processor<Root>,
   text: string,
@@ -175,16 +266,28 @@ function parseLastLink(
   if (paragraph?.type !== "paragraph") {
     return null;
   }
-  const link = paragraph.children[paragraph.children.length - 1] as
-    PhrasingContent | undefined;
-  const start = link?.position?.start.offset;
-  const end = link?.position?.end.offset;
-  if (
-    link?.type !== "link" ||
-    start === undefined ||
-    end === undefined ||
-    !isPlainText(link.children)
-  ) {
+  const { children } = paragraph;
+  const last = children[children.length - 1] as PhrasingContent | undefined;
+  const trailing =
+    last?.type === "text" && children.length > 1 ? last : undefined;
+  const link = trailing === undefined ? last : children[children.length - 2];
+  if (link?.type !== "link" || !isPlainText(link.children)) {
+    return null;
+  }
+  const [firstChild] = link.children;
+  const literal =
+    link.children.length === 1 && firstChild.type === "text"
+      ? firstChild.value
+      : null;
+  // A literal after an unclosed "[" has no position. Only text without
+  // whitespace follows it, so it is the last occurrence of its text.
+  const lastIndex = literal === null ? -1 : text.lastIndexOf(literal);
+  const start =
+    link.position?.start.offset ?? (lastIndex === -1 ? null : lastIndex);
+  const end =
+    link.position?.end.offset ??
+    (start === null || literal === null ? null : start + literal.length);
+  if (start === null || end === null) {
     return null;
   }
   // U+FFFC stands for an inline node, which a URL or title can't hold
@@ -200,6 +303,7 @@ function parseLastLink(
   return {
     contentEnd: lastChild?.position?.end.offset ?? null,
     end,
+    isLiteral: literal === text.slice(start, end),
     mark: markType.create({
       href: link.url,
       title: normaliseTitle(link.title),
