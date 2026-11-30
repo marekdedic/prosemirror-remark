@@ -21,7 +21,6 @@ import {
   parseListSpread,
   unistListSpread,
 } from "../utils/listSpread";
-import { skipInCodeMark } from "../utils/skipInCodeMark";
 import { typedSpace } from "../utils/typedSpace";
 import { ListItemExtension } from "./ListItemExtension";
 
@@ -34,15 +33,16 @@ export class OrderedListExtension extends NodeExtension<List> {
     proseMirrorSchema: Schema<string, string>,
   ): Array<InputRule> {
     return [
-      skipInCodeMark(
-        wrappingInputRule(
-          new RegExp(`^\\s{0,3}(?<start>\\d+)\\.${typedSpace}$`, "u"),
-          proseMirrorSchema.nodes[this.proseMirrorNodeName()],
-          (match) => ({ start: Number(match.groups?.["start"]) }),
-          (match, node) =>
+      wrappingInputRule(
+        new RegExp(`^\\s{0,3}(?<start>\\d+)\\.${typedSpace}$`, "u"),
+        {
+          getAttrs: (match) => ({ start: Number(match.groups?.["start"]) }),
+          inCodeMark: false,
+          joinPredicate: (match, node) =>
             node.childCount + (node.attrs["start"] as number) ===
             Number(match.groups?.["start"]),
-        ),
+          nodeType: proseMirrorSchema.nodes[this.proseMirrorNodeName()],
+        },
       ),
     ];
   }
