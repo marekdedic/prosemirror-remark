@@ -376,6 +376,22 @@ describe("OrderedListExtension", () => {
       );
     });
 
+    test("starts at a nine-digit number", () => {
+      expect(fx).toTransformBlockInput(
+        "123456789. Hello World!",
+        (b) => [b.ol({ start: 123456789 }, b.li(b.p("Hello World!")))],
+        "123456789. Hello World!",
+      );
+    });
+
+    test("a ten-digit number stays text", () => {
+      expect(fx).toTransformBlockInput(
+        "1234567890. Hello World!",
+        (b) => [b.p("1234567890. Hello World!")],
+        "1234567890\\. Hello World!",
+      );
+    });
+
     test("continues onto a second item", () => {
       expect(fx).toTransformBlockInput(
         "1. Hello World!{Enter}Second item",
@@ -533,6 +549,16 @@ describe("OrderedListExtension", () => {
         b.ol({ start: 5 }, b.li(b.p("Hello"))),
       ]);
     });
+
+    test.each([["1234567890"], ["-1"], ["abc"]])(
+      "parses an `<ol start=%j>` as starting at 1",
+      (start) => {
+        expect(fx).toParseDOM(
+          `<ol start="${start}"><li><p>Hello</p></li></ol>`,
+          (b) => [b.ol({ start: 1 }, b.li(b.p("Hello")))],
+        );
+      },
+    );
 
     test("parses a spread `<ol>`", () => {
       expect(fx).toParseDOM(

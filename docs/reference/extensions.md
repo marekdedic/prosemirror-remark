@@ -117,7 +117,7 @@ Ordered lists (`1. item`, `1) item`). Includes `ListItemExtension`.
 
 - **ProseMirror node:** `ordered_list`, with the attributes `start` (the first item's number) and `spread`.
 - **HTML:** `<ol class="prosemirror-remark-ordered-list" start="…" data-spread="…">`. Styled by the default stylesheet, `prosemirror-remark/style.css`.
-- **Input rules:** a number followed by `. ` wraps the paragraph in an ordered list starting at that number. If it continues the numbering of the list just above, it's added to that list instead.
+- **Input rules:** a number of up to nine digits followed by `. ` wraps the paragraph in an ordered list starting at that number. If it continues the numbering of the list just above, it's added to that list instead.
 - **Keyboard shortcuts:** `Shift-Mod-9` wraps the selection in an ordered list.
 
 ### `ListItemExtension`
