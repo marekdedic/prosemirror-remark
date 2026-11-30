@@ -71,10 +71,14 @@ export class OrderedListExtension extends NodeExtension<List> {
           getAttrs: (
             dom: Node | string,
           ): { spread: boolean; start: number } => {
-            const start = (dom as HTMLElement).getAttribute("start");
+            const start = parseInt(
+              (dom as HTMLElement).getAttribute("start") ?? "",
+              10,
+            );
             return {
               spread: parseListSpread(dom as HTMLElement),
-              start: start === null ? 1 : parseInt(start, 10),
+              // CommonMark list numbers have at most 9 digits.
+              start: start >= 0 && start <= 999999999 ? start : 1,
             };
           },
           tag: "ol",

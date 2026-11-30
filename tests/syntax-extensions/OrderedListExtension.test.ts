@@ -550,6 +550,16 @@ describe("OrderedListExtension", () => {
       ]);
     });
 
+    test.each([["1234567890"], ["-1"], ["abc"]])(
+      "parses an `<ol start=%j>` as starting at 1",
+      (start) => {
+        expect(fx).toParseDOM(
+          `<ol start="${start}"><li><p>Hello</p></li></ol>`,
+          (b) => [b.ol({ start: 1 }, b.li(b.p("Hello")))],
+        );
+      },
+    );
+
     test("parses a spread `<ol>`", () => {
       expect(fx).toParseDOM(
         '<ol data-spread="true"><li><p>Hello</p></li></ol>',
