@@ -34,7 +34,7 @@ export class OrderedListExtension extends NodeExtension<List> {
   ): Array<InputRule> {
     return [
       wrappingInputRule(
-        new RegExp(`^\\s{0,3}(?<start>\\d+)\\.${typedSpace}$`, "u"),
+        new RegExp(`^\\s{0,3}(?<start>\\d{1,9})\\.${typedSpace}$`, "u"),
         {
           getAttrs: (match) => ({ start: Number(match.groups?.["start"]) }),
           inCodeMark: false,

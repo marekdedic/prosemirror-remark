@@ -376,6 +376,22 @@ describe("OrderedListExtension", () => {
       );
     });
 
+    test("starts at a nine-digit number", () => {
+      expect(fx).toTransformBlockInput(
+        "123456789. Hello World!",
+        (b) => [b.ol({ start: 123456789 }, b.li(b.p("Hello World!")))],
+        "123456789. Hello World!",
+      );
+    });
+
+    test("a ten-digit number stays text", () => {
+      expect(fx).toTransformBlockInput(
+        "1234567890. Hello World!",
+        (b) => [b.p("1234567890. Hello World!")],
+        "1234567890\\. Hello World!",
+      );
+    });
+
     test("continues onto a second item", () => {
       expect(fx).toTransformBlockInput(
         "1. Hello World!{Enter}Second item",
