@@ -90,25 +90,13 @@ function isInEmptyNestedListItem({
   );
 }
 
+// `itemAttrs` replaces the new item's attributes rather than merging them.
 function splitListItemWithAttrs(itemType: NodeType, attrs: Attrs): Command {
-  return (state, dispatch): boolean =>
-    splitListItem(itemType)(
-      state,
-      dispatch === undefined
-        ? undefined
-        : (tr): void => {
-            const { $from } = tr.selection;
-            for (let depth = $from.depth; depth > 0; depth--) {
-              const node = $from.node(depth);
-              if (node.type === itemType) {
-                tr.setNodeMarkup($from.before(depth), undefined, {
-                  ...node.attrs,
-                  ...attrs,
-                });
-                break;
-              }
-            }
-            dispatch(tr);
-          },
-    );
+  return (state, dispatch): boolean => {
+    const { $from } = state.selection;
+    return splitListItem(
+      itemType,
+      $from.depth < 2 ? attrs : { ...$from.node(-1).attrs, ...attrs },
+    )(state, dispatch);
+  };
 }
