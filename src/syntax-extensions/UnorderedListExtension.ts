@@ -21,7 +21,6 @@ import {
   parseListSpread,
   unistListSpread,
 } from "../utils/listSpread";
-import { skipInCodeMark } from "../utils/skipInCodeMark";
 import { typedSpace } from "../utils/typedSpace";
 import { ListItemExtension } from "./ListItemExtension";
 
@@ -34,12 +33,10 @@ export class UnorderedListExtension extends NodeExtension<List> {
     proseMirrorSchema: Schema<string, string>,
   ): Array<InputRule> {
     return [
-      skipInCodeMark(
-        wrappingInputRule(
-          new RegExp(`^\\s{0,3}[*+-]${typedSpace}$`, "u"),
-          proseMirrorSchema.nodes[this.proseMirrorNodeName()],
-        ),
-      ),
+      wrappingInputRule(new RegExp(`^\\s{0,3}[*+-]${typedSpace}$`, "u"), {
+        inCodeMark: false,
+        nodeType: proseMirrorSchema.nodes[this.proseMirrorNodeName()],
+      }),
     ];
   }
 
