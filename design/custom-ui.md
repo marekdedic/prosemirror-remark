@@ -149,3 +149,7 @@ See `design/list-looseness.md`.
 ### Links (implemented)
 
 See `design/link-editing.md`. Extra attributes on the link itself come from a DOM attribute hook if anyone asks for one.
+
+### Images (proposed)
+
+See `design/image-editing.md`.

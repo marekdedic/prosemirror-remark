@@ -18,7 +18,7 @@ A `link` mark can only come from loaded Markdown, autolinks or pasted HTML. Ther
 - URL validation, autocomplete or link previews. Markdown accepts any destination, relative ones included.
 - Reference-style links and definitions as such. References are already resolved into ordinary `link` marks when parsed and written back as inline links, so editing them works as for any link.
 - An input rule for typing `[text](url)` ([#1252](https://github.com/marekdedic/prosemirror-remark/issues/1252)), and turning a pasted URL into a link over the selection ([#1253](https://github.com/marekdedic/prosemirror-remark/issues/1253)). Both are separate features.
-- Images. Their `src`, `alt` and `title` could later reuse the same popover ([#1254](https://github.com/marekdedic/prosemirror-remark/issues/1254)).
+- Images, see `design/image-editing.md` ([#1254](https://github.com/marekdedic/prosemirror-remark/issues/1254)).
 
 ## Why a popover, not a mark view
 
