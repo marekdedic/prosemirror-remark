@@ -191,7 +191,7 @@ Inline links (`[text](https://example.com "title")`) and autolinks (`<https://ex
   - It pastes as usual where the selection has a link or inline code, or is a URL itself. A selection across several blocks is linked where links can be, as with `setLink()`. At an empty caret, the URL is pasted as usual: it becomes a link only as Markdown, such as with `ExtendedAutolinkExtension`.
   - Undo needs the editor's `history()` from `prosemirror-history`, a peer dependency.
   - Turn it off with `new LinkExtension({ linkOnPaste: false })`, passed after the bundle as for the link editor.
-- **Keyboard shortcuts:** `Mod-k` opens the link editor. It isn't bound with the link editor turned off.
+- **Keyboard shortcuts:** `Mod-k` opens the link editor, also on a selected image inside a link. It isn't bound with the link editor turned off.
 - **Commands:**
   - `setLink({ href, title })` sets the URL and title of the link at the selection. Outside a link, it adds a link over a non-empty selection, or inserts the URL as a link at an empty caret. With an empty URL, it doesn't apply outside a link. It never changes the text of an existing link. Leaving out `title` keeps the link's title. It doesn't apply where links can't be, such as in a code block.
   - `removeLink()` removes the link at the selection, or every link in a non-empty selection.
@@ -219,6 +219,36 @@ Images (`![alt](image.png "title")`). Includes `ParagraphExtension`.
 
 - **ProseMirror node:** `image`, an inline node with the attributes `src`, `alt` and `title`. Images can be dragged.
 - **HTML:** `<img src="…" alt="…" title="…">`
+- **Image editor:** a popover for the selected image, shown above it whenever it's selected, without taking the focus from the editor. It's inserted into the page right after the editor, outside the editable content:
+  ```html
+  <div class="prosemirror-remark-image-editor" role="group" aria-label="Image">
+    <label class="prosemirror-remark-image-editor-src">
+      <span class="prosemirror-remark-image-editor-src-label">URL:</span>
+      <input type="text" inputmode="url" dir="ltr" placeholder="none" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="prosemirror-remark-image-editor-alt">
+      <span class="prosemirror-remark-image-editor-alt-label">Alt text:</span>
+      <input type="text" dir="auto" placeholder="none" autocomplete="off">
+    </label>
+    <label class="prosemirror-remark-image-editor-title">
+      <span class="prosemirror-remark-image-editor-title-label">Title:</span>
+      <input type="text" dir="auto" placeholder="none" autocomplete="off">
+    </label>
+  </div>
+  ```
+  - Typing in a field changes the image right away, in the editor's undo history. Clearing the URL keeps the image (`![alt](<>)`), and clearing the alt text or title removes it. The URL is saved as for links.
+  - While the URL is typed, the image keeps showing the URL it was loaded with, so that partial URLs aren't fetched. It loads the new one when the URL field loses the focus. This needs the node view from `pmu.nodeViews()`, without which each URL is loaded as it's typed.
+  - At an empty caret, `openImageEditor()` opens the popover with empty fields, and typing a URL inserts an image and selects it. Clearing the URL again removes that image. The alt text and title fields are disabled until there's an image.
+  - There's no "Remove": `Backspace` or `Delete` removes the selected image.
+  - `Enter` on a selected image focuses the URL field. In the popover, `Enter` and `Escape` return to the editor with the image selected, `ArrowDown` and `ArrowUp` move between the fields, and undo and redo use the editor's history.
+  - On an image inside a link, only the image editor shows. `Mod-k`, in the editor or in the image editor, opens the link editor.
+  - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor. The default stylesheet places it as it places the link editor, with `--prosemirror-remark-image-editor-x` and `--prosemirror-remark-image-editor-y`.
+  - Turn it off with `new ImageExtension({ editor: false })`, passed after the bundle as for the link editor.
+- **Pasting and dropping image files** isn't handled, as files need to be uploaded somewhere first. Handle it in your app, with `handlePaste` or `handleDrop` uploading the file and running `setImage({ src })` with its URL.
+- **Keyboard shortcuts:** `Enter` on a selected image opens the image editor. It isn't bound with the image editor turned off.
+- **Commands:**
+  - `setImage({ src, alt, title })` sets the URL, alt text and title of the selected image. Leaving out `alt` or `title` keeps it. At an empty caret, it inserts an image and selects it, unless the URL is empty. It doesn't apply over a text selection or where images can't be, such as in a code block or inline code.
+  - `openImageEditor()` focuses the image editor's URL field, on the selected image or at an empty caret. It doesn't apply where images can't be, or when the editor is turned off or read-only. When checked without a view, as menus do, it only checks whether it could apply.
 
 ### `ImageReferenceExtension`
 

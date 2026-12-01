@@ -15,7 +15,12 @@ export {
 export { ExtendedAutolinkExtension } from "./syntax-extensions/ExtendedAutolinkExtension";
 export { HeadingExtension } from "./syntax-extensions/HeadingExtension";
 export { HorizontalRuleExtension } from "./syntax-extensions/HorizontalRuleExtension";
-export { ImageExtension } from "./syntax-extensions/ImageExtension";
+export {
+  ImageExtension,
+  type ImageExtensionOptions,
+  openImageEditor,
+  setImage,
+} from "./syntax-extensions/ImageExtension";
 export {
   ImageReferenceExtension,
   type ImageReferenceExtensionContext,

@@ -2,6 +2,7 @@ import type { EditorView } from "prosemirror-view";
 
 import {
   type EditorState,
+  NodeSelection,
   Plugin,
   PluginKey,
   TextSelection,
@@ -10,6 +11,8 @@ import {
 
 import { ControlField } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
+import { imageNodeType } from "../utils/imageAtSelection";
+import { hasImageEditor } from "../utils/imageEditorState";
 import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
 import { linkTextWritten } from "../utils/linkHrefSync";
 import {
@@ -228,8 +231,18 @@ export class LinkEditorView extends EditorPopover {
     super.returnFocus();
   }
 
+  // On a selected image in a link, the image popover shows instead, if
+  // there's one
   protected showsUnfocused(): boolean {
-    return this.link.range !== null;
+    const { selection } = this.view.state;
+    return (
+      this.link.range !== null &&
+      !(
+        selection instanceof NodeSelection &&
+        selection.node.type === imageNodeType(this.view.state.schema) &&
+        hasImageEditor(this.view.state)
+      )
+    );
   }
 
   private currentHref(): string {

@@ -8,6 +8,7 @@ import { renderProseMirror } from "vitest-prosemirror";
 import { GFMExtension } from "../src/GFMExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
+import { enterImageUrl } from "./utils/node-view";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
@@ -285,4 +286,13 @@ test("typing in a bare URL changes its URL", () => {
   editor.type("x");
 
   expect(pmu.serialize(editor.doc)).toBe("see <https://a.texst> now\n");
+});
+
+test("`Enter` on an image in a task list item edits it", () => {
+  const editor = renderProseMirror(pmu.parse("* [ ] a ![alt](i.png)\n"), {
+    editorProps: { plugins: pmu.plugins() },
+  });
+  enterImageUrl(editor, 5, "b.png");
+
+  expect(pmu.serialize(editor.doc)).toBe("* [ ] a ![alt](b.png)\n");
 });

@@ -164,8 +164,8 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
 
   protected abstract firstInput(): HTMLInputElement;
 
-  // Ends editing from the popover. Called while updating, so it mustn't
-  // dispatch.
+  // Ends editing from the popover. Called while updating, so it may only
+  // dispatch after the update, as from a microtask.
   protected abstract forget(): void;
 
   protected abstract handleShortcut(e: KeyboardEvent): boolean;
