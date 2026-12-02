@@ -32,6 +32,7 @@ export default defineConfig({
             link: "/guide/markdown-output",
             text: "Markdown output and limitations",
           },
+          { link: "/guide/translating", text: "Translating the editor" },
         ],
         text: "Guide",
       },

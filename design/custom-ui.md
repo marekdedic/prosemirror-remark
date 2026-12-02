@@ -97,7 +97,7 @@ import "prosemirror-remark/style.css";
 
   Hooks are added only when a concrete case needs one, not up front. Many apparent cases are CSS, e.g. an icon on external links is `a[href^="http"]::after`.
 
-Configuring an extension that a bundle (`MarkdownExtension`, `GFMExtension`) depends on means passing your own instance alongside the bundle. For that to work regardless of order, [prosemirror-unified#1065](https://github.com/marekdedic/prosemirror-unified/issues/1065) must be resolved first. Until then, the user's instance has to come after the bundle.
+A bundle (`MarkdownExtension`, `GFMExtension`) takes the options of each configurable extension it includes under a short key (`link`, `image`) and passes them on. Users configure an included extension through the bundle rather than by passing their own instance alongside it, which replaces the bundle's only when it comes after the bundle.
 
 Visual options (colours, spacing, icons) are never added as constructor options; CSS covers them.
 
@@ -113,7 +113,7 @@ A control that a node view adds (see the DOM contract) is part of the editor, so
 - **Right-to-left text.** Arrow key handling follows the computed direction, not the key name: which edge of a field the caret leaves at follows the field's own direction, and where it goes follows the surrounding text's. The default stylesheet uses logical properties (`margin-inline-end`, `border-start-start-radius`, …) rather than `left`/`right`.
 - **Any document.** Elements are created with `view.dom.ownerDocument` and checked without `instanceof`, so the control works in iframes and shadow roots.
 - **Styling without the node view.** The default stylesheet makes `toDOM` output look complete on its own, and node-view-only controls attach to it (e.g. with a sibling selector such as `label + code`), not the other way round. The clipboard HTML and editors without the node views then still look right.
-- **Text and accessibility.** The control has an accessible name, for example by being wrapped in a `<label>`, or with `aria-labelledby` pointing at document content, which needs no text of its own. Its visible text is currently hard-coded English; how to make it translatable is open ([#1180](https://github.com/marekdedic/prosemirror-remark/issues/1180)).
+- **Text and accessibility.** The control has an accessible name, for example by being wrapped in a `<label>`, or with `aria-labelledby` pointing at document content, which needs no text of its own. Its text comes from the `texts` option (`Texts`, one flat object with a key for each text), which bundles pass to every extension they include. A field's visible label names it, so that the name always contains the visible text (WCAG 2.5.3). An app that leaves the label out sets it to `""` rather than hiding it with CSS, which would leave the field unnamed; the field's `…AriaLabel` text is then its `aria-label`.
 
 ## Applying the design
 

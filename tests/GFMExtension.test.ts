@@ -6,6 +6,8 @@ import { expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../src/GFMExtension";
+import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
+import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
@@ -295,4 +297,59 @@ test("`Enter` on an image in a task list item edits it", () => {
   enterImageUrl(editor, 5, "b.png");
 
   expect(pmu.serialize(editor.doc)).toBe("* [ ] a ![alt](b.png)\n");
+});
+
+test.each([
+  ["link", { link: { editor: false } }, openLinkEditor],
+  ["image", { image: { editor: false } }, openImageEditor],
+])("passes the %s options to the extension", (_, options, command) => {
+  const configured = new ProseMirrorUnified([new GFMExtension(options)]);
+  const configuredDoc = configured.parse("a b");
+  const state = EditorState.create({
+    doc: configuredDoc,
+    plugins: configured.plugins(),
+    selection: TextSelection.create(configuredDoc, 2),
+  });
+
+  expect(command()(state)).toBe(false);
+});
+
+test("passes linkOnPaste to LinkExtension", () => {
+  expect(
+    new ProseMirrorUnified([
+      new GFMExtension({ link: { linkOnPaste: false } }),
+    ]).plugins(),
+  ).toHaveLength(pmu.plugins().length - 1);
+});
+
+test("passes the texts to the extensions", () => {
+  const configured = new ProseMirrorUnified([
+    new GFMExtension({
+      texts: {
+        codeBlockLanguage: "Jazyk:",
+        imageEditor: "Obrázek",
+        linkEditor: "Odkaz",
+      },
+    }),
+  ]);
+  const editor = renderProseMirror(
+    configured.parse("[a](https://a.test)\n\n```\nb\n```\n"),
+    {
+      editorProps: {
+        nodeViews: configured.nodeViews(),
+        plugins: configured.plugins(),
+      },
+    },
+  );
+  const popovers = [
+    ...(editor.element("pre").closest(".ProseMirror")?.parentElement
+      ?.children ?? []),
+  ]
+    .filter((element) => element.getAttribute("role") === "group")
+    .map((popover) => popover.getAttribute("aria-label"));
+
+  expect(
+    editor.element(".prosemirror-remark-code-block-language-label").textContent,
+  ).toBe("Jazyk:");
+  expect(popovers).toStrictEqual(["Odkaz", "Obrázek"]);
 });

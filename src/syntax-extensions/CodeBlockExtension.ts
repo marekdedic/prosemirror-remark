@@ -22,6 +22,7 @@ import {
   NodeExtension,
 } from "prosemirror-unified";
 
+import { resolveTexts, type Texts } from "../texts";
 import {
   type CodeBlockAttrs,
   codeBlockAttrs,
@@ -39,7 +40,22 @@ import { focusCodeBlockField } from "./CodeBlockField";
 import { CodeBlockView } from "./CodeBlockView";
 import { TextExtension } from "./TextExtension";
 
+export interface CodeBlockExtensionOptions {
+  /**
+   * The text of the language and meta fields. Leaving out a key keeps its
+   * English default.
+   */
+  texts?: Partial<Texts>;
+}
+
 export class CodeBlockExtension extends NodeExtension<Code> {
+  private readonly texts: Texts;
+
+  public constructor(options: CodeBlockExtensionOptions = {}) {
+    super();
+    this.texts = resolveTexts(options.texts);
+  }
+
   private static focusField(direction: "left" | "right" | "up"): Command {
     return (state, dispatch, view): boolean => {
       const { $from, empty } = state.selection;
@@ -216,7 +232,8 @@ export class CodeBlockExtension extends NodeExtension<Code> {
   }
 
   public override proseMirrorNodeView(): NodeViewConstructor | null {
-    return (node, view, getPos) => new CodeBlockView(node, view, getPos);
+    return (node, view, getPos) =>
+      new CodeBlockView(node, view, getPos, this.texts);
   }
 
   public override unistNodeName(): "code" {

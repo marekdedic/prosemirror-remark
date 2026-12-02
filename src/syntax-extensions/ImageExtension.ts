@@ -14,6 +14,7 @@ import {
   NodeExtension,
 } from "prosemirror-unified";
 
+import { resolveTexts, type Texts } from "../texts";
 import { imageAtSelection } from "../utils/imageAtSelection";
 import { hasImageEditor } from "../utils/imageEditorState";
 import { setImageTransaction } from "../utils/imageTransaction";
@@ -28,14 +29,20 @@ export interface ImageExtensionOptions {
    * one. Defaults to `true`.
    */
   editor?: boolean;
+  /**
+   * The text of the image editor. Leaving out a key keeps its English default.
+   */
+  texts?: Partial<Texts>;
 }
 
 export class ImageExtension extends NodeExtension<Image> {
   private readonly editor: boolean;
+  private readonly texts: Texts;
 
   public constructor(options: ImageExtensionOptions = {}) {
     super();
     this.editor = options.editor ?? true;
+    this.texts = resolveTexts(options.texts);
   }
 
   public override dependencies(): Array<Extension> {
@@ -96,7 +103,7 @@ export class ImageExtension extends NodeExtension<Image> {
   }
 
   public override proseMirrorPlugins(): Array<Plugin> {
-    return this.editor ? [imageEditorPlugin()] : [];
+    return this.editor ? [imageEditorPlugin(this.texts)] : [];
   }
 
   public override unistNodeName(): "image" {

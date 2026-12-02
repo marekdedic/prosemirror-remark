@@ -155,6 +155,63 @@ describe("ImageEditorView", () => {
       expect(altInput(fx).placeholder).toBe("none");
     });
 
+    test("renders the given texts", () => {
+      const fx = render(
+        selected,
+        { node: 3 },
+        {
+          extension: new ImageExtension({
+            texts: {
+              imageAlt: "Popis:",
+              imageAltPlaceholder: "žádný",
+              imageEditor: "Obrázek",
+              imageTitle: "Název:",
+              imageTitlePlaceholder: "žádný",
+              imageURL: "Adresa:",
+              imageURLPlaceholder: "žádná",
+            },
+          }),
+        },
+      );
+
+      expect(popover(fx).getAttribute("aria-label")).toBe("Obrázek");
+      expect(
+        Array.from(popover(fx).querySelectorAll("label"), (label) => [
+          label.textContent,
+          label.querySelector("input")?.placeholder,
+          label.querySelector("input")?.hasAttribute("aria-label"),
+        ]),
+      ).toStrictEqual([
+        ["Adresa:", "žádná", false],
+        ["Popis:", "žádný", false],
+        ["Název:", "žádný", false],
+      ]);
+    });
+
+    test("names a field without a visible label by its aria label", () => {
+      const fx = render(
+        selected,
+        { node: 3 },
+        {
+          extension: new ImageExtension({
+            texts: {
+              imageAlt: "",
+              imageAltAriaLabel: "Popis",
+              imageTitle: "",
+              imageTitleAriaLabel: "Název",
+              imageURL: "",
+              imageURLAriaLabel: "Adresa",
+            },
+          }),
+        },
+      );
+
+      expect(srcInput(fx).getAttribute("aria-label")).toBe("Adresa");
+      expect(altInput(fx).getAttribute("aria-label")).toBe("Popis");
+      expect(titleInput(fx).getAttribute("aria-label")).toBe("Název");
+      expect(popover(fx).querySelectorAll("span")).toHaveLength(0);
+    });
+
     test("shows the selected image's attributes without taking the focus", () => {
       const fx = render(selected, { node: 3 });
 

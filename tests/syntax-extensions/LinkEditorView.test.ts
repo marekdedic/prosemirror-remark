@@ -4,6 +4,8 @@ import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 
+import type { Texts } from "../../src/texts";
+
 import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
 import {
   LinkExtension,
@@ -107,6 +109,79 @@ describe("LinkEditorView", () => {
         ["prosemirror-remark-link-editor-href", "URL:"],
         ["prosemirror-remark-link-editor-title", "Title:"],
       ]);
+    });
+
+    test("renders the given texts", () => {
+      const fx = render(
+        "a [link](https://a.test) b\n",
+        5,
+        {},
+        new LinkExtension({
+          texts: {
+            linkEditor: "Odkaz",
+            linkOpen: "Otevřít",
+            linkRemove: "Odebrat",
+            linkTitle: "Název:",
+            linkTitlePlaceholder: "žádný",
+            linkURL: "Adresa:",
+            linkURLPlaceholder: "žádná",
+          },
+        }),
+      );
+
+      expect(popover(fx).getAttribute("aria-label")).toBe("Odkaz");
+      expect(
+        Array.from(popover(fx).querySelectorAll("label"), (label) => [
+          label.textContent,
+          label.querySelector("input")?.placeholder,
+          label.querySelector("input")?.hasAttribute("aria-label"),
+        ]),
+      ).toStrictEqual([
+        ["Adresa:", "žádná", false],
+        ["Název:", "žádný", false],
+      ]);
+      expect(open(fx).textContent).toBe("Otevřít");
+      expect(removeButton(fx).textContent).toBe("Odebrat");
+    });
+
+    test("keeps the default of a text given as undefined", () => {
+      const fx = render(
+        "a [link](https://a.test) b\n",
+        5,
+        {},
+        new LinkExtension({
+          texts: {
+            linkOpen: undefined,
+            linkURL: undefined,
+          } as unknown as Partial<Texts>,
+        }),
+      );
+
+      expect(open(fx).textContent).toBe("Open");
+      expect(
+        popover(fx).querySelector(".prosemirror-remark-link-editor-href-label")
+          ?.textContent,
+      ).toBe("URL:");
+    });
+
+    test("names a field without a visible label by its aria label", () => {
+      const fx = render(
+        "a [link](https://a.test) b\n",
+        5,
+        {},
+        new LinkExtension({
+          texts: {
+            linkTitle: "",
+            linkTitleAriaLabel: "Název",
+            linkURL: "",
+            linkURLAriaLabel: "Adresa",
+          },
+        }),
+      );
+
+      expect(hrefInput(fx).getAttribute("aria-label")).toBe("Adresa");
+      expect(titleInput(fx).getAttribute("aria-label")).toBe("Název");
+      expect(popover(fx).querySelectorAll("span")).toHaveLength(0);
     });
 
     test("shows the URL and title of the link at the caret", () => {
