@@ -2,37 +2,11 @@ import { tests } from "commonmark-spec";
 import { micromark } from "micromark";
 import { ProseMirrorUnified } from "prosemirror-unified";
 
+import { HTMLExtension } from "../src/HTMLExtension";
 import { MarkdownExtension } from "../src/MarkdownExtension";
 import { type KnownFailure, testSpecExamples } from "./utils/spec";
 
-const range = (from: number, to: number): Array<number> =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i);
-
 const knownFailures: Array<KnownFailure> = [
-  {
-    cause: "raw HTML is dropped (#1117)",
-    examples: [
-      21,
-      31,
-      ...range(148, 191),
-      201,
-      308,
-      309,
-      344,
-      475,
-      476,
-      477,
-      491,
-      494,
-      524,
-      536,
-      ...range(613, 617),
-      623,
-      ...range(625, 631),
-      642,
-      643,
-    ],
-  },
   {
     cause: "nested emphasis of the same type collapses (accepted limitation)",
     examples: [
@@ -46,7 +20,10 @@ const knownFailures: Array<KnownFailure> = [
   },
 ];
 
-const pmu = new ProseMirrorUnified([new MarkdownExtension()]);
+const pmu = new ProseMirrorUnified([
+  new MarkdownExtension(),
+  new HTMLExtension(),
+]);
 
 const render = (markdown: string): string =>
   micromark(markdown, {

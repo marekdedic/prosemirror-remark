@@ -1,6 +1,6 @@
 # Picking individual extensions
 
-`MarkdownExtension` and `GFMExtension` include every extension this package has. If your editor should only support part of Markdown, you can choose the extensions yourself.
+`MarkdownExtension` and `GFMExtension` include every extension this package has, apart from [`HTMLExtension`](/reference/extensions#htmlextension). If your editor should only support part of Markdown, you can choose the extensions yourself.
 
 ## Subclassing a bundle
 
@@ -69,6 +69,7 @@ Some extensions bring the extensions they rely on with them, so you don't have t
 | `LinkReferenceExtension`                           | `DefinitionExtension`, `LinkExtension`      |
 | `HeadingExtension`                                 | `ParagraphExtension`, `TextExtension`       |
 | `ImageExtension`                                   | `ParagraphExtension`                        |
+| `HTMLExtension`                                    | `ParagraphExtension`                        |
 | `CodeBlockExtension`                               | `TextExtension`                             |
 
 Every extension is only included once, however many times it's listed.

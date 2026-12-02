@@ -215,6 +215,31 @@ expect.extend({
     };
   },
 
+  toCopyText(
+    this: MatcherState,
+    fx: ExtensionFixture<UnistLike>,
+    nodes: Build<Array<BuiltNode>>,
+    selection: TesterSelection,
+    text: string,
+  ): SyncMatcherResult {
+    const editor = renderProseMirror(
+      fx.b.doc(...nodes(fx.b)) as unknown as ProseMirrorNode,
+      { editorProps: { plugins: fx.pmu.plugins() } },
+    );
+    try {
+      editor.setSelection(selection);
+      const actual = editor.copy().text;
+      return {
+        actual,
+        expected: text,
+        message: () => "expected the copied text to match",
+        pass: actual === text,
+      };
+    } finally {
+      editor.destroy();
+    }
+  },
+
   toHandleUnistNode(
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
@@ -405,6 +430,38 @@ expect.extend({
       };
     }
     return nodesEqual(editor.doc, doc);
+  },
+
+  toRoundTripMarkdown(
+    this: MatcherState,
+    fx: ExtensionFixture<UnistLike>,
+    markdown: string,
+    target: Build<Array<BuiltNode>>,
+  ): SyncMatcherResult {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const doc = fx.pmu.parse(markdown);
+      const nodes = nodesEqual(
+        doc,
+        fx.schema.nodes["doc"].create({}, fx.resolveNodes(target(fx.b))),
+      );
+      if (!nodes.pass) {
+        return nodes;
+      }
+      const serialized = fx.pmu.serialize(doc).replace(/\n$/gu, "");
+      if (serialized !== markdown) {
+        return {
+          message: () =>
+            `expected serialisation\n${this.utils.printReceived(
+              serialized,
+            )}\nto equal\n${this.utils.printExpected(markdown)}`,
+          pass: false,
+        };
+      }
+      return noWarningsLogged([...warn.mock.calls], this);
+    } finally {
+      warn.mockRestore();
+    }
   },
 
   toTransformBlockInput(
@@ -638,6 +695,11 @@ interface ExtensionMatchers<R> {
     target: Build<Array<BuiltNode>>,
     injectNodes?: Array<UnistLike>,
   ): R;
+  toCopyText(
+    nodes: Build<Array<BuiltNode>>,
+    selection: TesterSelection,
+    text: string,
+  ): R;
   toHandleUnistNode(name: string): R;
   toMatchProseMirrorMark(mark: Build<Mark>): R;
   toMatchProseMirrorNode(node: Build<BuiltNode>): R;
@@ -658,6 +720,7 @@ interface ExtensionMatchers<R> {
     key: string,
     applicable: boolean,
   ): R;
+  toRoundTripMarkdown(markdown: string, target: Build<Array<BuiltNode>>): R;
   toTransformBlockInput(
     editorInput: string,
     after: Build<Array<BuiltNode>>,

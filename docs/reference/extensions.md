@@ -262,6 +262,21 @@ Definitions (`[id]: https://example.com "title"`), for resolving reference-style
 
 There's no ProseMirror node: definitions aren't shown in the editor, and aren't written back out by `serialize`.
 
+## Raw HTML
+
+### `HTMLExtension`
+
+HTML blocks (`<div>…</div>`, `<!-- comment -->`) and inline HTML (`<br>`, `<span>`). It's in neither bundle: without it, raw HTML is dropped when parsing. It doesn't set up remark, so add it next to `MarkdownExtension` or `GFMExtension`:
+
+```ts
+const pmu = new ProseMirrorUnified([new GFMExtension(), new HTMLExtension()]);
+```
+
+The HTML is kept as it was written, so that it comes back out unchanged, but it can't be edited. It's shown as its source text, never rendered. Inline HTML is kept tag by tag, so in `<b>text</b>`, the two tags are separate nodes and the text between them is ordinary text.
+
+- **ProseMirror nodes:** `html_block` and `html_inline`, both with the attribute `value`, the raw HTML.
+- **HTML:** `<pre class="prosemirror-remark-html-block">` containing `<code>` for `html_block`, and `<code class="prosemirror-remark-html-inline">` for `html_inline`, with the raw HTML as their text. Copied as plain text, they give the raw HTML. Both are styled by the default stylesheet, `prosemirror-remark/style.css`.
+
 ## GFM extensions
 
 These are included in `GFMExtension`, but not in `MarkdownExtension`. See [GitHub Flavored Markdown](/guide/gfm).

@@ -1,4 +1,5 @@
 export { GFMExtension } from "./GFMExtension";
+export { HTMLExtension } from "./HTMLExtension";
 export { MarkdownExtension } from "./MarkdownExtension";
 export { BlockquoteExtension } from "./syntax-extensions/BlockquoteExtension";
 export { BoldExtension } from "./syntax-extensions/BoldExtension";

@@ -27,19 +27,21 @@ Reference-style links and images are resolved when parsing, so they come back ou
 
 ## Spec conformance
 
-The test suite checks every example from the [CommonMark spec](https://spec.commonmark.org/) and every GFM extension example from the [GFM spec](https://github.github.com/gfm/): it parses the example, serializes it, and checks that the result renders to the same HTML as the original. All examples pass except the ones affected by the limitations below. The examples that don't pass are listed with their cause in [`tests/CommonMarkSpec.test.ts`](https://github.com/marekdedic/prosemirror-remark/blob/master/tests/CommonMarkSpec.test.ts) and [`tests/GFMSpec.test.ts`](https://github.com/marekdedic/prosemirror-remark/blob/master/tests/GFMSpec.test.ts).
+The test suite checks every example from the [CommonMark spec](https://spec.commonmark.org/) and every GFM extension example from the [GFM spec](https://github.github.com/gfm/), with [`HTMLExtension`](/reference/extensions#htmlextension) added: it parses the example, serializes it, and checks that the result renders to the same HTML as the original. All examples pass except the ones affected by the limitations below. The examples that don't pass are listed with their cause in [`tests/CommonMarkSpec.test.ts`](https://github.com/marekdedic/prosemirror-remark/blob/master/tests/CommonMarkSpec.test.ts) and [`tests/GFMSpec.test.ts`](https://github.com/marekdedic/prosemirror-remark/blob/master/tests/GFMSpec.test.ts).
 
 ## Limitations
 
 ### Not supported yet
 
-- **Raw HTML** is dropped when parsing, both HTML blocks and inline HTML such as `<br>` ([#1117](https://github.com/marekdedic/prosemirror-remark/issues/1117)).
 - **GFM tables** are kept as plain paragraph text ([#275](https://github.com/marekdedic/prosemirror-remark/issues/275)).
 
 When parsing drops something, it logs a warning to the console.
 
 ### By design
 
+- **Raw HTML** is dropped when parsing, both HTML blocks and inline HTML such as `<br>`, unless you add [`HTMLExtension`](/reference/extensions#htmlextension).
+- **Inline HTML at the start of a line** comes back as an HTML block if an edit leaves it there, for example by deleting the text before `<!-- comment -->` or `<div>`. Markdown has no way to write such a line as inline HTML, because a line starting with a block-level tag, a comment or a tag alone on the line starts an HTML block. The HTML block then also holds the rest of the paragraph, as raw HTML.
+- **An HTML block that isn't closed**, such as `<!-- note` without `-->` or `<pre>` without `</pre>`, runs to the end of the document or of the block quote or list item it's in. Anything added after it in the editor becomes part of the HTML when the Markdown is parsed again.
 - **Empty paragraphs in a list item** are left out, because Markdown can't write them: an item can start with at most one blank line, and elsewhere the extra blank lines would make the list loose. An item starting with them starts with the block after them. A task item keeps its first paragraph, which is written after the checkbox.
 - **Links without any text**, such as `[](https://example.com)`, are dropped when parsing, because a ProseMirror mark needs content to attach to. As they're invisible in the editor anyway, this is an accepted limitation.
 - **Emphasis nested inside emphasis of the same type**, such as `*(*foo*)*` or `__foo __bar__ baz__`, collapses into a single level when parsing, because a ProseMirror text node can carry each mark only once. As the nested and collapsed forms render identically, this is an accepted limitation.

@@ -1,9 +1,16 @@
-.prosemirror-remark-code-block > code {
+.prosemirror-remark-code-block > code,
+.prosemirror-remark-html-block > code {
   background: rgb(127 127 127 / 12%);
   border-radius: 0.375em;
   display: block;
   overflow-x: auto; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only overflow: clip and two-value overflow are partially supported */
   padding: 0.75em 1em;
+}
+
+.prosemirror-remark-html-inline {
+  background: rgb(127 127 127 / 12%);
+  border-radius: 0.25em;
+  padding: 0 0.2em;
 }
 
 .prosemirror-remark-code-block-info + code {
