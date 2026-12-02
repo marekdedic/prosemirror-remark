@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { ProseMirrorUnified } from "prosemirror-unified";
 
 import { GFMExtension } from "../src/GFMExtension";
+import { HTMLExtension } from "../src/HTMLExtension";
 import {
   type KnownFailure,
   type SpecExample,
@@ -19,10 +20,6 @@ const knownFailures: Array<KnownFailure> = [
   {
     cause: "micromark follows github.com, which doesn't autolink ftp: URLs",
     examples: [628],
-  },
-  {
-    cause: "raw HTML is dropped (#1117)",
-    examples: [652],
   },
 ];
 
@@ -56,7 +53,7 @@ const extractExamples = (spec: string): Array<SpecExample> => {
   return examples;
 };
 
-const pmu = new ProseMirrorUnified([new GFMExtension()]);
+const pmu = new ProseMirrorUnified([new GFMExtension(), new HTMLExtension()]);
 
 const render = (markdown: string): string =>
   micromark(markdown, {

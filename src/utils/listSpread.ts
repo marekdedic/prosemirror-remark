@@ -1,6 +1,7 @@
 import type { BlockContent, DefinitionContent, List, ListContent } from "mdast";
 import type { NodeType, Node as ProseMirrorNode } from "prosemirror-model";
 
+import { htmlKind } from "./htmlKind";
 import { isList, isListItem, isTaskListItem } from "./listNodes";
 
 // Whether the list's content can't be written as tight Markdown, which would
@@ -99,6 +100,18 @@ function needsBlankLine(
   left: ProseMirrorNode,
   right: ProseMirrorNode,
 ): boolean {
+  // HTML that only ends at a blank line would swallow the block after it
+  if (left.type.name === "html_block") {
+    const kind = htmlKind(left.attrs["value"] as string);
+    if (kind === undefined || kind === 6 || kind === 7) {
+      return true;
+    }
+  }
+  // Kind 7 HTML can't interrupt a paragraph, so it would join it
+  if (right.type.name === "html_block") {
+    const kind = htmlKind(right.attrs["value"] as string);
+    return (kind === undefined || kind === 7) && allowsLazyContinuation(left);
+  }
   // Lazy continuation: the paragraph would join the paragraph before it
   if (right.type.name === "paragraph") {
     return allowsLazyContinuation(left);

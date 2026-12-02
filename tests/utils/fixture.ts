@@ -38,6 +38,8 @@ export type BuilderName =
   | "heading"
   | "horizontal_rule"
   | "hr"
+  | "html_block"
+  | "html_inline"
   | "image"
   | "img"
   | "li"

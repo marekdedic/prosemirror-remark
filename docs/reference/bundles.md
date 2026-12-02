@@ -27,3 +27,7 @@ Supports [GitHub Flavored Markdown](https://github.github.com/gfm/). It includes
 4. `TaskListItemExtension`
 
 See [GitHub Flavored Markdown](/guide/gfm).
+
+## `HTMLExtension`
+
+Keeps raw HTML, which both bundles drop. It's not a bundle on its own: it doesn't include `MarkdownExtension`, so add it next to `MarkdownExtension` or `GFMExtension`. See [`HTMLExtension`](/reference/extensions#htmlextension).
