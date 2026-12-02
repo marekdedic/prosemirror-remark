@@ -42,7 +42,7 @@ Every extension renders a fixed, documented DOM structure:
 - **Classes prefixed with `prosemirror-remark-`** on every element that the default stylesheet needs to select. Elements it doesn't style (`p`, `strong`, `blockquote`, …) get no class. Names are the ProseMirror node or mark name in kebab case, plus a suffix for each part, e.g. `prosemirror-remark-task-list-item` and `prosemirror-remark-task-list-item-checkbox`.
 - **`data-*` attributes for state,** with values `"true"`/`"false"` for booleans: `data-checked`, `data-spread`, `data-language`.
 
-`toDOM` mirrors the construct's rendered HTML. The node view (if any) must produce the same elements, classes and `data-*` attributes and may otherwise differ only in behaviour, with one exception: it may add **controls** that carry no document content, wrapped in a `contenteditable="false"` element with a `prosemirror-remark-` class. For example, the task list checkbox is part of GFM's rendered HTML, so it's in both, `disabled` in `toDOM` output and clickable in the node view. The code block's language field isn't part of any rendered Markdown, so only the node view has it. `toDOM` output is what ends up on the clipboard and is read back by `parseDOM`, so it must round-trip.
+`toDOM` mirrors the construct's rendered HTML. The node view (if any) must produce the same elements, classes and `data-*` attributes and may otherwise differ only in behaviour, with one exception: it may add **controls** that carry no document content, wrapped in a `contenteditable="false"` element with a `prosemirror-remark-` class. For example, the task list checkbox is part of GFM's rendered HTML, so it's in both, `disabled` in `toDOM` output and clickable in the node view. The code block's language field isn't part of any rendered Markdown, so only the node view has it. A node view may also show an attribute later than the node has it, where showing it at once would do harm: the image's node view keeps the `src` an image was loaded with while its URL is typed, so that partial URLs aren't fetched (see `design/image-editing.md`). `toDOM` output is what ends up on the clipboard and is read back by `parseDOM`, so it must round-trip.
 
 The DOM contract is public API, documented per extension in the docs site's extension reference (`docs/reference/extensions.md`). Changing it is a breaking change.
 
@@ -149,3 +149,7 @@ See `design/list-looseness.md`.
 ### Links (implemented)
 
 See `design/link-editing.md`. Extra attributes on the link itself come from a DOM attribute hook if anyone asks for one.
+
+### Images (implemented)
+
+See `design/image-editing.md`.

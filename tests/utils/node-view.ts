@@ -1,7 +1,7 @@
 import type { Extension } from "prosemirror-unified";
 import type { EditorView } from "prosemirror-view";
 
-import { Plugin, type PluginView } from "prosemirror-state";
+import { NodeSelection, Plugin, type PluginView } from "prosemirror-state";
 import {
   type Options,
   type ProseMirrorEditor,
@@ -15,6 +15,25 @@ export interface NodeViewFixture {
   /** The markdown the editor currently holds, without the trailing newline. */
   markdown(): string;
   view: EditorView;
+}
+
+export function enterImageUrl(
+  editor: ProseMirrorEditor,
+  pos: number,
+  src: string,
+): Element | null {
+  editor.setSelection(NodeSelection.create(editor.doc, pos));
+  editor
+    .element("img")
+    .dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }),
+    );
+  const field = document.activeElement;
+  if (field instanceof HTMLInputElement) {
+    field.value = src;
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  }
+  return field;
 }
 
 export function pasteText(field: HTMLInputElement, text: string): boolean {

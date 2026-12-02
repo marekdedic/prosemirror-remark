@@ -129,8 +129,9 @@
   margin: 0;
 }
 
-/* The link editor stays where it's inserted, after the editor, and is moved to the link by the margins its view sets. It looks like the code block's tab, made opaque, as it covers text. */
-.prosemirror-remark-link-editor {
+/* The link and image editors stay where they're inserted, after the editor, and are moved to the link or image by the margins their views set. They look like the code block's tab, made opaque, as they cover text. */
+.prosemirror-remark-link-editor,
+.prosemirror-remark-image-editor {
   align-items: center;
   background:
     linear-gradient(rgb(127 127 127 / 12%), rgb(127 127 127 / 12%)),
@@ -154,12 +155,22 @@
   z-index: 10;
 }
 
-.prosemirror-remark-link-editor[hidden] {
+.prosemirror-remark-image-editor {
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and place the popover at the start of the line below the editor instead */
+  margin-inline-start: var(--prosemirror-remark-image-editor-x, 0); /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and place the popover at the start of the line below the editor instead */
+  margin-top: var(--prosemirror-remark-image-editor-y, 0);
+}
+
+.prosemirror-remark-link-editor[hidden],
+.prosemirror-remark-image-editor[hidden] {
   display: none;
 }
 
 .prosemirror-remark-link-editor-href,
-.prosemirror-remark-link-editor-title {
+.prosemirror-remark-link-editor-title,
+.prosemirror-remark-image-editor-src,
+.prosemirror-remark-image-editor-alt,
+.prosemirror-remark-image-editor-title {
   /* eslint-disable-next-line css/use-baseline -- Only Edge 18 lacks it, and the browserslist excludes it */
   align-items: baseline;
   display: flex;
@@ -170,7 +181,10 @@
 }
 
 .prosemirror-remark-link-editor-href-label,
-.prosemirror-remark-link-editor-title-label {
+.prosemirror-remark-link-editor-title-label,
+.prosemirror-remark-image-editor-src-label,
+.prosemirror-remark-image-editor-alt-label,
+.prosemirror-remark-image-editor-title-label {
   flex: none;
 
   /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap after the label */
@@ -178,9 +192,12 @@
   opacity: 0.55;
 }
 
-/* stylelint-disable no-descending-specificity -- These select the link editor's inputs, never the code block's */
+/* stylelint-disable no-descending-specificity -- These select the link and image editors' inputs, never the code block's */
 .prosemirror-remark-link-editor-href > input,
-.prosemirror-remark-link-editor-title > input {
+.prosemirror-remark-link-editor-title > input,
+.prosemirror-remark-image-editor-src > input,
+.prosemirror-remark-image-editor-alt > input,
+.prosemirror-remark-image-editor-title > input {
   background: transparent;
   border: none;
   color: inherit;
@@ -192,20 +209,28 @@
   padding: 0;
 }
 
-.prosemirror-remark-link-editor-href > input {
+.prosemirror-remark-link-editor-href > input,
+.prosemirror-remark-image-editor-src > input {
   width: 16em;
 }
 
-.prosemirror-remark-link-editor-title > input {
+.prosemirror-remark-link-editor-title > input,
+.prosemirror-remark-image-editor-alt > input,
+.prosemirror-remark-image-editor-title > input {
   width: 10em;
 }
 
 .prosemirror-remark-link-editor-href > input:not(:focus),
-.prosemirror-remark-link-editor-title > input:not(:focus) {
+.prosemirror-remark-link-editor-title > input:not(:focus),
+.prosemirror-remark-image-editor-src > input:not(:focus),
+.prosemirror-remark-image-editor-alt > input:not(:focus),
+.prosemirror-remark-image-editor-title > input:not(:focus) {
   text-overflow: ellipsis;
 }
 
-.prosemirror-remark-link-editor-title > input:disabled {
+.prosemirror-remark-link-editor-title > input:disabled,
+.prosemirror-remark-image-editor-alt > input:disabled,
+.prosemirror-remark-image-editor-title > input:disabled {
   opacity: 0.55;
 }
 
@@ -213,7 +238,10 @@
 
 /* eslint-disable css/use-baseline -- Only Edge 18 lacks it, and the browserslist excludes it */
 .prosemirror-remark-link-editor-href:focus-within,
-.prosemirror-remark-link-editor-title:focus-within {
+.prosemirror-remark-link-editor-title:focus-within,
+.prosemirror-remark-image-editor-src:focus-within,
+.prosemirror-remark-image-editor-alt:focus-within,
+.prosemirror-remark-image-editor-title:focus-within {
   box-shadow: inset 0 -2px rgb(127 127 127 / 50%);
 }
 

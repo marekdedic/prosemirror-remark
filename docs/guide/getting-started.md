@@ -53,8 +53,8 @@ The adapter gives you everything the editor needs:
 - `schema()`: the ProseMirror schema with every node and mark the extensions provide.
 - `parse(markdown)`: turns a Markdown string into a ProseMirror document, here used for the initial content.
 - `serialize(doc)`: turns the editor's document back into Markdown, here logged on every change.
-- `plugins()`: every plugin the editor needs, in the right order: the extensions' [input rules and keyboard shortcuts](/reference/extensions), such as typing `## ` to start a heading or pressing `Mod-b` for bold, pasting plain text as Markdown, the [link editor](/reference/extensions#linkextension), and ProseMirror's base keymap. A keymap of your own goes before them.
-- `nodeViews()`: the extensions' node views, such as the field for editing a [code block's language](/reference/extensions#codeblockextension) or the clickable checkboxes of [GFM task lists](/guide/gfm).
+- `plugins()`: every plugin the editor needs, in the right order: the extensions' [input rules and keyboard shortcuts](/reference/extensions), such as typing `## ` to start a heading or pressing `Mod-b` for bold, pasting plain text as Markdown, the [link editor](/reference/extensions#linkextension) and the [image editor](/reference/extensions#imageextension), and ProseMirror's base keymap. A keymap of your own goes before them.
+- `nodeViews()`: the extensions' node views, such as the field for editing a [code block's language](/reference/extensions#codeblockextension), the clickable checkboxes of [GFM task lists](/guide/gfm), or images that wait to load a new URL until it's typed.
 
 See the [prosemirror-unified API reference](https://marekdedic.github.io/prosemirror-unified/guide/api) for details on each method.
 

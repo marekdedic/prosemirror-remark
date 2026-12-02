@@ -8,6 +8,7 @@ import { renderProseMirror } from "vitest-prosemirror";
 import { MarkdownExtension } from "../src/MarkdownExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
+import { enterImageUrl } from "./utils/node-view";
 
 const pmu = new ProseMirrorUnified([new MarkdownExtension()]);
 const b = createBuilders(pmu.schema());
@@ -581,4 +582,20 @@ test("`Mod-k` edits an autolink's URL, keeping its text", () => {
   expect(pmu.serialize(editor.doc)).toBe(
     "see [https://a.test](https://b.test) now\n",
   );
+});
+
+test.each([
+  ["a ![alt](i.png) b\n", 3],
+  ["* a ![alt](i.png) b\n", 5],
+  ["[![alt](i.png)](https://a.test)\n", 1],
+  ["\\*a\\*![alt](i.png) b\n", 4],
+  ["\\*\\*a\\*\\*![alt](i.png) b\n", 6],
+])("`Enter` on the image in %j edits it", (markdown, pos) => {
+  const editor = renderProseMirror(pmu.parse(markdown), {
+    editorProps: { plugins: pmu.plugins() },
+  });
+  const field = enterImageUrl(editor, pos, "b.png");
+
+  expect(field?.closest(".prosemirror-remark-image-editor")).not.toBeNull();
+  expect(pmu.serialize(editor.doc)).toBe(markdown.replace("i.png", "b.png"));
 });
