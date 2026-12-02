@@ -28,6 +28,25 @@ Supports [GitHub Flavored Markdown](https://github.github.com/gfm/). It includes
 
 See [GitHub Flavored Markdown](/guide/gfm).
 
+## Options
+
+`MarkdownExtension` and `GFMExtension` take the options of the extensions they include, each under its own key:
+
+| Key     | Extension                                                 | Options                 |
+| ------- | --------------------------------------------------------- | ----------------------- |
+| `image` | [`ImageExtension`](/reference/extensions#imageextension) | `editor`                |
+| `link`  | [`LinkExtension`](/reference/extensions#linkextension)   | `editor`, `linkOnPaste` |
+
+```ts
+const pmu = new ProseMirrorUnified([
+  new GFMExtension({ link: { editor: false } }),
+]);
+```
+
+Configure an included extension through the bundle rather than by passing your own instance of it next to the bundle. Your instance replaces the bundle's whole, and only if it comes after the bundle in the list. Before it, the bundle's instance replaces yours instead, and your options are lost. The same happens with an extension that includes a configurable one: `LinkReferenceExtension` and `ImageReferenceExtension` include a default `LinkExtension` and `ImageExtension`, so listing either after the bundle replaces the configured instance and loses the bundle's options. The bundles already include both, so there's no need to list them.
+
+A subclass of a bundle that overrides `dependencies()` creates the extensions itself, so it decides which options they get.
+
 ## `HTMLExtension`
 
 Keeps raw HTML, which both bundles drop. It's not a bundle on its own: it doesn't include `MarkdownExtension`, so add it next to `MarkdownExtension` or `GFMExtension`. See [`HTMLExtension`](/reference/extensions#htmlextension).

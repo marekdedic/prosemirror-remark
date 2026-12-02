@@ -185,12 +185,12 @@ Inline links (`[text](https://example.com "title")`) and autolinks (`<https://ex
   - `Mod-k` focuses the URL field. In the popover, `Enter`, `Escape` and `Mod-k` return to the text, `ArrowDown` moves from the URL to the title and `ArrowUp` back, and undo and redo use the editor's history.
   - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor.
   - The default stylesheet, `prosemirror-remark/style.css`, places it above the link with margins from where it's inserted, which the popover sets as `--prosemirror-remark-link-editor-x` and `--prosemirror-remark-link-editor-y`, and keeps it within the editor's width. Without it, the popover is a plain block below the editor.
-  - Turn it off with `new LinkExtension({ editor: false })`, for example to build your own link UI with the commands below. Pass your instance after the bundle, such as `new ProseMirrorUnified([new GFMExtension(), new LinkExtension({ editor: false })])`.
+  - Turn it off with `new LinkExtension({ editor: false })`, for example to build your own link UI with the commands below. With a bundle, pass the option to it instead: `new GFMExtension({ link: { editor: false } })`. See [Bundle options](/reference/bundles#options).
 - **Pasting a URL:** pasting a URL over a selection links the selection rather than replacing it. The pasted text, apart from surrounding whitespace, has to be a single URL: one GFM finds in text (`https://example.com`, `www.example.com` or `contact@example.com`), whether or not `ExtendedAutolinkExtension` is used, or any `http:`, `https:` or `mailto:` URL an autolink (`<…>`) allows, such as `mailto:contact@example.com` or a URL ending in punctuation. A URL in angle brackets, as in an autolink, counts too.
   - Undo right after leaves the URL pasted as text, and a plain-text paste (`Mod-Shift-v`) pastes it as text in the first place.
   - It pastes as usual where the selection has a link or inline code, or is a URL itself. A selection across several blocks is linked where links can be, as with `setLink()`. At an empty caret, the URL is pasted as usual: it becomes a link only as Markdown, such as with `ExtendedAutolinkExtension`.
   - Undo needs the editor's `history()` from `prosemirror-history`, a peer dependency.
-  - Turn it off with `new LinkExtension({ linkOnPaste: false })`, passed after the bundle as for the link editor.
+  - Turn it off with `new LinkExtension({ linkOnPaste: false })`, or `{ link: { linkOnPaste: false } }` with a bundle.
 - **Keyboard shortcuts:** `Mod-k` opens the link editor, also on a selected image inside a link. It isn't bound with the link editor turned off.
 - **Commands:**
   - `setLink({ href, title })` sets the URL and title of the link at the selection. Outside a link, it adds a link over a non-empty selection, or inserts the URL as a link at an empty caret. With an empty URL, it doesn't apply outside a link. It never changes the text of an existing link. Leaving out `title` keeps the link's title. It doesn't apply where links can't be, such as in a code block.
@@ -243,7 +243,7 @@ Images (`![alt](image.png "title")`). Includes `ParagraphExtension`.
   - `Enter` on a selected image focuses the URL field. In the popover, `Enter` and `Escape` return to the editor with the image selected, `ArrowDown` and `ArrowUp` move between the fields, and undo and redo use the editor's history.
   - On an image inside a link, only the image editor shows. `Mod-k`, in the editor or in the image editor, opens the link editor.
   - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor. The default stylesheet places it as it places the link editor, with `--prosemirror-remark-image-editor-x` and `--prosemirror-remark-image-editor-y`.
-  - Turn it off with `new ImageExtension({ editor: false })`, passed after the bundle as for the link editor.
+  - Turn it off with `new ImageExtension({ editor: false })`, or `{ image: { editor: false } }` with a bundle.
 - **Pasting and dropping image files** isn't handled, as files need to be uploaded somewhere first. Handle it in your app, with `handlePaste` or `handleDrop` uploading the file and running `setImage({ src })` with its URL.
 - **Keyboard shortcuts:** `Enter` on a selected image opens the image editor. It isn't bound with the image editor turned off.
 - **Commands:**

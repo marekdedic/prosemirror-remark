@@ -6,6 +6,8 @@ import { expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
 import { MarkdownExtension } from "../src/MarkdownExtension";
+import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
+import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
@@ -598,4 +600,27 @@ test.each([
 
   expect(field?.closest(".prosemirror-remark-image-editor")).not.toBeNull();
   expect(pmu.serialize(editor.doc)).toBe(markdown.replace("i.png", "b.png"));
+});
+
+test.each([
+  ["link", { link: { editor: false } }, openLinkEditor],
+  ["image", { image: { editor: false } }, openImageEditor],
+])("passes the %s options to the extension", (_, options, command) => {
+  const configured = new ProseMirrorUnified([new MarkdownExtension(options)]);
+  const configuredDoc = configured.parse("a b");
+  const state = EditorState.create({
+    doc: configuredDoc,
+    plugins: configured.plugins(),
+    selection: TextSelection.create(configuredDoc, 2),
+  });
+
+  expect(command()(state)).toBe(false);
+});
+
+test("passes linkOnPaste to LinkExtension", () => {
+  expect(
+    new ProseMirrorUnified([
+      new MarkdownExtension({ link: { linkOnPaste: false } }),
+    ]).plugins(),
+  ).toHaveLength(pmu.plugins().length - 1);
 });

@@ -12,11 +12,17 @@ import { CodeBlockExtension } from "./syntax-extensions/CodeBlockExtension";
 import { DefinitionExtension } from "./syntax-extensions/DefinitionExtension";
 import { HeadingExtension } from "./syntax-extensions/HeadingExtension";
 import { HorizontalRuleExtension } from "./syntax-extensions/HorizontalRuleExtension";
-import { ImageExtension } from "./syntax-extensions/ImageExtension";
+import {
+  ImageExtension,
+  type ImageExtensionOptions,
+} from "./syntax-extensions/ImageExtension";
 import { ImageReferenceExtension } from "./syntax-extensions/ImageReferenceExtension";
 import { InlineCodeExtension } from "./syntax-extensions/InlineCodeExtension";
 import { ItalicExtension } from "./syntax-extensions/ItalicExtension";
-import { LinkExtension } from "./syntax-extensions/LinkExtension";
+import {
+  LinkExtension,
+  type LinkExtensionOptions,
+} from "./syntax-extensions/LinkExtension";
 import { LinkReferenceExtension } from "./syntax-extensions/LinkReferenceExtension";
 import { ListItemExtension } from "./syntax-extensions/ListItemExtension";
 import { OrderedListExtension } from "./syntax-extensions/OrderedListExtension";
@@ -25,26 +31,41 @@ import { RootExtension } from "./syntax-extensions/RootExtension";
 import { TextExtension } from "./syntax-extensions/TextExtension";
 import { UnorderedListExtension } from "./syntax-extensions/UnorderedListExtension";
 
+export interface MarkdownExtensionOptions {
+  image?: ImageExtensionOptions;
+  link?: LinkExtensionOptions;
+}
+
 export class MarkdownExtension extends Extension {
+  private readonly options: MarkdownExtensionOptions;
+
+  public constructor(options: MarkdownExtensionOptions = {}) {
+    super();
+    this.options = options;
+  }
+
   public override dependencies(): Array<Extension> {
     return [
       // ParagraphExtension needs to be first so that it is the default block.
       new ParagraphExtension(),
+      // LinkReferenceExtension depends on a default LinkExtension, so it comes
+      // before the configured one, which then replaces it.
+      new LinkReferenceExtension(),
       // LinkExtension needs to come before other marks so that links wrap them.
-      new LinkExtension(),
+      new LinkExtension(this.options.link),
       new BlockquoteExtension(),
       new BreakExtension(),
       new CodeBlockExtension(),
       new DefinitionExtension(),
       new HeadingExtension(),
       new HorizontalRuleExtension(),
-      new ImageExtension(),
+      // As with LinkReferenceExtension
       new ImageReferenceExtension(),
+      new ImageExtension(this.options.image),
       new InlineCodeExtension(),
       // ItalicExtension needs to come before BoldExtension so that bold italic text serializes as ***text***.
       new ItalicExtension(),
       new BoldExtension(),
-      new LinkReferenceExtension(),
       new ListItemExtension(),
       new OrderedListExtension(),
       new RootExtension(),

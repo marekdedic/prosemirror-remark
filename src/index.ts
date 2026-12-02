@@ -1,6 +1,9 @@
-export { GFMExtension } from "./GFMExtension";
+export { GFMExtension, type GFMExtensionOptions } from "./GFMExtension";
 export { HTMLExtension } from "./HTMLExtension";
-export { MarkdownExtension } from "./MarkdownExtension";
+export {
+  MarkdownExtension,
+  type MarkdownExtensionOptions,
+} from "./MarkdownExtension";
 export { BlockquoteExtension } from "./syntax-extensions/BlockquoteExtension";
 export { BoldExtension } from "./syntax-extensions/BoldExtension";
 export { BreakExtension } from "./syntax-extensions/BreakExtension";

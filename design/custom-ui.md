@@ -97,7 +97,7 @@ import "prosemirror-remark/style.css";
 
   Hooks are added only when a concrete case needs one, not up front. Many apparent cases are CSS, e.g. an icon on external links is `a[href^="http"]::after`.
 
-Configuring an extension that a bundle (`MarkdownExtension`, `GFMExtension`) depends on means passing your own instance alongside the bundle. For that to work regardless of order, [prosemirror-unified#1065](https://github.com/marekdedic/prosemirror-unified/issues/1065) must be resolved first. Until then, the user's instance has to come after the bundle.
+A bundle (`MarkdownExtension`, `GFMExtension`) takes the options of each configurable extension it includes under a short key (`link`, `image`) and passes them on. Users configure an included extension through the bundle rather than by passing their own instance alongside it, which replaces the bundle's only when it comes after the bundle.
 
 Visual options (colours, spacing, icons) are never added as constructor options; CSS covers them.
 
