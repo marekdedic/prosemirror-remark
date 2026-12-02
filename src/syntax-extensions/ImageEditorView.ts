@@ -8,6 +8,8 @@ import {
   type Transaction,
 } from "prosemirror-state";
 
+import type { Texts } from "../texts";
+
 import { ControlField, isCompositionKey } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
 import {
@@ -55,17 +57,18 @@ export class ImageEditorView extends EditorPopover {
   private readonly src: ControlField;
   private readonly title: ControlField;
 
-  public constructor(view: EditorView) {
-    super(view, "prosemirror-remark-image-editor", "Image");
+  public constructor(view: EditorView, texts: Texts) {
+    super(view, "prosemirror-remark-image-editor", texts.imageEditor);
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
     this.src = new ControlField(view, {
+      ariaLabel: texts.imageURLAriaLabel,
       attributes: {
         autocomplete: "off",
         dir: "ltr",
         inputmode: "url",
-        placeholder: "none",
+        placeholder: texts.imageURLPlaceholder,
         spellcheck: "false",
       },
       autosize: false,
@@ -78,7 +81,7 @@ export class ImageEditorView extends EditorPopover {
         (inputType === "insertFromPaste" && data !== data.trim())
           ? normaliseHref(data)
           : null,
-      label: "URL:",
+      label: texts.imageURL,
       onKeyDown: (e): void => {
         this.handleKeyDown(e, "src");
       },
@@ -92,8 +95,16 @@ export class ImageEditorView extends EditorPopover {
         this.loadSrc();
       }
     });
-    this.alt = this.textField("alt", "Alt text:");
-    this.title = this.textField("title", "Title:");
+    this.alt = this.textField("alt", {
+      ariaLabel: texts.imageAltAriaLabel,
+      label: texts.imageAlt,
+      placeholder: texts.imageAltPlaceholder,
+    });
+    this.title = this.textField("title", {
+      ariaLabel: texts.imageTitleAriaLabel,
+      label: texts.imageTitle,
+      placeholder: texts.imageTitlePlaceholder,
+    });
 
     this.dom.appendChild(this.src.dom);
     this.dom.appendChild(this.alt.dom);
@@ -302,9 +313,17 @@ export class ImageEditorView extends EditorPopover {
 
   // The alt text or title field. An input can't show line endings, so they're
   // shown as spaces, and kept until the field is edited.
-  private textField(name: "alt" | "title", label: string): ControlField {
+  private textField(
+    name: "alt" | "title",
+    {
+      ariaLabel,
+      label,
+      placeholder,
+    }: { ariaLabel: string; label: string; placeholder: string },
+  ): ControlField {
     return new ControlField(this.view, {
-      attributes: { autocomplete: "off", dir: "auto", placeholder: "none" },
+      ariaLabel,
+      attributes: { autocomplete: "off", dir: "auto", placeholder },
       autosize: false,
       className: `prosemirror-remark-image-editor-${name}`,
       commit: (value): boolean =>
@@ -326,7 +345,7 @@ export class ImageEditorView extends EditorPopover {
 // The popover, with the image it inserted and the image whose src isn't
 // loaded yet, mapped through every change. The image's node view reads the
 // latter.
-export function imageEditorPlugin(): Plugin<ImageEditorState> {
+export function imageEditorPlugin(texts: Texts): Plugin<ImageEditorState> {
   return new Plugin<ImageEditorState>({
     key: imageEditorKey,
     props: {
@@ -389,7 +408,7 @@ export function imageEditorPlugin(): Plugin<ImageEditorState> {
         loadedSrc: null,
       }),
     },
-    view: (view): ImageEditorView => new ImageEditorView(view),
+    view: (view): ImageEditorView => new ImageEditorView(view, texts),
   });
 }
 

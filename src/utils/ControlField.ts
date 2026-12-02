@@ -1,6 +1,8 @@
 import type { EditorView } from "prosemirror-view";
 
 export interface ControlFieldOptions {
+  // The input's accessible name when there's no visible label
+  ariaLabel: string;
   // Extra attributes for the input, such as placeholder or dir
   attributes: Record<string, string>;
   // Whether the input is sized to its value
@@ -106,13 +108,17 @@ export class ControlField {
       this.syncEditable();
     });
 
-    const label = doc.createElement("span");
-    label.setAttribute("class", `${options.className}-label`);
-    label.textContent = options.label;
-
     this.dom = doc.createElement("label");
     this.dom.setAttribute("class", options.className);
-    this.dom.appendChild(label);
+    // Only a visible label is the name, so that the two can't differ
+    if (options.label === "") {
+      this.input.setAttribute("aria-label", options.ariaLabel);
+    } else {
+      const label = doc.createElement("span");
+      label.setAttribute("class", `${options.className}-label`);
+      label.textContent = options.label;
+      this.dom.appendChild(label);
+    }
     this.dom.appendChild(this.input);
   }
 
@@ -168,7 +174,9 @@ export class ControlField {
 
   private resize(): void {
     if (this.options.autosize) {
+      // A size of 0 throws
       this.input.size = Math.max(
+        1,
         this.input.value.length,
         this.input.placeholder.length,
       );

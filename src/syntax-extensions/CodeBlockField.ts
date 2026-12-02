@@ -12,6 +12,7 @@ import { focusControlInput } from "../utils/nodeViewControl";
 export type CodeBlockFieldCaret = "ArrowLeft" | "ArrowRight" | "end" | "start";
 
 export interface CodeBlockFieldOptions {
+  ariaLabel: string;
   attribute: keyof CodeBlockAttrs;
   className: string;
   // The value the field shows for the node
@@ -22,6 +23,7 @@ export interface CodeBlockFieldOptions {
   onBeforeInput?(event: InputEvent): boolean;
   // Only called for keys without a modifier, outside of a composition
   onKeyDown(event: KeyboardEvent): void;
+  placeholder: string;
   strip(value: string): string;
 }
 
@@ -41,7 +43,12 @@ export class CodeBlockField {
     this.node = node;
     this.view = view;
     this.field = new ControlField(view, {
-      attributes: { dir: "auto", placeholder: "none", spellcheck: "false" },
+      ariaLabel: options.ariaLabel,
+      attributes: {
+        dir: "auto",
+        placeholder: options.placeholder,
+        spellcheck: "false",
+      },
       autosize: true,
       className: options.className,
       commit: (value): boolean => {

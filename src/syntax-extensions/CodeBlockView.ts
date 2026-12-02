@@ -7,6 +7,8 @@ import type {
 
 import { Selection, TextSelection } from "prosemirror-state";
 
+import type { Texts } from "../texts";
+
 import {
   domAttrs,
   infoWhitespace,
@@ -37,12 +39,14 @@ export class CodeBlockView implements NodeView {
     node: ProseMirrorNode,
     view: EditorView,
     getPos: () => number | undefined,
+    texts: Texts,
   ) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
 
     this.language = new CodeBlockField(node, view, getPos, {
+      ariaLabel: texts.codeBlockLanguageAriaLabel,
       attribute: "lang",
       className: "prosemirror-remark-code-block-language",
       display: (current): string => nodeAttrs(current).lang ?? "",
@@ -50,15 +54,17 @@ export class CodeBlockView implements NodeView {
       // pasted text only the first word is inserted
       filterInsertion: (data): string | null =>
         infoWhitespace.test(data) ? (normaliseLanguage(data) ?? "") : null,
-      label: "Language:",
+      label: texts.codeBlockLanguage,
       normalise: normaliseLanguage,
       onBeforeInput: (e): boolean => this.handleLanguageInput(e),
       onKeyDown: (e): void => {
         this.handleKeyDown(e, this.language);
       },
+      placeholder: texts.codeBlockLanguagePlaceholder,
       strip: (value): string => value.replace(infoWhitespaceGlobal, ""),
     });
     this.meta = new CodeBlockField(node, view, getPos, {
+      ariaLabel: texts.codeBlockMetaAriaLabel,
       attribute: "meta",
       className: "prosemirror-remark-code-block-meta",
       // An input can't show line endings, so they're shown as spaces
@@ -66,11 +72,12 @@ export class CodeBlockView implements NodeView {
         (nodeAttrs(current).meta ?? "").replace(lineEndingGlobal, " "),
       filterInsertion: (data): string | null =>
         lineEnding.test(data) ? data.replace(lineEndingGlobal, " ") : null,
-      label: "Meta:",
+      label: texts.codeBlockMeta,
       normalise: normaliseMeta,
       onKeyDown: (e): void => {
         this.handleKeyDown(e, this.meta);
       },
+      placeholder: texts.codeBlockMetaPlaceholder,
       strip: trimMetaStart,
     });
 

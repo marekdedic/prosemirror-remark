@@ -9,6 +9,8 @@ import {
   type Transaction,
 } from "prosemirror-state";
 
+import type { Texts } from "../texts";
+
 import { ControlField } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
 import { imageNodeType } from "../utils/imageAtSelection";
@@ -60,17 +62,18 @@ export class LinkEditorView extends EditorPopover {
   private selectedText = false;
   private readonly title: ControlField;
 
-  public constructor(view: EditorView) {
-    super(view, "prosemirror-remark-link-editor", "Link");
+  public constructor(view: EditorView, texts: Texts) {
+    super(view, "prosemirror-remark-link-editor", texts.linkEditor);
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
     this.href = new ControlField(view, {
+      ariaLabel: texts.linkURLAriaLabel,
       attributes: {
         autocomplete: "off",
         dir: "ltr",
         inputmode: "url",
-        placeholder: "none",
+        placeholder: texts.linkURLPlaceholder,
         spellcheck: "false",
       },
       autosize: false,
@@ -88,7 +91,7 @@ export class LinkEditorView extends EditorPopover {
         (inputType === "insertFromPaste" && data !== data.trim())
           ? normaliseHref(data)
           : null,
-      label: "URL:",
+      label: texts.linkURL,
       onKeyDown: (e): void => {
         this.handleKeyDown(e, "href");
       },
@@ -96,7 +99,12 @@ export class LinkEditorView extends EditorPopover {
       strip: stripTypedHref,
     });
     this.title = new ControlField(view, {
-      attributes: { autocomplete: "off", dir: "auto", placeholder: "none" },
+      ariaLabel: texts.linkTitleAriaLabel,
+      attributes: {
+        autocomplete: "off",
+        dir: "auto",
+        placeholder: texts.linkTitlePlaceholder,
+      },
       autosize: false,
       className: "prosemirror-remark-link-editor-title",
       // The href is kept as it is, including the null of an unresolved
@@ -112,7 +120,7 @@ export class LinkEditorView extends EditorPopover {
         this.currentTitle()?.replace(lineEndingGlobal, " ") ?? "",
       filterInsertion: (data): string | null =>
         lineEnding.test(data) ? data.replace(lineEndingGlobal, " ") : null,
-      label: "Title:",
+      label: texts.linkTitle,
       onKeyDown: (e): void => {
         this.handleKeyDown(e, "title");
       },
@@ -123,12 +131,12 @@ export class LinkEditorView extends EditorPopover {
     this.open.setAttribute("class", "prosemirror-remark-link-editor-open");
     this.open.setAttribute("target", "_blank");
     this.open.setAttribute("rel", "noopener noreferrer");
-    this.open.textContent = "Open";
+    this.open.textContent = texts.linkOpen;
 
     this.remove = doc.createElement("button");
     this.remove.setAttribute("type", "button");
     this.remove.setAttribute("class", "prosemirror-remark-link-editor-remove");
-    this.remove.textContent = "Remove";
+    this.remove.textContent = texts.linkRemove;
     // Text the popover inserted loses only its own link, not that of an
     // identical link it merged with
     this.remove.addEventListener("click", () => {
@@ -360,7 +368,7 @@ export function hasLinkEditor(state: EditorState): boolean {
 // focus, mapped through every change. The text may merge with an identical
 // link next to it, so it can't be told apart from that link's own text by the
 // link range alone.
-export function linkEditorPlugin(): Plugin<TextRange | null> {
+export function linkEditorPlugin(texts: Texts): Plugin<TextRange | null> {
   return new Plugin<TextRange | null>({
     key: linkEditorKey,
     state: {
@@ -378,6 +386,6 @@ export function linkEditorPlugin(): Plugin<TextRange | null> {
       },
       init: (): null => null,
     },
-    view: (view): LinkEditorView => new LinkEditorView(view),
+    view: (view): LinkEditorView => new LinkEditorView(view, texts),
   });
 }

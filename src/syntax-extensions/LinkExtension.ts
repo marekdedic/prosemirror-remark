@@ -11,6 +11,7 @@ import type { Command, Plugin } from "prosemirror-state";
 
 import { MarkExtension } from "prosemirror-unified";
 
+import { resolveTexts, type Texts } from "../texts";
 import { addMarkToNodes } from "../utils/addMarkToNodes";
 import { linkHrefSyncPlugin } from "../utils/linkHrefSync";
 import { linkInputRule } from "../utils/linkInputRule";
@@ -39,16 +40,22 @@ export interface LinkExtensionOptions {
    * replacing it. Defaults to `true`.
    */
   linkOnPaste?: boolean;
+  /**
+   * The text of the link editor. Leaving out a key keeps its English default.
+   */
+  texts?: Partial<Texts>;
 }
 
 export class LinkExtension extends MarkExtension<Link> {
   private readonly editor: boolean;
   private readonly linkOnPaste: boolean;
+  private readonly texts: Texts;
 
   public constructor(options: LinkExtensionOptions = {}) {
     super();
     this.editor = options.editor ?? true;
     this.linkOnPaste = options.linkOnPaste ?? true;
+    this.texts = resolveTexts(options.texts);
   }
 
   public override processConvertedUnistNodes(
@@ -104,7 +111,7 @@ export class LinkExtension extends MarkExtension<Link> {
   public override proseMirrorPlugins(): Array<Plugin> {
     return [
       linkHrefSyncPlugin(),
-      ...(this.editor ? [linkEditorPlugin()] : []),
+      ...(this.editor ? [linkEditorPlugin(this.texts)] : []),
       ...(this.linkOnPaste ? [linkPastePlugin()] : []),
     ];
   }

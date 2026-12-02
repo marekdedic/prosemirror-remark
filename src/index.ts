@@ -9,6 +9,7 @@ export { BoldExtension } from "./syntax-extensions/BoldExtension";
 export { BreakExtension } from "./syntax-extensions/BreakExtension";
 export {
   CodeBlockExtension,
+  type CodeBlockExtensionOptions,
   setCodeBlockLanguage,
   setCodeBlockMeta,
 } from "./syntax-extensions/CodeBlockExtension";
@@ -54,3 +55,4 @@ export { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtensi
 export { TaskListItemExtension } from "./syntax-extensions/TaskListItemExtension";
 export { TextExtension } from "./syntax-extensions/TextExtension";
 export { UnorderedListExtension } from "./syntax-extensions/UnorderedListExtension";
+export type { Texts } from "./texts";

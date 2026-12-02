@@ -321,3 +321,35 @@ test("passes linkOnPaste to LinkExtension", () => {
     ]).plugins(),
   ).toHaveLength(pmu.plugins().length - 1);
 });
+
+test("passes the texts to the extensions", () => {
+  const configured = new ProseMirrorUnified([
+    new GFMExtension({
+      texts: {
+        codeBlockLanguage: "Jazyk:",
+        imageEditor: "Obrázek",
+        linkEditor: "Odkaz",
+      },
+    }),
+  ]);
+  const editor = renderProseMirror(
+    configured.parse("[a](https://a.test)\n\n```\nb\n```\n"),
+    {
+      editorProps: {
+        nodeViews: configured.nodeViews(),
+        plugins: configured.plugins(),
+      },
+    },
+  );
+  const popovers = [
+    ...(editor.element("pre").closest(".ProseMirror")?.parentElement
+      ?.children ?? []),
+  ]
+    .filter((element) => element.getAttribute("role") === "group")
+    .map((popover) => popover.getAttribute("aria-label"));
+
+  expect(
+    editor.element(".prosemirror-remark-code-block-language-label").textContent,
+  ).toBe("Jazyk:");
+  expect(popovers).toStrictEqual(["Odkaz", "Obrázek"]);
+});

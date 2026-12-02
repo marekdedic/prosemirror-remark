@@ -139,6 +139,65 @@ describe("CodeBlockView", () => {
     expect(pre.hasAttribute("style")).toBe(false);
   });
 
+  test("renders the given texts", () => {
+    const fx = renderNodeView(
+      new CodeBlockExtension({
+        texts: {
+          codeBlockLanguage: "Jazyk:",
+          codeBlockLanguagePlaceholder: "žádný",
+          codeBlockMeta: "Metadata:",
+          codeBlockMetaPlaceholder: "žádná",
+        },
+      }),
+      "```\nHello\n```\n",
+    );
+
+    expect(
+      Array.from(fx.view.dom.querySelectorAll("label"), (label) => [
+        label.textContent,
+        label.querySelector("input")?.placeholder,
+        label.querySelector("input")?.hasAttribute("aria-label"),
+      ]),
+    ).toStrictEqual([
+      ["Jazyk:", "žádný", false],
+      ["Metadata:", "žádná", false],
+    ]);
+  });
+
+  test("renders an empty field with an empty placeholder", () => {
+    const fx = renderNodeView(
+      new CodeBlockExtension({
+        texts: {
+          codeBlockLanguagePlaceholder: "",
+          codeBlockMetaPlaceholder: "",
+        },
+      }),
+      "```\nHello\n```\n",
+    );
+    typeLanguage(fx, "js");
+    typeLanguage(fx, "");
+
+    expect(input(fx).size).toBe(1);
+    expect(metaInput(fx).size).toBe(1);
+  });
+
+  test("names a field without a visible label by its aria label", () => {
+    const fx = renderNodeView(
+      new CodeBlockExtension({
+        texts: { codeBlockLanguage: "", codeBlockLanguageAriaLabel: "Jazyk" },
+      }),
+      "```js\nHello\n```\n",
+    );
+
+    expect(input(fx).getAttribute("aria-label")).toBe("Jazyk");
+    expect(
+      fx.view.dom.querySelector(
+        ".prosemirror-remark-code-block-language-label",
+      ),
+    ).toBeNull();
+    expect(metaInput(fx).hasAttribute("aria-label")).toBe(false);
+  });
+
   test("lets the field's direction follow its content", () => {
     expect(input(render("```js\nHello\n```\n")).getAttribute("dir")).toBe(
       "auto",

@@ -45,6 +45,8 @@ const pmu = new ProseMirrorUnified([
 
 Configure an included extension through the bundle rather than by passing your own instance of it next to the bundle. Your instance replaces the bundle's whole, and only if it comes after the bundle in the list. Before it, the bundle's instance replaces yours instead, and your options are lost. The same happens with an extension that includes a configurable one: `LinkReferenceExtension` and `ImageReferenceExtension` include a default `LinkExtension` and `ImageExtension`, so listing either after the bundle replaces the configured instance and loses the bundle's options. The bundles already include both, so there's no need to list them.
 
+The `texts` option holds the text of the editor's controls, for every extension the bundle includes. See [Translating the editor](/guide/translating).
+
 A subclass of a bundle that overrides `dependencies()` creates the extensions itself, so it decides which options they get.
 
 ## `HTMLExtension`
