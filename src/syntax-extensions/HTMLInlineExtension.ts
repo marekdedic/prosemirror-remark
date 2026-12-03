@@ -11,6 +11,7 @@ import type { Node as UnistNode } from "unist";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
 import { isBlockHTML, markBlockHTML } from "../utils/blockHTML";
+import { breakBeforeHTML } from "../utils/breakBeforeHTML";
 
 export class HTMLInlineExtension extends NodeExtension<Html> {
   public override proseMirrorNodeName(): string {
@@ -55,7 +56,7 @@ export class HTMLInlineExtension extends NodeExtension<Html> {
   public override unifiedInitializationHook(
     processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
   ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
-    return processor.use(markBlockHTML);
+    return processor.use(markBlockHTML).use(breakBeforeHTML);
   }
 
   public override unistNodeName(): "html" {
