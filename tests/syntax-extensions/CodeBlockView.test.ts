@@ -330,6 +330,14 @@ describe("CodeBlockView", () => {
     expect(input(fx).size).toBe(10);
   });
 
+  test("sizes the field to a language shorter than the placeholder", () => {
+    const fx = render("```\nHello\n```\n");
+
+    typeLanguage(fx, "c");
+
+    expect(input(fx).size).toBe(1);
+  });
+
   test("resizes the field during a composition", () => {
     const fx = render("```\nHello\n```\n");
 
@@ -524,7 +532,7 @@ describe("CodeBlockView", () => {
     typeLanguage(fx, "javascript");
 
     expect(input(fx).value).toBe("js");
-    expect(input(fx).size).toBe(4);
+    expect(input(fx).size).toBe(2);
   });
 
   test("ignores edits in a read-only editor", () => {

@@ -65,6 +65,9 @@
   background: transparent;
   border: none;
   color: inherit;
+
+  /* eslint-disable-next-line css/use-baseline -- Elsewhere the node view's size attribute sizes the field */
+  field-sizing: content;
   font: inherit;
   min-width: 0;
 
@@ -82,6 +85,14 @@
 .prosemirror-remark-code-block-language > input:not(:focus),
 .prosemirror-remark-code-block-meta > input:not(:focus) {
   text-overflow: ellipsis;
+}
+
+/* An empty field with an empty placeholder would have no width to click. The size attribute keeps it from that elsewhere. */
+@supports (field-sizing: content) {
+  .prosemirror-remark-code-block-language > input,
+  .prosemirror-remark-code-block-meta > input {
+    min-width: 1ch;
+  }
 }
 
 /* eslint-disable css/use-baseline -- Only Edge 18 lacks it, and the browserslist excludes it */

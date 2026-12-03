@@ -174,11 +174,13 @@ export class ControlField {
 
   private resize(): void {
     if (this.options.autosize) {
-      // A size of 0 throws
+      // For the code block fields, only a fallback: the default stylesheet's
+      // field-sizing overrides it where supported, so it matches what that
+      // does, sizing to the placeholder only while it's shown. A size of 0
+      // throws.
       this.input.size = Math.max(
         1,
-        this.input.value.length,
-        this.input.placeholder.length,
+        this.input.value.length || this.input.placeholder.length,
       );
     }
   }
