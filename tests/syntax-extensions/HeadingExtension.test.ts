@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 
 import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
+import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
+import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
 import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
+import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
+import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
 import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
 import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
@@ -14,6 +18,13 @@ describe("HeadingExtension", () => {
     new UnorderedListExtension(),
   ]);
   const fxWithInlineCode = createExtensionFixture(new HeadingExtension(), [
+    new InlineCodeExtension(),
+  ]);
+  const fxWithInlineNodes = createExtensionFixture(new HeadingExtension(), [
+    new BoldExtension(),
+    new BreakExtension(),
+    new HTMLInlineExtension(),
+    new ImageExtension(),
     new InlineCodeExtension(),
   ]);
 
@@ -52,6 +63,43 @@ describe("HeadingExtension", () => {
           type: "heading",
         },
         (b) => [b.heading({ level: depth }, "Hello World!")],
+      );
+    });
+
+    test("with an image", () => {
+      expect(fxWithInlineNodes).toConvertUnistNode(
+        {
+          children: [
+            { type: "text", value: "a " },
+            { type: "image", url: "https://example.test" },
+            { type: "text", value: " b" },
+          ],
+          depth: 1,
+          type: "heading",
+        },
+        (b) => [
+          b.heading(
+            { level: 1 },
+            "a ",
+            b.img({ src: "https://example.test" }),
+            " b",
+          ),
+        ],
+      );
+    });
+
+    test("with a hard break", () => {
+      expect(fxWithInlineNodes).toConvertUnistNode(
+        {
+          children: [
+            { type: "text", value: "a" },
+            { type: "break" },
+            { type: "text", value: "b" },
+          ],
+          depth: 2,
+          type: "heading",
+        },
+        (b) => [b.heading({ level: 2 }, "a", b.br(), "b")],
       );
     });
   });
@@ -196,7 +244,170 @@ describe("HeadingExtension", () => {
     });
   });
 
+  describe("hard breaks", () => {
+    test("`Mod-Enter` at the end of a level 1 heading is left out", () => {
+      expect(fxWithInlineNodes).toTransformInput(
+        (b) => [b.heading({ level: 1 }, "a<cursor>")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.heading({ level: 1 }, "a", b.br())],
+        "# a",
+      );
+    });
+
+    test("a heading with only a hard break is empty", () => {
+      expect(fxWithInlineNodes).toConvertProseMirrorNode(
+        (b) => b.heading({ level: 2 }, b.br()),
+        [{ children: [], depth: 2, type: "heading" }],
+      );
+    });
+
+    test("`Mod-Enter` in a level 2 heading makes it setext", () => {
+      expect(fxWithInlineNodes).toTransformInput(
+        (b) => [b.heading({ level: 2 }, "a<cursor>b")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.heading({ level: 2 }, "a", b.br(), "b")],
+        "a\\\nb\n-",
+      );
+    });
+
+    test("`Mod-Enter` in a level 3 heading becomes a space", () => {
+      expect(fxWithInlineNodes).toTransformInput(
+        (b) => [b.heading({ level: 3 }, "a<cursor>b")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.heading({ level: 3 }, "a", b.br(), "b")],
+        "### a b",
+      );
+    });
+  });
+
+  describe("inline HTML over several lines", () => {
+    test("is kept in a level 2 heading", () => {
+      expect(fxWithInlineNodes).toConvertProseMirrorNode(
+        (b) =>
+          b.heading(
+            { level: 2 },
+            "a ",
+            b.html_inline({ value: '<a\nhref="x">' }),
+          ),
+        [
+          {
+            children: [
+              { type: "text", value: "a " },
+              { type: "html", value: '<a\nhref="x">' },
+            ],
+            depth: 2,
+            type: "heading",
+          },
+        ],
+      );
+    });
+
+    test.each([[3], [6]])(
+      "is put on one line in a level %i heading",
+      (level) => {
+        expect(fxWithInlineNodes).toConvertProseMirrorNode(
+          (b) =>
+            b.heading(
+              { level },
+              b.strong(b.html_inline({ value: '<a\r\nhref="x">' }), "b"),
+            ),
+          [
+            {
+              children: [
+                {
+                  children: [
+                    { type: "html", value: '<a href="x">' },
+                    { type: "text", value: "b" },
+                  ],
+                  type: "strong",
+                },
+              ],
+              depth: level,
+              type: "heading",
+            },
+          ],
+        );
+      },
+    );
+  });
+
+  describe("starting with inline HTML", () => {
+    test("a hard break becomes a space in a level 1 heading", () => {
+      expect(fxWithInlineNodes).toConvertProseMirrorNode(
+        (b) =>
+          b.heading(
+            { level: 1 },
+            b.html_inline({ value: "<div>" }),
+            "a",
+            b.br(),
+            "b",
+          ),
+        [
+          {
+            children: [
+              { type: "html", value: "<div>" },
+              { type: "text", value: "a" },
+              { type: "text", value: " " },
+              { type: "text", value: "b" },
+            ],
+            depth: 1,
+            type: "heading",
+          },
+        ],
+      );
+    });
+
+    test("is put on one line in a level 2 heading", () => {
+      expect(fxWithInlineNodes).toConvertProseMirrorNode(
+        (b) =>
+          b.heading(
+            { level: 2 },
+            b.html_inline({ value: '<div\nclass="x">' }),
+            "a",
+          ),
+        [
+          {
+            children: [
+              { type: "html", value: '<div class="x">' },
+              { type: "text", value: "a" },
+            ],
+            depth: 2,
+            type: "heading",
+          },
+        ],
+      );
+    });
+  });
+
+  test("inline code over several lines is put on one line in a level 3 heading", () => {
+    expect(fxWithInlineNodes).toConvertProseMirrorNode(
+      (b) => b.heading({ level: 3 }, b.code("a\nb")),
+      [
+        {
+          children: [{ type: "inlineCode", value: "a b" }],
+          depth: 3,
+          type: "heading",
+        },
+      ],
+    );
+  });
+
   describe("input rules", () => {
+    test("keeps an image in the paragraph", () => {
+      expect(fxWithInlineNodes).toTransformInput(
+        (b) => [b.p("<cursor>a ", b.img({ src: "https://example.test" }))],
+        "cursor",
+        "# ",
+        (b) => [
+          b.heading({ level: 1 }, "a ", b.img({ src: "https://example.test" })),
+        ],
+        "# a ![](https://example.test)",
+      );
+    });
+
     test.each([[1], [2], [3], [4], [5], [6]])("level %i from `#`", (level) => {
       const hashes = "#".repeat(level);
 

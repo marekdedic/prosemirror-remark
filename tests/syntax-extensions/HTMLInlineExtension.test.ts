@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
+import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
+import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
 import { HTMLBlockExtension } from "../../src/syntax-extensions/HTMLBlockExtension";
 import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
 import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
@@ -16,6 +18,10 @@ describe("HTMLInlineExtension", () => {
     new InlineCodeExtension(),
   ]);
   const fxAlone = createExtensionFixture(new HTMLInlineExtension());
+  const fxWithBreak = createExtensionFixture(new HTMLInlineExtension(), [
+    new BreakExtension(),
+    new HeadingExtension(),
+  ]);
 
   test("handles the `html` unist node", () => {
     expect(fx).toHandleUnistNode("html");
@@ -117,6 +123,74 @@ describe("HTMLInlineExtension", () => {
       expect(fxAlone).toRoundTripMarkdown("a <br>", (b) => [
         b.p("a ", b.html_inline({ value: "<br>" })),
       ]);
+    });
+  });
+
+  describe("hard break before inline HTML", () => {
+    test("is a space before a tag that can start an HTML block", () => {
+      expect(fxWithBreak).toTransformInput(
+        (b) => [b.p("a<cursor>", b.html_inline({ value: "<div>" }), "b")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.p("a", b.br(), b.html_inline({ value: "<div>" }), "b")],
+        "a <div>b",
+      );
+    });
+
+    test("is a character reference after another hard break", () => {
+      expect(fxWithBreak).toTransformInput(
+        (b) => [
+          b.p("a", b.br(), "<cursor>", b.html_inline({ value: "<div>" }), "b"),
+        ],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [
+          b.p("a", b.br(), b.br(), b.html_inline({ value: "<div>" }), "b"),
+        ],
+        "a\\\n&#x20;<div>b",
+      );
+    });
+
+    test("is a character reference at the start of a level 2 heading", () => {
+      expect(fxWithBreak).toTransformInput(
+        (b) => [
+          b.heading(
+            { level: 2 },
+            "<cursor>",
+            b.html_inline({ value: "<!-- c -->" }),
+          ),
+        ],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [
+          b.heading(
+            { level: 2 },
+            b.br(),
+            b.html_inline({ value: "<!-- c -->" }),
+          ),
+        ],
+        "&#x20;<!-- c -->\n----------------",
+      );
+    });
+
+    test("is kept before a tag that can't start an HTML block", () => {
+      expect(fxWithBreak).toTransformInput(
+        (b) => [b.p("a<cursor>", b.html_inline({ value: "<span>" }), "b")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.p("a", b.br(), b.html_inline({ value: "<span>" }), "b")],
+        "a\\\n<span>b",
+      );
+    });
+
+    test("is kept before other inline content", () => {
+      expect(fxWithBreak).toTransformInput(
+        (b) => [b.p("a<cursor>b")],
+        "cursor",
+        "{Mod-Enter}",
+        (b) => [b.p("a", b.br(), "b")],
+        "a\\\nb",
+      );
     });
   });
 

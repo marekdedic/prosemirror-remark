@@ -89,6 +89,24 @@ test("unist -> ProseMirror conversion", () => {
   ).toEqualProseMirrorNode(parsedDoc);
 });
 
+test("keeps an image in a heading", () => {
+  const markdown = "# a ![x](https://example.test) b\n";
+
+  const doc = pmu.parse(markdown);
+
+  expect(doc).toEqualProseMirrorNode(
+    b.doc(
+      b.heading(
+        { level: 1 },
+        "a ",
+        b.img({ alt: "x", src: "https://example.test" }),
+        " b",
+      ),
+    ) as unknown as ProseMirrorNode,
+  );
+  expect(pmu.serialize(doc)).toBe(markdown);
+});
+
 test.each([
   ["**_nested_**", b.strong(b.em("nested"))],
   ["_**nested**_", b.em(b.strong("nested"))],
