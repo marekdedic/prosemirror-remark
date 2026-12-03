@@ -21,6 +21,19 @@ import { replaceParagraphOnEnter } from "../utils/replaceParagraphOnEnter";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TextExtension } from "./TextExtension";
 
+const singleLine = (node: PhrasingContent): PhrasingContent => {
+  if (node.type === "break") {
+    return { type: "text", value: " " };
+  }
+  if ("value" in node) {
+    return { ...node, value: node.value.replace(/\r?\n|\r/gu, " ") };
+  }
+  if ("children" in node) {
+    return { ...node, children: node.children.map(singleLine) };
+  }
+  return node;
+};
+
 export class HeadingExtension extends NodeExtension<Heading> {
   private static headingLevelCommandBuilder(
     proseMirrorSchema: Schema<string, string>,
@@ -150,7 +163,7 @@ export class HeadingExtension extends NodeExtension<Heading> {
   public override proseMirrorNodeSpec(): NodeSpec {
     return {
       attrs: { level: { default: 1 } },
-      content: "text*",
+      content: "inline*",
       defining: true,
       group: "block",
       parseDOM: [
@@ -172,10 +185,24 @@ export class HeadingExtension extends NodeExtension<Heading> {
     node: ProseMirrorNode,
     convertedChildren: Array<PhrasingContent>,
   ): Array<Heading> {
+    const depth = node.attrs["level"] as 1 | 2 | 3 | 4 | 5 | 6;
+    // A trailing hard break would leave an empty last line, which ends a
+    // setext heading before its underline.
+    const children = [...convertedChildren];
+    while (
+      children.length > 0 &&
+      children[children.length - 1].type === "break"
+    ) {
+      children.pop();
+    }
+    // A level 1 or 2 heading with a line break is written as setext by
+    // mdast-util-to-markdown. Other levels can't span lines, and a setext
+    // heading starting with HTML could be read as an HTML block.
+    const oneLine = depth > 2 || children[0]?.type === "html";
     return [
       {
-        children: convertedChildren,
-        depth: node.attrs["level"] as 1 | 2 | 3 | 4 | 5 | 6,
+        children: oneLine ? children.map(singleLine) : children,
+        depth,
         type: this.unistNodeName(),
       },
     ];

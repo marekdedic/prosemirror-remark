@@ -39,6 +39,31 @@ test.each<[string, Array<Extension>]>([
   expect(warn).not.toHaveBeenCalled();
 });
 
+test("keeps raw HTML in a heading", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const pmu = new ProseMirrorUnified([
+    new MarkdownExtension(),
+    new HTMLExtension(),
+  ]);
+  const b = createBuilders(pmu.schema());
+  const source = '# Title <a name="x"></a>\n';
+
+  const doc = pmu.parse(source);
+
+  expect(doc).toEqualProseMirrorNode(
+    b.doc(
+      b.heading(
+        { level: 1 },
+        "Title ",
+        b.html_inline({ value: '<a name="x">' }),
+        b.html_inline({ value: "</a>" }),
+      ),
+    ) as unknown as ProseMirrorNode,
+  );
+  expect(pmu.serialize(doc)).toBe(source);
+  expect(warn).not.toHaveBeenCalled();
+});
+
 test("keeps a configured extension listed before it", () => {
   const link = new LinkExtension({ editor: false });
   const pmu = new ProseMirrorUnified([
