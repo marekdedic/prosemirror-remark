@@ -1,7 +1,9 @@
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
 import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
+import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
 import { ParagraphExtension } from "../../src/syntax-extensions/ParagraphExtension";
 import { RootExtension } from "../../src/syntax-extensions/RootExtension";
 import { TextExtension } from "../../src/syntax-extensions/TextExtension";
@@ -68,6 +70,12 @@ describe("BreakExtension keymap", () => {
 
 describe("BreakExtension", () => {
   const fx = createExtensionFixture(new BreakExtension());
+  const fxWithBold = createExtensionFixture(new BreakExtension(), [
+    new BoldExtension(),
+  ]);
+  const fxWithLink = createExtensionFixture(new BreakExtension(), [
+    new LinkExtension(),
+  ]);
 
   test("handles the `break` unist node", () => {
     expect(fx).toHandleUnistNode("break");
@@ -110,6 +118,58 @@ describe("BreakExtension", () => {
       "{Mod-Enter}",
       (b) => [b.p("He", b.br(), "llo")],
       "He\\\nllo",
+    );
+  });
+
+  test("keymap `Mod-Enter` inserts the hard break without marks at the end of bold text", () => {
+    expect(fxWithBold).toTransformInput(
+      (b) => [b.p("a", b.strong("b<cursor>"))],
+      "cursor",
+      "{Mod-Enter}c",
+      (b) => [b.p("a", b.strong("b"), b.br(), b.strong("c"))],
+      "a**b**\\\n**c**",
+    );
+  });
+
+  test("keymap `Mod-Enter` keeps the hard break inside bold text", () => {
+    expect(fxWithBold).toTransformInput(
+      (b) => [b.p(b.strong("He<cursor>llo"))],
+      "cursor",
+      "{Mod-Enter}",
+      (b) => [b.p(b.strong("He", b.br(), "llo"))],
+      "**He\\\nllo**",
+    );
+  });
+
+  test("keymap `Mod-Enter` keeps the hard break inside a link", () => {
+    expect(fxWithLink).toTransformInput(
+      (b) => [b.p(b.link({ href: "https://example.com" }, "He<cursor>llo"))],
+      "cursor",
+      "{Mod-Enter}",
+      (b) => [
+        b.p(b.link({ href: "https://example.com" }, "He", b.br(), "llo")),
+      ],
+      "[He\\\nllo](https://example.com)",
+    );
+  });
+
+  test("keymap `Mod-Enter` keeps marks across a replaced selection for the text after the hard break", () => {
+    expect(fxWithBold).toTransformInput(
+      (b) => [b.p("a", b.strong("<from>bc<to>"), "d")],
+      { anchor: "from", head: "to" },
+      "{Mod-Enter}x",
+      (b) => [b.p("a", b.br(), b.strong("x"), "d")],
+      "a\\\n**x**d",
+    );
+  });
+
+  test("keymap `Mod-Enter` keeps stored marks for the text after the hard break", () => {
+    expect(fxWithBold).toTransformInput(
+      (b) => [b.p("a<cursor>")],
+      "cursor",
+      "{Mod-b}{Mod-Enter}b",
+      (b) => [b.p("a", b.br(), b.strong("b"))],
+      "a\\\n**b**",
     );
   });
 

@@ -18,11 +18,25 @@ export class BreakExtension extends NodeExtension<Break> {
   ): Record<string, Command> {
     const command = chainCommands(exitCode, (state, dispatch) => {
       if (dispatch) {
+        const { $from, $to, empty } = state.selection;
+        // The marks replaceSelectionWith would inherit.
+        const marks =
+          state.storedMarks ??
+          (empty ? $from.marks() : ($from.marksAcross($to) ?? []));
+        // A break at the end of a mark serializes as a literal backslash
+        // (#1308), so it only gets the marks that continue after it.
+        const marksAfter = $to.nodeAfter?.marks ?? [];
         dispatch(
           state.tr
             .replaceSelectionWith(
-              proseMirrorSchema.nodes[this.proseMirrorNodeName()].create(),
+              proseMirrorSchema.nodes[this.proseMirrorNodeName()].create(
+                null,
+                null,
+                marks.filter((mark) => mark.isInSet(marksAfter)),
+              ),
+              false,
             )
+            .setStoredMarks(marks)
             .scrollIntoView(),
         );
       }
