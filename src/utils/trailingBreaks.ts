@@ -1,4 +1,18 @@
 import type { PhrasingContent } from "mdast";
+import type { Node as ProseMirrorNode } from "prosemirror-model";
+
+// Whether withoutTrailingBreaks leaves the textblock's converted content empty
+export function isWrittenEmpty(textblock: ProseMirrorNode): boolean {
+  let empty = true;
+  textblock.forEach((child) => {
+    empty &&=
+      child.type.name === "hard_break" &&
+      child.marks.every((mark) =>
+        ["em", "strikethrough", "strong"].includes(mark.type.name),
+      );
+  });
+  return empty;
+}
 
 // A hard break at the end of a block is a literal backslash in CommonMark.
 // mdast-util-to-markdown writes a break at the end of attention after its
