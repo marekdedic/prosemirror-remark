@@ -23,9 +23,10 @@ export class BreakExtension extends NodeExtension<Break> {
         const marks =
           state.storedMarks ??
           (empty ? $from.marks() : ($from.marksAcross($to) ?? []));
-        // A break at the end of a mark is written after its closing delimiter,
-        // so it parses back outside the mark. It only gets the marks that
-        // continue after it, so that the document matches what is parsed.
+        // A break at the end of bold, italic or strikethrough text is written
+        // after the closing delimiter, so it parses back outside the mark. It
+        // only gets the marks that continue after it, so that the document
+        // matches what is parsed. A link would keep it, but is left out too.
         const marksAfter = $to.nodeAfter?.marks ?? [];
         dispatch(
           state.tr
