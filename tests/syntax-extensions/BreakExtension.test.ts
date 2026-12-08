@@ -108,7 +108,19 @@ describe("BreakExtension", () => {
   });
 
   test("converts ProseMirror -> unist", () => {
-    expect(fx).toConvertProseMirrorNode((b) => b.br(), [{ type: "break" }]);
+    expect(fx).toConvertProseMirrorNode(
+      (b) => b.p("a", b.br(), "b"),
+      [
+        {
+          children: [
+            { type: "text", value: "a" },
+            { type: "break" },
+            { type: "text", value: "b" },
+          ],
+          type: "paragraph",
+        },
+      ],
+    );
   });
 
   test("keymap `Mod-Enter` inserts a hard break", () => {

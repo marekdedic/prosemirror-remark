@@ -18,6 +18,7 @@ import {
 
 import { isAtStart } from "../utils/isAtStart";
 import { replaceParagraphOnEnter } from "../utils/replaceParagraphOnEnter";
+import { withoutTrailingBreaks } from "../utils/trailingBreaks";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TextExtension } from "./TextExtension";
 
@@ -188,13 +189,7 @@ export class HeadingExtension extends NodeExtension<Heading> {
     const depth = node.attrs["level"] as 1 | 2 | 3 | 4 | 5 | 6;
     // A trailing hard break would leave an empty last line, which ends a
     // setext heading before its underline.
-    const children = [...convertedChildren];
-    while (
-      children.length > 0 &&
-      children[children.length - 1].type === "break"
-    ) {
-      children.pop();
-    }
+    const children = withoutTrailingBreaks(convertedChildren);
     // A level 1 or 2 heading with a line break is written as setext by
     // mdast-util-to-markdown. Other levels can't span lines, and a setext
     // heading starting with HTML could be read as an HTML block.
