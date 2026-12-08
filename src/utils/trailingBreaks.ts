@@ -1,5 +1,13 @@
-import type { PhrasingContent } from "mdast";
+import type { Delete, Emphasis, PhrasingContent, Strong } from "mdast";
 import type { Node as ProseMirrorNode } from "prosemirror-model";
+
+// The mdast attention types a trailing break is taken out of, and the
+// ProseMirror marks they're converted from
+const attentionMarks: Record<string, string> = {
+  delete: "strikethrough",
+  emphasis: "em",
+  strong: "strong",
+};
 
 // Whether withoutTrailingBreaks leaves the textblock's converted content empty
 export function isWrittenEmpty(textblock: ProseMirrorNode): boolean {
@@ -8,7 +16,7 @@ export function isWrittenEmpty(textblock: ProseMirrorNode): boolean {
     empty &&=
       child.type.name === "hard_break" &&
       child.marks.every((mark) =>
-        ["em", "strikethrough", "strong"].includes(mark.type.name),
+        Object.values(attentionMarks).includes(mark.type.name),
       );
   });
   return empty;
@@ -27,11 +35,7 @@ export function withoutTrailingBreaks(
       result.pop();
       continue;
     }
-    if (
-      last.type !== "delete" &&
-      last.type !== "emphasis" &&
-      last.type !== "strong"
-    ) {
+    if (!isAttention(last)) {
       break;
     }
     const children = withoutTrailingBreaks(last.children);
@@ -45,4 +49,10 @@ export function withoutTrailingBreaks(
     }
   }
   return result;
+}
+
+function isAttention(
+  node: PhrasingContent,
+): node is Delete | Emphasis | Strong {
+  return Object.keys(attentionMarks).includes(node.type);
 }
