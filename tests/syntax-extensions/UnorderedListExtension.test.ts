@@ -14,8 +14,11 @@ import { describe, expect, test, vi } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
 import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
+import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
+import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
 import { HorizontalRuleExtension } from "../../src/syntax-extensions/HorizontalRuleExtension";
 import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
+import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
 import {
   ListItemExtension,
   listSpreadAt,
@@ -23,7 +26,12 @@ import {
 } from "../../src/syntax-extensions/ListItemExtension";
 import { OrderedListExtension } from "../../src/syntax-extensions/OrderedListExtension";
 import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
-import { createExtensionFixture } from "../utils/fixture";
+import { isLoosenessForced } from "../../src/utils/listSpread";
+import {
+  type BuiltNode,
+  createExtensionFixture,
+  type TestBuilders,
+} from "../utils/fixture";
 import "../utils/matchers";
 
 class PlainListExtension extends NodeExtension<List> {
@@ -1028,6 +1036,11 @@ describe("UnorderedListExtension normalising looseness", () => {
     new HorizontalRuleExtension(),
     new OrderedListExtension(),
   ]);
+  const fxWithBreak = createExtensionFixture(new UnorderedListExtension(), [
+    new BoldExtension(),
+    new BreakExtension(),
+    new LinkExtension(),
+  ]);
 
   test("`Backspace` at the start of an item makes the list loose", () => {
     expect(fx).toTransformInput(
@@ -1047,6 +1060,42 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
       "* a\n* b",
     );
+  });
+
+  test("a hard break in an empty paragraph leaves the list tight", () => {
+    expect(fxWithBreak).toTransformInput(
+      (b) => [b.ul(b.li(b.p("a"), b.p("<cursor>")), b.li(b.p("c")))],
+      "cursor",
+      "{Mod-Enter}",
+      (b) => [b.ul(b.li(b.p("a"), b.p(b.br())), b.li(b.p("c")))],
+      "* a\n* c",
+    );
+  });
+
+  test.each([
+    [
+      "with only a hard break",
+      false,
+      (b: TestBuilders): BuiltNode => b.p(b.br()),
+    ],
+    [
+      "with only a bold hard break",
+      false,
+      (b: TestBuilders): BuiltNode => b.p(b.strong(b.br())),
+    ],
+    [
+      "with only a linked hard break",
+      true,
+      (b: TestBuilders): BuiltNode => b.p(b.link({ href: "u" }, b.br())),
+    ],
+  ])("a paragraph %s forces looseness: %s", (_, forced, paragraph) => {
+    const { b } = fxWithBreak;
+
+    expect(
+      isLoosenessForced(
+        b.ul(b.li(b.p("a"), paragraph(b))) as unknown as ProseMirrorNode,
+      ),
+    ).toBe(forced);
   });
 
   test("a list type without `spread` is left alone", () => {

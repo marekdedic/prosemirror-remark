@@ -129,6 +129,13 @@ describe("HTMLBlockExtension", () => {
         false,
         "* <pre>a</pre>\n  a\n* c",
       ],
+      [
+        "after a paragraph, if it is indented and can interrupt it",
+        " <div>a</div>",
+        "after",
+        false,
+        "* a\n   <div>a</div>\n* c",
+      ],
     ])("%s", (_, value, side, spread, markdown) => {
       expect(fxList).toTransformCommand(
         (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("c")))],
@@ -173,6 +180,29 @@ describe("HTMLBlockExtension", () => {
           ),
         ),
       ]);
+    });
+
+    test("with indented HTML after a paragraph round-trips", () => {
+      expect(fxList).toRoundTripMarkdown("* a\n   <div>b</div>\n* c", (b) => [
+        b.ul(
+          { spread: false },
+          b.li(b.p("a"), b.html_block({ value: " <div>b</div>" })),
+          b.li(b.p("c")),
+        ),
+      ]);
+    });
+
+    test("with indented HTML between paragraphs round-trips", () => {
+      expect(fxList).toRoundTripMarkdown(
+        "* a\n   <pre>b</pre>\n  c\n* d",
+        (b) => [
+          b.ul(
+            { spread: false },
+            b.li(b.p("a"), b.html_block({ value: " <pre>b</pre>" }), b.p("c")),
+            b.li(b.p("d")),
+          ),
+        ],
+      );
     });
   });
 
@@ -226,10 +256,14 @@ describe("HTMLBlockExtension", () => {
     ["<div>", 6],
     ["</details>", 6],
     ["<span>", 7],
+    [" <div>", 6],
+    ["\t<pre>", 1],
+    ["   <!-- a -->", 2],
     ["<custom-element>", 7],
     ["a", undefined],
     ["<!", undefined],
     ["< a>", undefined],
+    ["  a", undefined],
   ])("htmlKind(%j) is %j", (value, kind) => {
     expect(htmlKind(value)).toBe(kind);
   });

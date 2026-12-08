@@ -8,6 +8,8 @@ import type {
 
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
+import { withoutTrailingBreaks } from "../utils/trailingBreaks";
+
 export class ParagraphExtension extends NodeExtension<Paragraph> {
   public override proseMirrorNodeName(): string {
     return "paragraph";
@@ -26,7 +28,12 @@ export class ParagraphExtension extends NodeExtension<Paragraph> {
     _node: ProseMirrorNode,
     convertedChildren: Array<PhrasingContent>,
   ): Array<Paragraph> {
-    return [{ children: convertedChildren, type: this.unistNodeName() }];
+    return [
+      {
+        children: withoutTrailingBreaks(convertedChildren),
+        type: this.unistNodeName(),
+      },
+    ];
   }
 
   public override unistNodeName(): "paragraph" {

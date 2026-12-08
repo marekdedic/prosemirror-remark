@@ -3,6 +3,7 @@ import type { NodeType, Node as ProseMirrorNode } from "prosemirror-model";
 
 import { htmlKind } from "./htmlKind";
 import { isList, isListItem, isTaskListItem } from "./listNodes";
+import { isWrittenEmpty } from "./trailingBreaks";
 
 // Whether the list's content can't be written as tight Markdown, which would
 // then be read back as a loose list. Mirrors `join` in mdast-util-to-markdown
@@ -137,7 +138,7 @@ function writtenBlocks(item: ProseMirrorNode): Array<ProseMirrorNode> {
       isWritten(
         item.type,
         index,
-        child.type.name === "paragraph" && child.content.size === 0,
+        child.type.name === "paragraph" && isWrittenEmpty(child),
       )
     ) {
       blocks.push(child);

@@ -2,7 +2,8 @@ import { htmlBlockNames, htmlRawNames } from "micromark-util-html-tag-name";
 
 // The kind of a CommonMark HTML block (1-7), or `undefined` if unknown. A port
 // of `htmlKind` in mdast-util-to-markdown, which it doesn't export.
-export function htmlKind(value: string): number | undefined {
+export function htmlKind(html: string): number | undefined {
+  const value = html.replace(/^[\t ]+/u, "");
   if (!value.startsWith("<")) {
     return undefined;
   }
