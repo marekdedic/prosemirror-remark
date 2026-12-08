@@ -73,7 +73,7 @@
     "mdast-util-gfm-autolink-literal": "^2.0.0",
     "mdast-util-gfm-strikethrough": "^2.0.0",
     "mdast-util-gfm-task-list-item": "^2.0.0",
-    "mdast-util-to-markdown": "^2.2.1",
+    "mdast-util-to-markdown": "^2.2.6",
     "micromark-extension-gfm-autolink-literal": "^2.0.0",
     "micromark-extension-gfm-strikethrough": "^2.0.0",
     "micromark-extension-gfm-task-list-item": "^2.0.1",

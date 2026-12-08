@@ -1,3 +1,4 @@
+import { toggleMark } from "prosemirror-commands";
 import { describe, expect, test } from "vitest";
 
 import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
@@ -259,6 +260,26 @@ describe("HeadingExtension", () => {
       expect(fxWithInlineNodes).toConvertProseMirrorNode(
         (b) => b.heading({ level: 2 }, b.br()),
         [{ children: [], depth: 2, type: "heading" }],
+      );
+    });
+
+    test("a hard break at the end of a mark at the end is left out", () => {
+      expect(fxWithInlineNodes).toTransformCommand(
+        (b) => [b.heading({ level: 2 }, "<from>a", b.br(), "<to>")],
+        { anchor: "from", head: "to" },
+        toggleMark(fxWithInlineNodes.schema.marks["strong"]),
+        (b) => [b.heading({ level: 2 }, b.strong("a", b.br()))],
+        "## **a**",
+      );
+    });
+
+    test("a hard break that is all a mark covers is written without it", () => {
+      expect(fxWithInlineNodes).toTransformCommand(
+        (b) => [b.heading({ level: 1 }, "x<from>", b.br(), "<to>b")],
+        { anchor: "from", head: "to" },
+        toggleMark(fxWithInlineNodes.schema.marks["strong"]),
+        (b) => [b.heading({ level: 1 }, "x", b.strong(b.br()), "b")],
+        "x\\\nb\n=",
       );
     });
 

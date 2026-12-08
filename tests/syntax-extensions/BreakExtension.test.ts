@@ -1,11 +1,14 @@
+import { toggleMark } from "prosemirror-commands";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
 import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
+import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
 import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
 import { ParagraphExtension } from "../../src/syntax-extensions/ParagraphExtension";
 import { RootExtension } from "../../src/syntax-extensions/RootExtension";
+import { StrikethroughExtension } from "../../src/syntax-extensions/StrikethroughExtension";
 import { TextExtension } from "../../src/syntax-extensions/TextExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { ParserProviderExtension } from "../utils/ParserProviderExtension";
@@ -75,6 +78,11 @@ describe("BreakExtension", () => {
   ]);
   const fxWithLink = createExtensionFixture(new BreakExtension(), [
     new LinkExtension(),
+  ]);
+  const fxWithMarks = createExtensionFixture(new BreakExtension(), [
+    new ItalicExtension(),
+    new BoldExtension(),
+    new StrikethroughExtension(),
   ]);
 
   test("handles the `break` unist node", () => {
@@ -205,5 +213,81 @@ describe("BreakExtension", () => {
       (b) => [b.p("Hello", b.br(), "World")],
       "<p>Hello<br>World</p>",
     );
+  });
+
+  describe("at the end of a mark", () => {
+    test.each([
+      ["strong", "**a**\\\nc"],
+      ["em", "*a*\\\nc"],
+      ["strikethrough", "~~a~~\\\nc"],
+    ] as const)(
+      "is written after the closing %s delimiter",
+      (mark, markdown) => {
+        expect(fxWithMarks).toTransformCommand(
+          (b) => [b.p("<from>a", b.br(), "<to>c")],
+          { anchor: "from", head: "to" },
+          toggleMark(fxWithMarks.schema.marks[mark]),
+          (b) => [b.p(b[mark]("a", b.br()), "c")],
+          markdown,
+        );
+      },
+    );
+
+    test.each([
+      ["strong", "x**a**"],
+      ["em", "x*a*"],
+      ["strikethrough", "x~~a~~"],
+    ] as const)(
+      "is left out at the end of a paragraph in %s",
+      (mark, markdown) => {
+        expect(fxWithMarks).toTransformCommand(
+          (b) => [b.p("x<from>a", b.br(), "<to>")],
+          { anchor: "from", head: "to" },
+          toggleMark(fxWithMarks.schema.marks[mark]),
+          (b) => [b.p("x", b[mark]("a", b.br()))],
+          markdown,
+        );
+      },
+    );
+
+    test("is left out at the end of nested marks", () => {
+      expect(fxWithMarks).toConvertProseMirrorNode(
+        (b) => b.p("x", b.strong(b.em("a", b.br()), b.br()), b.br()),
+        [
+          {
+            children: [
+              { type: "text", value: "x" },
+              {
+                children: [
+                  {
+                    children: [{ type: "text", value: "a" }],
+                    type: "emphasis",
+                  },
+                ],
+                type: "strong",
+              },
+            ],
+            type: "paragraph",
+          },
+        ],
+      );
+    });
+
+    test("is written without the mark when it is all the mark covers", () => {
+      expect(fxWithMarks).toTransformCommand(
+        (b) => [b.p("x<from>", b.br(), "<to>b")],
+        { anchor: "from", head: "to" },
+        toggleMark(fxWithMarks.schema.marks["strong"]),
+        (b) => [b.p("x", b.strong(b.br()), "b")],
+        "x\\\nb",
+      );
+    });
+
+    test("is left out with the mark when it ends the paragraph", () => {
+      expect(fxWithMarks).toConvertProseMirrorNode(
+        (b) => b.p("a", b.br(), b.strong(b.br())),
+        [{ children: [{ type: "text", value: "a" }], type: "paragraph" }],
+      );
+    });
   });
 });
