@@ -15,51 +15,20 @@ import {
   markdownParser,
 } from "./markdownParser";
 
-interface KeyState {
-  lastKey: string | null;
-  shift: boolean;
-}
-
 // Pasting a URL over a selection links the selection instead of replacing it.
 // The paste happens first, as its own undo step, so that undo leaves the URL
 // pasted as text. A plain-text paste (Mod-Shift-V) pastes as usual.
 export function linkPastePlugin(): Plugin {
-  // The keys ProseMirror decides a plain-text paste by, tracked as it does,
-  // since it doesn't expose them to handlePaste, see
-  // https://code.haverbeke.berlin/prosemirror/prosemirror/issues/1629
-  const keys = new WeakMap<EditorView, KeyState>();
+  // Whether a paste is plain text is given to transformPasted, which
+  // ProseMirror calls just before handlePaste, but not to handlePaste. Before
+  // prosemirror-view 1.43.0, the flag is true for any paste without HTML too.
+  const plainPastes = new WeakMap<EditorView, boolean>();
   return new Plugin({
     props: {
-      handleDOMEvents: {
-        keydown: (view, event): boolean => {
-          const state = keys.get(view) ?? { lastKey: null, shift: false };
-          state.shift = event.key === "Shift" || event.shiftKey;
-          // Keys pressed during a composition don't count, as for ProseMirror
-          if (!view.composing && !event.isComposing) {
-            state.lastKey = event.key;
-          }
-          keys.set(view, state);
-          return false;
-        },
-        keyup: (view, event): boolean => {
-          const state = keys.get(view);
-          if (state !== undefined && event.key === "Shift") {
-            state.shift = false;
-          }
-          return false;
-        },
-        mousedown: (view, event): boolean => {
-          const state = keys.get(view);
-          if (state !== undefined) {
-            state.shift = event.shiftKey;
-          }
-          return false;
-        },
-      },
       handlePaste: (view, event, slice): boolean => {
-        const state = keys.get(view);
-        // Shift-Insert is an ordinary paste
-        const plain = state?.shift === true && state.lastKey !== "Insert";
+        // Cleared, as transformPasted isn't called for an empty clipboard
+        const plain = plainPastes.get(view) === true;
+        plainPastes.delete(view);
         if (plain || event.clipboardData === null) {
           return false;
         }
@@ -92,6 +61,10 @@ export function linkPastePlugin(): Plugin {
             ? pastedLinkHref(slice, linkMarkType(view.state.schema))
             : null) ?? href,
         );
+      },
+      transformPasted: (slice, view, plain): Slice => {
+        plainPastes.set(view, plain);
+        return slice;
       },
     },
   });
