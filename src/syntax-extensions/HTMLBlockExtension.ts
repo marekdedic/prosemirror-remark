@@ -36,8 +36,13 @@ export class HTMLBlockExtension extends NodeExtension<Html> {
         {
           // Anything else would be written out as Markdown
           getAttrs: (dom: Node | string): false | { value: string } => {
-            const value = (dom as HTMLElement).textContent;
-            return /^[\t ]*</u.test(value) && { value };
+            const text = (dom as HTMLElement).textContent;
+            // Indented by 4 or more columns (any tab reaches column 4), it
+            // would be indented code
+            const value = /^ {0,3}</u.test(text)
+              ? text
+              : text.replace(/^[\t ]+/u, "");
+            return /^ {0,3}</u.test(value) && { value };
           },
           // Above CodeBlockExtension's `pre`
           priority: 60,

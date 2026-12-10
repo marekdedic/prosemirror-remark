@@ -222,12 +222,22 @@ describe("HTMLBlockExtension", () => {
       );
     });
 
-    test("with indented HTML", () => {
+    test.each([[" "], ["   "]])("with HTML indented by %j", (indent) => {
       expect(fx).toParseDOM(
-        '<pre class="prosemirror-remark-html-block"><code>  &lt;div&gt;</code></pre>',
-        (b) => [b.html_block({ value: "  <div>" })],
+        `<pre class="prosemirror-remark-html-block"><code>${indent}&lt;div&gt;\n  a</code></pre>`,
+        (b) => [b.html_block({ value: `${indent}<div>\n  a` })],
       );
     });
+
+    test.each([["    "], ["\t"], ["   \t"], [" \t "]])(
+      "with HTML indented by %j, without the indentation",
+      (indent) => {
+        expect(fx).toParseDOM(
+          `<pre class="prosemirror-remark-html-block"><code>${indent}&lt;div&gt;\n  a</code></pre>`,
+          (b) => [b.html_block({ value: "<div>\n  a" })],
+        );
+      },
+    );
 
     test.each([["# a"], [""]])("not with %j", (text) => {
       expect(fx).toParseDOM(
@@ -235,6 +245,25 @@ describe("HTMLBlockExtension", () => {
         (b) => [b.p(text)],
       );
     });
+  });
+
+  test("pastes indented HTML in a tight list", () => {
+    expect(fxList).toTransformPaste(
+      (b) => [b.ul({ spread: false }, b.li(b.p("a<a>")), b.li(b.p("c")))],
+      "a",
+      {
+        html: '<p>x</p><pre class="prosemirror-remark-html-block"><code>    &lt;div&gt;b&lt;/div&gt;</code></pre>',
+        text: "x\n\n    <div>b</div>",
+      },
+      (b) => [
+        b.ul(
+          { spread: false },
+          b.li(b.p("ax"), b.html_block({ value: "<div>b</div>" })),
+          b.li(b.p("c")),
+        ),
+      ],
+      "* ax\n  <div>b</div>\n* c",
+    );
   });
 
   test("renders DOM", () => {
