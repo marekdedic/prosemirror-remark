@@ -21,7 +21,7 @@ export class HTMLInlineExtension extends NodeExtension<Html> {
   public override proseMirrorNodeSpec(): NodeSpec {
     return {
       attrs: { value: {} },
-      group: "inline",
+      group: "inline table_inline",
       inline: true,
       leafText: (node: ProseMirrorNode): string =>
         node.attrs["value"] as string,

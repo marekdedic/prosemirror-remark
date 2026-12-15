@@ -14,10 +14,6 @@ import {
 
 const knownFailures: Array<KnownFailure> = [
   {
-    cause: "tables aren't supported (#275)",
-    examples: [200],
-  },
-  {
     cause: "micromark follows github.com, which doesn't autolink ftp: URLs",
     examples: [628],
   },

@@ -353,3 +353,15 @@ test("passes the texts to the extensions", () => {
   ).toBe("Jazyk:");
   expect(popovers).toStrictEqual(["Odkaz", "Obrázek"]);
 });
+
+test.each([
+  ["https://a.test/b\\|c", "https://a.test/b\\|c"],
+  ["www.a.test/b\\|c", "http://www.a.test/b\\|c"],
+])("reads the escaped pipe of %s in a cell", (text, url) => {
+  const cell = `[${text}](${url})`;
+  const line = `| ${"-".repeat(cell.length)} |`;
+
+  expect(pmu.serialize(pmu.parse(`| ${text} |\n| - |\n`))).toBe(
+    `| ${cell} |\n${line}\n`,
+  );
+});

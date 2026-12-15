@@ -14,7 +14,7 @@ export class TextExtension extends NodeExtension<Text> {
 
   public override proseMirrorNodeSpec(): NodeSpec {
     return {
-      group: "inline",
+      group: "inline table_inline",
     };
   }
 

@@ -61,7 +61,7 @@ export class ImageExtension extends NodeExtension<Image> {
         title: { default: null },
       },
       draggable: true,
-      group: "inline",
+      group: "inline table_inline",
       inline: true,
       parseDOM: [
         {

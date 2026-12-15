@@ -6,6 +6,7 @@ import {
 } from "./MarkdownExtension";
 import { ExtendedAutolinkExtension } from "./syntax-extensions/ExtendedAutolinkExtension";
 import { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtension";
+import { TableExtension } from "./syntax-extensions/TableExtension";
 import { TaskListItemExtension } from "./syntax-extensions/TaskListItemExtension";
 
 export type GFMExtensionOptions = MarkdownExtensionOptions;
@@ -23,6 +24,7 @@ export class GFMExtension extends Extension {
       new MarkdownExtension(this.options),
       new ExtendedAutolinkExtension(),
       new StrikethroughExtension(),
+      new TableExtension(),
       new TaskListItemExtension(),
     ];
   }
