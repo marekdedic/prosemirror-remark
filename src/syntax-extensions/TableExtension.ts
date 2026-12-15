@@ -5,12 +5,12 @@ import type {
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
-import type { Plugin } from "prosemirror-state";
 import type { Processor } from "unified";
 import type { Node as UnistNode } from "unist";
 
 import { gfmTableFromMarkdown, gfmTableToMarkdown } from "mdast-util-gfm-table";
 import { gfmTable } from "micromark-extension-gfm-table";
+import { Plugin } from "prosemirror-state";
 import { tableEditing } from "prosemirror-tables";
 import { type Extension, NodeExtension } from "prosemirror-unified";
 
@@ -20,6 +20,7 @@ import { displayWidth } from "../utils/displayWidth";
 import { tableParseRules } from "../utils/tableDOM";
 import { unescapeTablePipes } from "../utils/tableEscapes";
 import { markTableHeaders } from "../utils/tableHeader";
+import { handleTableKey } from "../utils/tableKeys";
 import { tableToMarkdown } from "../utils/tableMarkdown";
 import { tableNormalizePlugin } from "../utils/tableNormalize";
 import { ParagraphExtension } from "./ParagraphExtension";
@@ -84,6 +85,7 @@ export class TableExtension extends NodeExtension<Table> {
   public override proseMirrorPlugins(): Array<Plugin> {
     return [
       tableNormalizePlugin(),
+      new Plugin({ props: { handleKeyDown: handleTableKey } }),
       tableEditing({ allowTableNodeSelection: true }),
     ];
   }

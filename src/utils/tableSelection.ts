@@ -12,6 +12,17 @@ export interface CellRect extends Rect {
   tablePos: number;
 }
 
+export function cellPos(
+  doc: ProseMirrorNode,
+  tablePos: number,
+  row: number,
+  column: number,
+): number {
+  return doc
+    .resolve(doc.resolve(tablePos + 1).posAtIndex(row) + 1)
+    .posAtIndex(column);
+}
+
 // The cells the selection is in. Null for a table selected as a node, whose keys
 // are left to other handlers as for any selected node, and in a table that isn't
 // rectangular, which can't be edited until it's fixed.
