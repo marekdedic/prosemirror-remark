@@ -9,6 +9,7 @@ import { GFMExtension } from "../src/GFMExtension";
 import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
 import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
+import { isLoosenessForced } from "../src/utils/listSpread";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
 
@@ -230,6 +231,20 @@ const listBlocks: Array<[string, BuiltNode]> = [
   ["a bullet list ending in a code block", b.ul(b.li(b.code_block("c")))],
   ["a bullet list ending in an empty item", b.ul(b.li(b.p("n")), b.li(b.p()))],
   ["a bullet list ending in an empty task item", b.ul(b.taskListItem(b.p()))],
+  ["a table", b.table(b.thr(b.th("t")))],
+  ["a table with a `-` header", b.table(b.thr(b.th("-")))],
+  ["a table with a `:--:` header", b.table(b.thr(b.th(":--:")), b.tr(b.td()))],
+  ["a table with a bold `-` header", b.table(b.thr(b.th(b.strong("-"))))],
+  ["a table with a `-` in its header", b.table(b.thr(b.th("-"), b.th("t")))],
+  ["a table with an empty header", b.table(b.thr(b.th()))],
+  [
+    "a blockquote ending in a table",
+    b.blockquote(b.table(b.thr(b.th("t")), b.tr(b.td("u")))),
+  ],
+  [
+    "a bullet list ending in a table",
+    b.ul(b.li(b.blockquote(b.table(b.thr(b.th("t")))))),
+  ],
   ["an ordered list", b.ol(b.li(b.p("n")))],
   ["an ordered list starting at 3", b.ol({ start: 3 }, b.li(b.p("n")))],
 ];
@@ -260,6 +275,59 @@ test.each(
     expect(setListSpread(false)(state)).toBe(!loose);
   },
 );
+
+const [[, table]] = listBlocks.filter(([name]) => name === "a table");
+
+test.each<[string, BuiltNode, boolean]>([
+  ["a line break", b.heading("h", b.br(), "i"), true],
+  ["a line ending", b.heading("h\ni"), true],
+  ["a trailing line break", b.heading("h", b.br()), false],
+  ["an image", b.heading("h", b.img({ src: "a.png" })), false],
+  ["a line break at level 2", b.heading({ level: 2 }, "h", b.br(), "i"), true],
+  ["a line break at level 3", b.heading({ level: 3 }, "h", b.br(), "i"), false],
+])(
+  "a table followed by a heading with %s in a tight list is loose when it's read back loose",
+  (_, heading, loose) => {
+    const list = b.doc(
+      b.ul(b.li(table, heading), b.li(b.p("z"))),
+    ) as unknown as ProseMirrorNode;
+
+    expect(isLoosenessForced(list.child(0))).toBe(loose);
+    expect(pmu.parse(pmu.serialize(list)).child(0).attrs["spread"]).toBe(loose);
+  },
+);
+
+const otherBlocks = listBlocks.filter(([name]) => name !== "a table");
+
+test.each(
+  [["a table", table] as [string, BuiltNode], ...otherBlocks].flatMap(
+    ([name, block]) => [
+      [`a table followed by ${name}`, b.li(table, block)] as const,
+      [`${name} followed by a table`, b.li(block, table)] as const,
+    ],
+  ),
+)("%s in a tight list keeps both blocks", (_, item) => {
+  const list = b.doc(b.ul(item, b.li(b.p("z")))) as unknown as ProseMirrorNode;
+
+  expect(pmu.parse(pmu.serialize(list)).child(0).content.toString()).toBe(
+    list.child(0).content.toString(),
+  );
+});
+
+test.each([
+  ["a task item", b.taskListItem(b.p("x"), b.table(b.thr(b.th("-"))))],
+  [
+    "a paragraph with pipes",
+    b.li(b.p("x | y"), b.table(b.thr(b.th("-"), b.th("-:")))),
+  ],
+])("%s keeps its text before a table with a delimiter header", (_, item) => {
+  const list = b.doc(b.ul(item)) as unknown as ProseMirrorNode;
+
+  expect(isLoosenessForced(list.child(0))).toBe(true);
+  expect(pmu.parse(pmu.serialize(list)).child(0).content.toString()).toBe(
+    list.child(0).content.toString(),
+  );
+});
 
 test("`Mod-k` edits a bare URL's URL, keeping its text", () => {
   const editor = renderProseMirror(pmu.parse("see https://a.test now\n"), {

@@ -11,15 +11,7 @@ const attentionMarks: Record<string, string> = {
 
 // Whether withoutTrailingBreaks leaves the textblock's converted content empty
 export function isWrittenEmpty(textblock: ProseMirrorNode): boolean {
-  let empty = true;
-  textblock.forEach((child) => {
-    empty &&=
-      child.type.name === "hard_break" &&
-      child.marks.every((mark) =>
-        Object.values(attentionMarks).includes(mark.type.name),
-      );
-  });
-  return empty;
+  return writtenInlines(textblock).length === 0;
 }
 
 // A hard break at the end of a block is a literal backslash in CommonMark.
@@ -51,8 +43,28 @@ export function withoutTrailingBreaks(
   return result;
 }
 
+// The textblock's content that withoutTrailingBreaks leaves when converted
+export function writtenInlines(
+  textblock: ProseMirrorNode,
+): ReadonlyArray<ProseMirrorNode> {
+  const inlines = [...textblock.children];
+  while (inlines.length > 0 && isTrailingBreak(inlines[inlines.length - 1])) {
+    inlines.pop();
+  }
+  return inlines;
+}
+
 function isAttention(
   node: PhrasingContent,
 ): node is Delete | Emphasis | Strong {
   return Object.keys(attentionMarks).includes(node.type);
+}
+
+function isTrailingBreak(node: ProseMirrorNode): boolean {
+  return (
+    node.type.name === "hard_break" &&
+    node.marks.every((mark) =>
+      Object.values(attentionMarks).includes(mark.type.name),
+    )
+  );
 }

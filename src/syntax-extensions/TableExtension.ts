@@ -18,7 +18,7 @@ import { displayWidth } from "../utils/displayWidth";
 import { tableParseRules } from "../utils/tableDOM";
 import { unescapeTablePipes } from "../utils/tableEscapes";
 import { markTableHeaders } from "../utils/tableHeader";
-import { tableCellToMarkdown } from "../utils/tableMarkdown";
+import { tableToMarkdown } from "../utils/tableMarkdown";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TableCellExtension } from "./TableCellExtension";
 import { TableHeaderExtension } from "./TableHeaderExtension";
@@ -94,7 +94,7 @@ export class TableExtension extends NodeExtension<Table> {
               tableCellPadding: true,
               tablePipeAlign: true,
             }),
-            tableCellToMarkdown,
+            tableToMarkdown,
           ],
         ),
       );

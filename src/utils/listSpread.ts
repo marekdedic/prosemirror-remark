@@ -2,8 +2,10 @@ import type { BlockContent, DefinitionContent, List, ListContent } from "mdast";
 import type { NodeType, Node as ProseMirrorNode } from "prosemirror-model";
 
 import { htmlKind } from "./htmlKind";
+import { lineEnding } from "./lineEnding";
 import { isList, isListItem, isTaskListItem } from "./listNodes";
-import { isWrittenEmpty } from "./trailingBreaks";
+import { isDelimiterCell } from "./tableDelimiter";
+import { isWrittenEmpty, writtenInlines } from "./trailingBreaks";
 
 // Whether the list's content can't be written as tight Markdown, which would
 // then be read back as a loose list. Mirrors `join` in mdast-util-to-markdown
@@ -66,22 +68,63 @@ export function writtenChildren(
 }
 
 function allowsLazyContinuation(node: ProseMirrorNode): boolean {
-  if (node.type.name === "paragraph") {
+  return endsIn(node, ({ type }) => type.name === "paragraph");
+}
+
+// Whether the node, or the last block in it at any depth, passes the test
+function endsIn(
+  node: ProseMirrorNode,
+  test: (node: ProseMirrorNode) => boolean,
+): boolean {
+  if (test(node)) {
     return true;
   }
   if (isListItem(node.type)) {
     // An item whose only content isn't written ends in a bare marker, which
     // nothing can continue
     const blocks = writtenBlocks(node);
-    return (
-      blocks.length > 0 && allowsLazyContinuation(blocks[blocks.length - 1])
-    );
+    return blocks.length > 0 && endsIn(blocks[blocks.length - 1], test);
   }
   return (
     (node.type.name === "blockquote" || isList(node.type)) &&
     node.lastChild !== null &&
-    allowsLazyContinuation(node.lastChild)
+    endsIn(node.lastChild, test)
   );
+}
+
+function hasDelimiterHeader(table: ProseMirrorNode): boolean {
+  return table
+    .child(0)
+    .children.every(
+      ({ childCount, firstChild }) =>
+        childCount === 1 &&
+        firstChild?.isText === true &&
+        firstChild.marks.length === 0 &&
+        isDelimiterCell(firstChild.text ?? ""),
+    );
+}
+
+// Mirrors HeadingExtension: a level 1 or 2 heading that spans lines is written
+// as setext, unless it starts with HTML
+function isSetextHeading(node: ProseMirrorNode): boolean {
+  if (node.type.name !== "heading" || (node.attrs["level"] as number) > 2) {
+    return false;
+  }
+  const inlines = writtenInlines(node);
+  return (
+    inlines.some(
+      (child) =>
+        child.type.name === "hard_break" ||
+        lineEnding.test(
+          child.text ?? (child.attrs["value"] as string | undefined) ?? "",
+        ),
+    ) &&
+    !(inlines[0].type.name === "html_inline" && inlines[0].marks.length === 0)
+  );
+}
+
+function isTable(node: ProseMirrorNode): boolean {
+  return node.type.name === "table";
 }
 
 // Markdown has no way to write an empty paragraph in a list item, so they're
@@ -101,6 +144,27 @@ function needsBlankLine(
   left: ProseMirrorNode,
   right: ProseMirrorNode,
 ): boolean {
+  if (isTable(left)) {
+    // Only a blank line or the start of another block ends a table. Anything
+    // else would become its rows.
+    return (
+      right.type.name === "paragraph" ||
+      isTable(right) ||
+      isSetextHeading(right) ||
+      (right.type.name === "html_block" &&
+        htmlKind(right.attrs["value"] as string) === undefined)
+    );
+  }
+  // The paragraph would become the table's header, or the table would continue
+  // the paragraph or table at the container's end
+  if (
+    isTable(right) &&
+    (left.type.name === "paragraph"
+      ? hasDelimiterHeader(right)
+      : endsIn(left, (node) => node.type.name === "paragraph" || isTable(node)))
+  ) {
+    return true;
+  }
   // HTML that only ends at a blank line would swallow the block after it
   if (left.type.name === "html_block") {
     const kind = htmlKind(left.attrs["value"] as string);
