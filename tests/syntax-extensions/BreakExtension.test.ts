@@ -1,4 +1,5 @@
 import { toggleMark } from "prosemirror-commands";
+import { NodeSelection } from "prosemirror-state";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -141,6 +142,19 @@ describe("BreakExtension", () => {
     );
   });
 
+  test.each(["Mod-Enter", "Shift-Enter"])(
+    "keymap `%s` replaces the whole document",
+    (key) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("Hello"), b.p("world")],
+        "all",
+        `{${key}}a`,
+        (b) => [b.p(b.br(), "a")],
+        "\\\na",
+      );
+    },
+  );
+
   test("keymap `Mod-Enter` inserts the hard break without marks at the end of bold text", () => {
     expect(fxWithBold).toTransformInput(
       (b) => [b.p("a", b.strong("b<cursor>"))],
@@ -199,6 +213,15 @@ describe("BreakExtension", () => {
       "cursor",
       "Mod-Enter",
       true,
+    );
+  });
+
+  test("keymap `Mod-Enter` doesn't apply on a selected block", () => {
+    expect(fx).toReportKeymapApplicability(
+      (b) => [b.p("a")],
+      (doc) => NodeSelection.create(doc, 0),
+      "Mod-Enter",
+      false,
     );
   });
 

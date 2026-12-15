@@ -10,13 +10,18 @@ import type { Command } from "prosemirror-state";
 import { chainCommands, exitCode } from "prosemirror-commands";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
+import { canInsertInline } from "../utils/insertNode";
 import { isMac } from "../utils/isMac";
 
 export class BreakExtension extends NodeExtension<Break> {
   public override proseMirrorKeymap(
     proseMirrorSchema: Schema<string, string>,
   ): Record<string, Command> {
+    const nodeType = proseMirrorSchema.nodes[this.proseMirrorNodeName()];
     const command = chainCommands(exitCode, (state, dispatch) => {
+      if (!canInsertInline(state, nodeType)) {
+        return false;
+      }
       if (dispatch) {
         const { $from, $to, empty } = state.selection;
         // The marks replaceSelectionWith would inherit.
@@ -31,7 +36,7 @@ export class BreakExtension extends NodeExtension<Break> {
         dispatch(
           state.tr
             .replaceSelectionWith(
-              proseMirrorSchema.nodes[this.proseMirrorNodeName()].create(
+              nodeType.create(
                 null,
                 null,
                 marks.filter((mark) => mark.isInSet(marksAfter)),

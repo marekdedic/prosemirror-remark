@@ -14,6 +14,7 @@ import {
   NodeExtension,
 } from "prosemirror-unified";
 
+import { canInsertBlock } from "../utils/insertNode";
 import { replaceParagraphOnEnter } from "../utils/replaceParagraphOnEnter";
 
 export class HorizontalRuleExtension extends NodeExtension<ThematicBreak> {
@@ -41,17 +42,15 @@ export class HorizontalRuleExtension extends NodeExtension<ThematicBreak> {
   public override proseMirrorKeymap(
     proseMirrorSchema: Schema<string, string>,
   ): Record<string, Command> {
+    const nodeType = proseMirrorSchema.nodes[this.proseMirrorNodeName()];
     return {
-      "Mod-_": (state, dispatch): true => {
-        if (dispatch) {
-          dispatch(
-            state.tr
-              .replaceSelectionWith(
-                proseMirrorSchema.nodes[this.proseMirrorNodeName()].create(),
-              )
-              .scrollIntoView(),
-          );
+      "Mod-_": (state, dispatch): boolean => {
+        if (!canInsertBlock(state, nodeType)) {
+          return false;
         }
+        dispatch?.(
+          state.tr.replaceSelectionWith(nodeType.create()).scrollIntoView(),
+        );
         return true;
       },
     };
