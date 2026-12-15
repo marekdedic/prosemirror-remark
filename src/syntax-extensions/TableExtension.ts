@@ -17,6 +17,7 @@ import { type Extension, NodeExtension } from "prosemirror-unified";
 import { buildTable } from "../utils/buildTable";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
 import { displayWidth } from "../utils/displayWidth";
+import { tableAlignPlugin } from "../utils/tableAlign";
 import { keepCutCells } from "../utils/tableCut";
 import { tableParseRules } from "../utils/tableDOM";
 import { unescapeTablePipes } from "../utils/tableEscapes";
@@ -91,6 +92,7 @@ export class TableExtension extends NodeExtension<Table> {
         appendTransaction: keepCutCells,
         props: { handleKeyDown: handleTableKey, handlePaste: handleTablePaste },
       }),
+      tableAlignPlugin(),
       tableEditing({ allowTableNodeSelection: true }),
     ];
   }

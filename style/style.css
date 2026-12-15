@@ -295,3 +295,35 @@
 .prosemirror-remark-link-editor-remove:enabled:hover {
   background: rgb(127 127 127 / 25%);
 }
+
+.prosemirror-remark-table {
+  /* eslint-disable-next-line css/use-baseline -- Only Edge 18 lacks it, and the browserslist excludes it */
+  border-collapse: collapse;
+}
+
+.prosemirror-remark-table th,
+.prosemirror-remark-table td {
+  border: 1px solid rgb(127 127 127 / 35%);
+  padding: 0.35em 0.75em;
+  position: relative;
+}
+
+.prosemirror-remark-table th {
+  background: rgb(127 127 127 / 12%);
+}
+
+/* prosemirror-tables sets the class on the cells of a cell selection. Chrome and Edge before 87 lack inset-inline-start, so the margin takes the overlay back over the cell's padding. */
+/* stylelint-disable-next-line selector-class-pattern -- Not our class */
+.prosemirror-remark-table .selectedCell::after {
+  background: rgb(100 150 255 / 30%);
+  content: "";
+  display: block;
+  height: 100%;
+
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and shift the overlay by the padding */
+  margin-inline-start: -0.75em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and shift the overlay by the padding */
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
