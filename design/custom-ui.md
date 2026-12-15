@@ -153,3 +153,7 @@ See `design/link-editing.md`. Extra attributes on the link itself come from a DO
 ### Images (implemented)
 
 See `design/image-editing.md`.
+
+### Tables (partly implemented)
+
+See `design/tables.md`. `toDOM` and the plugins' decorations carry everything the default stylesheet needs, so there's no node view.

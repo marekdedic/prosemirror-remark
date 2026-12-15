@@ -18,6 +18,7 @@
 | Hard line break             | two trailing spaces, trailing `\`           | trailing `\`                   |
 | Link whose text is its URL  | `<https://example.com>`, `[https://example.com](https://example.com)` | `<https://example.com>` |
 | Extended autolink (GFM)     | `www.example.com`                           | `[www.example.com](http://www.example.com)` |
+| Table (GFM)                 | `a \| b` over `- \| -`, with or without outer pipes | `\| a \| b \|` over `\| - \| - \|`, with the columns lined up |
 | Reference link              | `[text][id]` with `[id]: https://example.com` | `[text](https://example.com)` |
 | Reference image             | `![alt][id]` with `[id]: image.png`         | `![alt](image.png)`            |
 
@@ -33,13 +34,7 @@ The test suite checks every example from the [CommonMark spec](https://spec.comm
 
 ## Limitations
 
-### Not supported yet
-
-- **GFM tables** are kept as plain paragraph text ([#275](https://github.com/marekdedic/prosemirror-remark/issues/275)).
-
 When parsing drops something, it logs a warning to the console.
-
-### By design
 
 - **Raw HTML** is dropped when parsing, both HTML blocks and inline HTML such as `<br>`, unless you add [`HTMLExtension`](/reference/extensions#htmlextension).
 - **Inline HTML at the start of a line** comes back as an HTML block if an edit leaves it there, for example by deleting the text before `<!-- comment -->` or `<div>`. Markdown has no way to write such a line as inline HTML, because a line starting with a block-level tag, a comment or a tag alone on the line starts an HTML block. The HTML block then also holds the rest of the paragraph, as raw HTML.
@@ -49,4 +44,7 @@ When parsing drops something, it logs a warning to the console.
 - **Hard line breaks in level 3–6 headings** become a space when serializing, and so do line breaks in their inline HTML and inline code. Only level 1 and 2 headings have an underlined form, which can span lines. The same goes for a level 1 or 2 heading without text, or one starting with inline HTML, which could be read as an HTML block when underlined.
 - **Links without any text**, such as `[](https://example.com)`, are dropped when parsing, because a ProseMirror mark needs content to attach to. As they're invisible in the editor anyway, this is an accepted limitation.
 - **Emphasis nested inside emphasis of the same type**, such as `*(*foo*)*` or `__foo __bar__ baz__`, collapses into a single level when parsing, because a ProseMirror text node can carry each mark only once. As the nested and collapsed forms render identically, this is an accepted limitation.
+- **Empty paragraphs at the start and end of the document** are left out, because Markdown can't write them.
+- **Table cells past the header's width** are dropped when parsing, because GFM doesn't render them. Short rows are filled up with empty cells.
+- **Inline code in a table cell** with an odd number of backslashes right before a `|` is written as plain text, because GFM has no way to write it. In inline HTML in a cell, `|` is written as `&#124;`. Line endings in a cell become spaces.
 - The GFM spec autolinks `ftp://` addresses, but github.com and micromark don't, so neither does this package.

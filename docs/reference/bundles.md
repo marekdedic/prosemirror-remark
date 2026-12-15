@@ -24,7 +24,8 @@ Supports [GitHub Flavored Markdown](https://github.github.com/gfm/). It includes
 1. `MarkdownExtension`, with everything above
 2. `ExtendedAutolinkExtension`
 3. `StrikethroughExtension`
-4. `TaskListItemExtension`
+4. `TableExtension`
+5. `TaskListItemExtension`
 
 See [GitHub Flavored Markdown](/guide/gfm).
 

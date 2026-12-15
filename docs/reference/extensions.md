@@ -83,7 +83,7 @@ Horizontal rules, also called thematic breaks (`---`, `***`, `___`).
 - **ProseMirror node:** `horizontal_rule`
 - **HTML:** `<div><hr></div>`
 - **Input rules:** a paragraph containing only `---`, `***` or `___`, followed by `Enter` at its end, turns into a horizontal rule, with the cursor in a new paragraph after it.
-- **Keyboard shortcuts:** `Mod-_` inserts a horizontal rule.
+- **Keyboard shortcuts:** `Mod-_` inserts a horizontal rule. It doesn't apply in a code block or a table cell.
 
 ## Lists
 
@@ -210,7 +210,7 @@ Hard line breaks (a line ending with two spaces or a `\`).
 
 - **ProseMirror node:** `hard_break`, an inline node.
 - **HTML:** `<br>`
-- **Keyboard shortcuts:** `Shift-Enter` and `Mod-Enter` (also `Ctrl-Enter` on macOS) insert a line break. In a code block, they leave the code block instead.
+- **Keyboard shortcuts:** `Shift-Enter` and `Mod-Enter` (also `Ctrl-Enter` on macOS) insert a line break. In a code block, they leave the code block instead. They do nothing in a table cell.
 
 ## Images
 
@@ -290,6 +290,26 @@ Strikethrough text (`~~text~~`, `~text~`).
 - **ProseMirror mark:** `strikethrough`
 - **HTML:** `<s>`
 - **Input rules:** `~~text~~` and `~text~`.
+
+### `TableExtension`
+
+Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowExtension`, `TableHeaderExtension` and `TableCellExtension`, which provide the rows and cells and aren't useful on their own.
+
+- **ProseMirror nodes:**
+  - `table`, containing one `table_header_row` followed by any number of `table_row`s.
+  - `table_header_row`, containing `table_header` cells, with the attribute `align` (`"left"`, `"center"`, `"right"` or `null`) for their column.
+  - `table_row`, containing `table_cell`s.
+  - Cells contain inline nodes in the `table_inline` group, which are `text`, `image` and `html_inline`. To allow your own inline node in cells, add the group to its spec: `group: "inline table_inline"`. When serialized, it has to stay on one line.
+- **HTML:** `<table class="prosemirror-remark-table">` with a `<tbody>`, the header in `<th>`s with an `align` attribute, and other cells in `<td>`s. With `pmu.plugins()`, these get the `align` of their column too. Styled by the default stylesheet, `prosemirror-remark/style.css`.
+- **Plugins:** `tableEditing()` from [`prosemirror-tables`](https://github.com/ProseMirror/prosemirror-tables) for cell selections, and the package's own, which handle keys and pasting in tables and keep every row as long as the header. They're part of `pmu.plugins()`, so don't add `tableEditing()` yourself.
+- **Keyboard shortcuts:**
+  - `Enter` in a cell moves to the cell below, adding a row after the last one. With a modifier, it does nothing.
+  - `Backspace` at the start of a cell and `Delete` at its end do nothing. With cells selected, they empty them.
+  - `Shift` with an arrow key next to a table extends the selection over the whole table.
+
+::: warning
+Don't use the commands of `prosemirror-tables` that change a table's structure, such as `addRowBefore`, `deleteRow`, `mergeCells` or `toggleHeaderRow`. They don't know about the header row that GFM needs, so some split the table or leave it with an empty header, and others throw an error.
+:::
 
 ### `TaskListItemExtension`
 

@@ -14,6 +14,7 @@ const pmu = new ProseMirrorUnified([new GFMExtension()]);
 | Extension                   | Syntax                                                                      |
 | --------------------------- | --------------------------------------------------------------------------- |
 | `StrikethroughExtension`    | `~~strikethrough~~`                                                         |
+| `TableExtension`            | Tables, with `\|` between cells and a `---` line under the header            |
 | `TaskListItemExtension`     | `- [ ] task list items` and `- [x] completed ones`                          |
 | `ExtendedAutolinkExtension` | Links without angle brackets, such as `www.example.com` or `https://example.com` |
 
@@ -25,6 +26,17 @@ Task list items render a checkbox that users can click to check or uncheck the i
 
 To place the checkbox where the list bullet would be, load the default stylesheet, `prosemirror-remark/style.css`, or write your own rules for the `prosemirror-remark-task-list-item` classes (see [Styling](/guide/getting-started#styling)).
 
-## Not supported
+## Tables
 
-Tables aren't supported yet. Table syntax is kept as plain paragraph text, so it survives a round trip but isn't editable as a table. See [Markdown output and limitations](/guide/markdown-output) for other differences.
+Tables load from Markdown, can be edited in place and are written back with their columns lined up. They hold only what GFM can write: one header row, always the first, formatted text and images on a single line in each cell, and an alignment per column. There are no merged cells, line breaks or blocks in cells.
+
+- **`Enter`** moves to the cell below, and adds a row in the last one. `Backspace` and `Delete` never join cells.
+- **Selecting** from the text around a table into it selects the whole table. Deleting that selection can join the paragraphs around the table, as for any selection across paragraphs. A selection across cells of one table selects whole cells.
+- **Pasting** a table, or a part of one, into a table replaces the content of the cells it lands on, and adds the rows and columns it needs. Anything else pasted into a cell becomes a single line. The caption of a table pasted outside a table becomes a paragraph before it.
+- **A table at the start or end of the document** gets an empty paragraph next to it, so that the cursor can leave the table. It isn't written to the Markdown. When such a document is loaded into an editable editor, or its read-only editor is made editable, this is a transaction that changes the document right away, kept out of the undo history. If your app tracks unsaved changes, compare the Markdown or ignore that transaction.
+
+There are no commands or controls yet for creating tables, adding columns or changing the alignment, and no `Tab` navigation between cells ([#275](https://github.com/marekdedic/prosemirror-remark/issues/275)). To create a table, paste one as Markdown.
+
+Tables need `pmu.plugins()`, as shown in [Getting started](/guide/getting-started), which also aligns the body cells. For borders and a visible cell selection, load the default stylesheet, `prosemirror-remark/style.css`, or write your own rules for `prosemirror-remark-table` (see [Styling](/guide/getting-started#styling)). Install [`prosemirror-gapcursor`](https://github.com/ProseMirror/prosemirror-gapcursor) to let the cursor go between two tables next to each other.
+
+See [Markdown output and limitations](/guide/markdown-output) for what changes when a table is written.
