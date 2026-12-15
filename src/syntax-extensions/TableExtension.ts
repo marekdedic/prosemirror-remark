@@ -17,12 +17,14 @@ import { type Extension, NodeExtension } from "prosemirror-unified";
 import { buildTable } from "../utils/buildTable";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
 import { displayWidth } from "../utils/displayWidth";
+import { keepCutCells } from "../utils/tableCut";
 import { tableParseRules } from "../utils/tableDOM";
 import { unescapeTablePipes } from "../utils/tableEscapes";
 import { markTableHeaders } from "../utils/tableHeader";
 import { handleTableKey } from "../utils/tableKeys";
 import { tableToMarkdown } from "../utils/tableMarkdown";
 import { tableNormalizePlugin } from "../utils/tableNormalize";
+import { handleTablePaste } from "../utils/tablePaste";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TableCellExtension } from "./TableCellExtension";
 import { TableHeaderExtension } from "./TableHeaderExtension";
@@ -85,7 +87,10 @@ export class TableExtension extends NodeExtension<Table> {
   public override proseMirrorPlugins(): Array<Plugin> {
     return [
       tableNormalizePlugin(),
-      new Plugin({ props: { handleKeyDown: handleTableKey } }),
+      new Plugin({
+        appendTransaction: keepCutCells,
+        props: { handleKeyDown: handleTableKey, handlePaste: handleTablePaste },
+      }),
       tableEditing({ allowTableNodeSelection: true }),
     ];
   }
