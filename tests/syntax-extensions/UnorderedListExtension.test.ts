@@ -561,7 +561,7 @@ describe("UnorderedListExtension", () => {
         "cursor",
         "-{Enter}",
         (b) => [b.p("-"), b.p()],
-        "\\-\n",
+        "\\-",
       );
     });
 
@@ -571,7 +571,7 @@ describe("UnorderedListExtension", () => {
         "cursor",
         "- {Enter}",
         (b) => [b.ul(b.li(b.p())), b.p()],
-        "*\n",
+        "*",
       );
     });
 
@@ -616,7 +616,7 @@ describe("UnorderedListExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.ul(b.li(b.p())), b.p()],
-        "*\n",
+        "*",
       );
     });
 
@@ -636,7 +636,7 @@ describe("UnorderedListExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.ul(b.li(b.p("a"))), b.p()],
-        "* a\n",
+        "* a",
       );
     });
 

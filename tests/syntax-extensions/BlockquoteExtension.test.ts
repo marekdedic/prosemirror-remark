@@ -173,7 +173,7 @@ describe("BlockquoteExtension", () => {
         "cursor",
         ">{Enter}",
         (b) => [b.p(">"), b.p()],
-        "\\>\n",
+        "\\>",
       );
     });
 

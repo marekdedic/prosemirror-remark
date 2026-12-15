@@ -126,7 +126,7 @@ describe("ParagraphExtension", () => {
         "cursor",
         "{Mod-Enter}",
         (b) => [b.p("a"), b.p(b.br())],
-        "a\n",
+        "a",
       );
     });
   });

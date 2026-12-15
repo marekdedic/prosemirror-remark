@@ -322,7 +322,7 @@ describe("OrderedListExtension", () => {
         "cursor",
         "1.{Enter}",
         (b) => [b.p("1."), b.p()],
-        "1\\.\n",
+        "1\\.",
       );
     });
 
@@ -332,7 +332,7 @@ describe("OrderedListExtension", () => {
         "cursor",
         "1. {Enter}",
         (b) => [b.ol(b.li(b.p())), b.p()],
-        "1.\n",
+        "1.",
       );
     });
 

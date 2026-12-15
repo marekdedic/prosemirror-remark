@@ -703,7 +703,7 @@ describe("CodeBlockExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.code_block("Hello"), b.p()],
-        "```\nHello\n```\n",
+        "```\nHello\n```",
       );
     });
   });
@@ -796,7 +796,7 @@ describe("CodeBlockExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.p(b.img({ src: "a.png" }), "```js"), b.p()],
-        "![](a.png)\\`\\`\\`js\n",
+        "![](a.png)\\`\\`\\`js",
       );
     });
 
@@ -806,7 +806,7 @@ describe("CodeBlockExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.p(b.br(), "```js"), b.p()],
-        "\\\n\\`\\`\\`js\n",
+        "\\\n\\`\\`\\`js",
       );
     });
 
@@ -820,7 +820,7 @@ describe("CodeBlockExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.p(`${indent}\`\`\`js`), b.p()],
-        `${indentMarkdown}\\\`\\\`\\\`js\n`,
+        `${indentMarkdown}\\\`\\\`\\\`js`,
       );
     });
 

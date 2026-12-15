@@ -104,7 +104,7 @@ describe("HorizontalRuleExtension", () => {
       ["  ***{Enter}"],
       ["   ***{Enter}"],
     ])("matches %j", (input) => {
-      expect(fx).toTransformBlockInput(input, (b) => [b.hr(), b.p()], "---\n");
+      expect(fx).toTransformBlockInput(input, (b) => [b.hr(), b.p()], "---");
     });
 
     test("the cursor moves to the paragraph after the rule", () => {
@@ -129,7 +129,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "*-*{Enter}",
         (b) => [b.p(b.em("-")), b.p()],
-        "*-*\n",
+        "*-*",
       );
     });
 
@@ -137,7 +137,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "*_*{Enter}",
         (b) => [b.p(b.em("_")), b.p()],
-        "*\\_*\n",
+        "*\\_*",
       );
     });
 
@@ -145,7 +145,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "* **{Enter}",
         (b) => [b.p("* **"), b.p()],
-        "\\* \\*\\*\n",
+        "\\* \\*\\*",
       );
     });
 
@@ -153,7 +153,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "** *{Enter}",
         (b) => [b.p("** *"), b.p()],
-        "\\*\\* \\*\n",
+        "\\*\\* \\*",
       );
     });
 
@@ -161,7 +161,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "a***{Enter}",
         (b) => [b.p("a***"), b.p()],
-        "a\\*\\*\\*\n",
+        "a\\*\\*\\*",
       );
     });
 

@@ -725,7 +725,7 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p())), b.p()],
-        "* [ ] &#x20;\n",
+        "* [ ] &#x20;",
       );
     });
 
@@ -1448,7 +1448,7 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Enter}",
         (b) => [b.ul(b.taskListItem(b.p("Hello"))), b.p()],
-        "* [ ] Hello\n",
+        "* [ ] Hello",
       );
     });
 

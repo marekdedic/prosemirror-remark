@@ -214,7 +214,7 @@ describe("StrikethroughExtension", () => {
         "start",
         "~~~{Enter}",
         (b) => [b.p("~~~"), b.p()],
-        "\\~\\~\\~\n",
+        "\\~\\~\\~",
       );
     });
 

@@ -20,7 +20,12 @@ export class RootExtension extends NodeExtension<Root> {
     _node: ProseMirrorNode,
     convertedChildren: Array<RootContent>,
   ): Array<Root> {
-    return [{ children: convertedChildren, type: this.unistNodeName() }];
+    return [
+      {
+        children: withoutEdgeParagraphs(convertedChildren),
+        type: this.unistNodeName(),
+      },
+    ];
   }
 
   public override unistNodeName(): "root" {
@@ -38,4 +43,24 @@ export class RootExtension extends NodeExtension<Root> {
       convertedChildren,
     );
   }
+}
+
+function isEmptyParagraph(node: RootContent): boolean {
+  return node.type === "paragraph" && node.children.length === 0;
+}
+
+// Markdown can't write empty paragraphs, only blank lines, which are dropped at
+// the document's start and end when it's parsed
+function withoutEdgeParagraphs(
+  children: Array<RootContent>,
+): Array<RootContent> {
+  let start = 0;
+  let end = children.length;
+  while (start < end && isEmptyParagraph(children[start])) {
+    start++;
+  }
+  while (end > start && isEmptyParagraph(children[end - 1])) {
+    end--;
+  }
+  return children.slice(start, end);
 }
