@@ -3,6 +3,7 @@
 [![NPM Version](https://img.shields.io/npm/v/prosemirror-remark?logo=npm)](https://www.npmjs.com/package/prosemirror-remark)
 [![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/marekdedic/prosemirror-remark/CI.yml?branch=master&logo=github)](https://github.com/marekdedic/prosemirror-remark/actions/workflows/CI.yml)
 [![Codecov (with branch)](https://img.shields.io/codecov/c/github/marekdedic/prosemirror-remark/master?logo=codecov)](https://app.codecov.io/gh/marekdedic/prosemirror-remark)
+[![RelativeCI](https://badges.relative-ci.com/badges/OvV8zEsAfoRcRSbCMUm3?branch=master&style=flat)](https://app.relative-ci.com/projects/OvV8zEsAfoRcRSbCMUm3)
 [![NPM Downloads](https://img.shields.io/npm/dm/prosemirror-remark?logo=npm)](https://www.npmjs.com/package/prosemirror-remark)
 [![NPM License](https://img.shields.io/npm/l/prosemirror-remark)](https://github.com/marekdedic/prosemirror-remark/blob/master/LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-vitepress-blue?logo=vite)](https://marekdedic.github.io/prosemirror-remark/)
