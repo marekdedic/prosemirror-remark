@@ -1,6 +1,6 @@
 # Design: GFM tables
 
-Status: stages 1 and 2 implemented, stages 3 and 4 proposed ([Implementation stages](#implementation-stages))
+Status: stages 1–3 implemented, stage 4 proposed ([Implementation stages](#implementation-stages))
 
 ## Problem
 
@@ -176,7 +176,7 @@ It runs in `appendTransaction`, for every transaction that changes the document 
 
 Commands, the popover and the keys need to know where the selection is in a table, and each resolves it with one of two helpers:
 
-- **`cellRect(state)`** (added in stage 3, with the commands)**:** the cell of a caret, text selection or inline node selection in a cell; the rectangle of a `CellSelection`; or the first cell of a table selected as a node. Nothing in a non-rectangular table, so `TableMap`'s gaps are never acted on.
+- **`cellRect(state)`:** the cell of a caret, text selection or inline node selection in a cell; the rectangle of a `CellSelection`; or the first cell of a table selected as a node. Nothing in a non-rectangular table, so `TableMap`'s gaps are never acted on.
 - **`inCell(state)`:** the same, except a table selected as a node, which is left to other keymaps as any selected node is.
 
 `normalize` changes every `TextSelection` in one step that doesn't change its own output:
@@ -266,23 +266,24 @@ export function setTableColumnAlign(align: "left" | "center" | "right" | null): 
 export function openTableEditor(): Command;
 ```
 
-Every command except `insertTable` works on `cellRect(state)` and doesn't apply without one. Each checks its own preconditions on the rectangle, the same with and without `dispatch`, and only then runs the upstream operation, on a state whose selection is a caret in the rectangle's cell when the table is selected as a node (upstream's helpers would find no cell or the last one):
+Every command except `insertTable` works on `cellRect(state)` and doesn't apply without one. Each checks its own preconditions on the rectangle, the same with and without `dispatch`, and only then runs the operation. Rows are added and removed and columns removed by upstream's `addRow`, `removeRow` and `removeColumn`, given a `TableRect` built from the rectangle, rather than by its commands, whose `selectedRect` would find no cell or the last one in a table selected as a node:
 
 - **`insertTable`:** `columns` (default 3) is an integer of at least 1, `rows` (default 2) an integer of at least 0. Builds the table with `buildTable` and inserts it as in [Inserting nodes](#inserting-nodes), replacing an empty paragraph the caret is in, with the caret in the first header cell. Doesn't apply in a table or code block.
 - **`addTableRowBefore`, `deleteTableRow`:** don't apply when the rectangle includes the header row. Deleting every body row leaves a header-only table, which is valid GFM.
+- **`deleteTableRow`, `deleteTableColumn`:** put the caret at the end of the cell that takes the place of the head's cell (in the head's column, the first row or column after the deleted ones, or the last one when there's none), since a mapped caret would leave the table from its last row. A table selected as a node stays selected.
 - **`addTableColumnBefore`/`After`:** add a header cell without alignment and body cells, built by the command itself, since upstream inserts a body cell into the header row of a header-only table.
 - **`deleteTableColumn`:** doesn't apply when the rectangle covers every column.
 - **`setTableColumnAlign`:** sets the alignment of every column in the rectangle. When nothing would change, it applies but dispatches nothing.
-- **`openTableEditor`:** focuses the popover's first enabled control. Doesn't apply when the popover is off or the editor isn't editable.
+- **`openTableEditor`:** focuses the popover's first enabled control. Doesn't apply when the popover is off or the editor isn't editable. Added in stage 4, with the popover.
 
 The names carry `Table` to avoid clashing with `prosemirror-tables`' exports. Upstream commands aren't re-exported, and the extension reference warns that `addRowBefore`, `deleteRow` and `addColumnBefore`/`After` restructure the header row without failing. `toggleHeader*` and `mergeCells` throw on our schema. `tableEditing` is included as `tableEditing({ allowTableNodeSelection: true })`.
 
 ### Input rule
 
-`Enter` at the end of a paragraph whose whole text is one line of the form `| a | b |` replaces it with a table built by `buildTable`: header cells from the text between the pipes, trimmed, with their marks, and one empty body row, with the caret in the first body cell.
+`Enter` at the end of a paragraph whose whole text is one line of the form `| a | b |`, with any whitespace around it, replaces it with a table built by `buildTable`: header cells from the text between the pipes, trimmed, with their marks, and one empty body row, with the caret in the first body cell.
 
 - The line must start and end with two different pipes that aren't code, and is split only at pipes that aren't code. `||` gives one empty header cell. A paragraph with a hard break doesn't match.
-- It's an `EnterInputRule` without `inCodeMark: false`, which would skip any line with inline code. It builds its own transaction with the checks of `replaceParagraphOnEnter` (start of a paragraph, `Enter` at its end, the parent can hold a table), so it never applies in a cell.
+- It's an `EnterInputRule` without `inCodeMark: false`, which would skip any line with inline code. It builds its own transaction with the checks of `replaceParagraphOnEnter` (start of a paragraph, `Enter` at its end, the parent can hold a table), so it never applies in a cell. It applies in a list item, whose first block can be a table.
 
 ### Popover
 
@@ -323,8 +324,8 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 
 1. **Tables as content, safe to edit:** dependencies and `displayWidth`, leaving out empty paragraphs at the document's start and end when serializing (which today are written as blank lines), the schema and extensions, `buildTable` and `toCellContent`, inserting nodes (with the `BreakExtension` and `HorizontalRuleExtension` changes), loading and writing Markdown, tight lists, the DOM contract and HTML parsing, normalisation and selections, the key handler with the stage-1 keys, the list item and `Shift`-arrow-past-a-table keys, the alignment decorations, `tableEditing`, paste, the stylesheet, and the docs (`docs/guide/gfm.md`, `docs/guide/markdown-output.md`, `docs/reference/extensions.md`, and the "Applying the design" section of `design/custom-ui.md`). Spec example 200 leaves the known failures. Everything that keeps structure safe is in this stage, because users press those keys and make those selections anyway.
 2. **Keyboard navigation:** the stage-2 keys.
-3. **Commands and the input rule.**
-4. **The popover,** with the texts and `editor: false`.
+3. **Commands and the input rule,** except `openTableEditor`.
+4. **The popover,** with `openTableEditor`, the texts and `editor: false`.
 
 ## Testing
 

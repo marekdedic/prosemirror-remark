@@ -504,6 +504,166 @@ describe("TableExtension", () => {
     });
   });
 
+  describe("input rule", () => {
+    test("`Enter` after `| a | b |` creates a table", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("| a | ", b.strong("b"), " |<cursor>")],
+        "cursor",
+        "{Enter}c",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th("a"), b.th(b.strong("b"))),
+            b.tr(b.td("c"), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| a | **b** |\n| - | ----- |\n| c |       |",
+      );
+    });
+
+    test("surrounding whitespace is left out", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.p("x"),
+          b.p("  |a|  b  | ", b.img({ src: "i.png" }), " |  <cursor>"),
+        ],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th("a"), b.th("b"), b.th(b.img({ src: "i.png" }))),
+            b.tr(b.td(), b.td(), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| a | b | ![](i.png) |\n| - | - | ---------- |\n|   |   |            |",
+      );
+    });
+
+    test("`||` creates a table with one empty cell", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("||<cursor>"), b.p("y")],
+        "cursor",
+        "{Enter}",
+        (b) => [b.p("x"), b.table(b.thr(b.th()), b.tr(b.td())), b.p("y")],
+        "x\n\n|   |\n| - |\n|   |\n\ny",
+      );
+    });
+
+    test("pipes in inline code don't split cells", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("| ", b.code("a | b"), " | c |<cursor>")],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th(b.code("a | b")), b.th("c")),
+            b.tr(b.td(), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| `a \\| b` | c |\n| -------- | - |\n|          |   |",
+      );
+    });
+
+    test.each([
+      [
+        "no leading pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |"), b.p()],
+        "a | b |",
+      ],
+      [
+        "no trailing pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b"), b.p()],
+        "\\| a | b",
+      ],
+      [
+        "a single pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("|<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("|"), b.p()],
+        "|",
+      ],
+      [
+        "a leading pipe in inline code",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code("|"), " a |<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code("|"), " a |"),
+          b.p(),
+        ],
+        "`|` a |",
+      ],
+      [
+        "a trailing pipe in inline code",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a ", b.code("|"), "<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a ", b.code("|")),
+          b.p(),
+        ],
+        "\\| a `|`",
+      ],
+      [
+        "a hard break",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a |", b.br(), "| b |<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a |", b.br(), "| b |"),
+          b.p(),
+        ],
+        "\\| a |\\\n\\| b |",
+      ],
+      [
+        "the caret mid-line",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a <cursor>| b |")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a "), b.p("| b |")],
+        "\\| a&#x20;\n\n\\| b |",
+      ],
+    ])("`Enter` with %s splits the paragraph", (_, before, after, markdown) => {
+      expect(fx).toTransformInput(before, "cursor", "{Enter}", after, markdown);
+    });
+
+    test("`Enter` after `| a |` in a list item creates a table in it", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.ul(b.li(b.p("| a |<cursor>")))],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p(),
+          b.ul(b.li(b.table(b.thr(b.th("a")), b.tr(b.td())))),
+          b.p(),
+        ],
+        "* | a |\n  | - |\n  |   |",
+      );
+    });
+
+    test("`Enter` after `| a |` in a cell moves to the cell below", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th("| a |<cursor>")), b.tr(b.td())),
+          b.p(),
+        ],
+        "cursor",
+        "{Enter}b",
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th("| a |")), b.tr(b.td("b"))),
+          b.p(),
+        ],
+        "x\n\n| \\| a \\| |\n| ------- |\n| b       |",
+      );
+    });
+  });
+
   describe("DOM", () => {
     const html =
       '<table class="prosemirror-remark-table"><tbody>' +
