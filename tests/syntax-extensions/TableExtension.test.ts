@@ -1,5 +1,6 @@
+import { undoInputRule } from "prosemirror-inputrules";
 import { DOMParser, type Node as ProseMirrorNode } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, TextSelection } from "prosemirror-state";
 import {
   addColumnAfter,
   addColumnBefore,
@@ -12,6 +13,7 @@ import {
 } from "prosemirror-tables";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { describe, expect, test, vi } from "vitest";
+import { renderProseMirror } from "vitest-prosemirror";
 
 import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
 import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
@@ -31,6 +33,7 @@ import {
   createExtensionFixture,
   type TestBuilders,
 } from "../utils/fixture";
+import { handleTextInput } from "../utils/input";
 import "../utils/matchers";
 
 describe("TableExtension", () => {
@@ -500,6 +503,251 @@ describe("TableExtension", () => {
             b.link({ href: "https://a.test/b%7Cc" }, "https://a.test/b%7Cc"),
           ),
         ],
+      );
+    });
+  });
+
+  describe("input rule", () => {
+    test("`Enter` after `| a | b |` creates a table", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("| a | ", b.strong("b"), " |<cursor>")],
+        "cursor",
+        "{Enter}c",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th("a"), b.th(b.strong("b"))),
+            b.tr(b.td("c"), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| a | **b** |\n| - | ----- |\n| c |       |",
+      );
+    });
+
+    test("surrounding whitespace is left out", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.p("x"),
+          b.p("  |a|  b  | ", b.img({ src: "i.png" }), " |  <cursor>"),
+        ],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th("a"), b.th("b"), b.th(b.img({ src: "i.png" }))),
+            b.tr(b.td(), b.td(), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| a | b | ![](i.png) |\n| - | - | ---------- |\n|   |   |            |",
+      );
+    });
+
+    test("`||` creates a table with one empty cell", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("||<cursor>"), b.p("y")],
+        "cursor",
+        "{Enter}",
+        (b) => [b.p("x"), b.table(b.thr(b.th()), b.tr(b.td())), b.p("y")],
+        "x\n\n|   |\n| - |\n|   |\n\ny",
+      );
+    });
+
+    test("pipes in inline code don't split cells", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("| ", b.code("a | b"), " | c |<cursor>")],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th(b.code("a | b")), b.th("c")),
+            b.tr(b.td(), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| `a \\| b` | c |\n| -------- | - |\n|          |   |",
+      );
+    });
+
+    test("whitespace in inline code at a cell's edges is kept", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.p("x"),
+          b.p("| ", b.code(" a "), " | ", b.code(" "), " |<cursor>"),
+        ],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th(b.code(" a ")), b.th(b.code(" "))),
+            b.tr(b.td(), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| `  a  ` | ` ` |\n| ------- | --- |\n|         |     |",
+      );
+    });
+
+    test.each([
+      [
+        "no leading pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |"), b.p()],
+        "a | b |",
+      ],
+      [
+        "no trailing pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b"), b.p()],
+        "\\| a | b",
+      ],
+      [
+        "a single pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("|<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("|"), b.p()],
+        "|",
+      ],
+      [
+        "a leading pipe in inline code",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code("|"), " a |<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code("|"), " a |"),
+          b.p(),
+        ],
+        "`|` a |",
+      ],
+      [
+        "a trailing pipe in inline code",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a ", b.code("|"), "<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a ", b.code("|")),
+          b.p(),
+        ],
+        "\\| a `|`",
+      ],
+      [
+        "a hard break",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a |", b.br(), "| b |<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a |", b.br(), "| b |"),
+          b.p(),
+        ],
+        "\\| a |\\\n\\| b |",
+      ],
+      [
+        "inline code before the first pipe",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code(" "), " | a |<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p(b.code(" "), " | a |"),
+          b.p(),
+        ],
+        "` ` | a |",
+      ],
+      [
+        "inline code after the last pipe",
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a | ", b.code(" "), "<cursor>"),
+        ],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a | ", b.code(" ")),
+          b.p(),
+        ],
+        "\\| a | ` `",
+      ],
+      [
+        "the caret mid-line",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a <cursor>| b |")],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a "), b.p("| b |")],
+        "\\| a&#x20;\n\n\\| b |",
+      ],
+    ])("`Enter` with %s splits the paragraph", (_, before, after, markdown) => {
+      expect(fx).toTransformInput(before, "cursor", "{Enter}", after, markdown);
+    });
+
+    test("a line break as text input creates a table", () => {
+      expect(fx).toTransformTextInput(
+        (b) => [b.p("x"), b.p("| a |<cursor>")],
+        "cursor",
+        "\n",
+        (b) => [b.p("x"), b.table(b.thr(b.th("a")), b.tr(b.td())), b.p()],
+        "x\n\n| a |\n| - |\n|   |",
+      );
+    });
+
+    test("text input ending in a line break is left to ProseMirror", () => {
+      const source = fx.b.doc(
+        fx.b.p("x"),
+        fx.b.p("| a |"),
+      ) as unknown as ProseMirrorNode;
+      const editor = renderProseMirror(source, {
+        editorProps: { plugins: fx.pmu.plugins() },
+      });
+      editor.setSelection("end");
+      const { from, to } = editor.state.selection;
+
+      expect(
+        handleTextInput(editor, fx.pmu.inputRulesPlugin(), from, to, " b |\n"),
+      ).toBe(false);
+      expect(editor.doc).toEqualProseMirrorNode(source);
+    });
+
+    test.each([
+      ["end", [fx.b.p("x"), fx.b.p("| a |")], 9],
+      ["start", [fx.b.p("| a |"), fx.b.p("x")], 6],
+    ])("a table at the document's %s can be undone", (_, blocks, caret) => {
+      const source = fx.b.doc(...blocks) as unknown as ProseMirrorNode;
+      const editor = renderProseMirror(source, {
+        editorProps: { plugins: fx.pmu.plugins() },
+      });
+      editor.setSelection(TextSelection.create(source, caret));
+      editor.type("{Enter}");
+
+      expect(editor.doc.child(1).type.name).toBe("table");
+      expect(editor.command(undoInputRule)).toBe(true);
+      expect(editor.doc).toEqualProseMirrorNode(source);
+    });
+
+    test("`Enter` after `| a |` in a list item creates a table in it", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.ul(b.li(b.p("| a |<cursor>")))],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p(),
+          b.ul(b.li(b.table(b.thr(b.th("a")), b.tr(b.td())))),
+          b.p(),
+        ],
+        "* | a |\n  | - |\n  |   |",
+      );
+    });
+
+    test("`Enter` after `| a |` in a cell moves to the cell below", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th("| a |<cursor>")), b.tr(b.td())),
+          b.p(),
+        ],
+        "cursor",
+        "{Enter}b",
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th("| a |")), b.tr(b.td("b"))),
+          b.p(),
+        ],
+        "x\n\n| \\| a \\| |\n| ------- |\n| b       |",
       );
     });
   });

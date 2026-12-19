@@ -1,9 +1,14 @@
 import type { Node as ProseMirrorNode, ResolvedPos } from "prosemirror-model";
 
-import { type EditorState, Selection, TextSelection } from "prosemirror-state";
+import {
+  type EditorState,
+  NodeSelection,
+  Selection,
+  TextSelection,
+} from "prosemirror-state";
 import { CellSelection, type Rect, TableMap } from "prosemirror-tables";
 
-import { tableDepth } from "./tableRole";
+import { isTable, tableDepth } from "./tableRole";
 
 export interface CellRect extends Rect {
   headColumn: number;
@@ -21,6 +26,28 @@ export function cellPos(
   return doc
     .resolve(doc.resolve(tablePos + 1).posAtIndex(row) + 1)
     .posAtIndex(column);
+}
+
+// The cells the commands act on: those of `inCell`, or the first cell of a
+// table selected as a node
+export function cellRect(state: EditorState): CellRect | null {
+  const { selection } = state;
+  if (selection instanceof NodeSelection && isTable(selection.node)) {
+    const table = selection.node;
+    return isRectangular(table)
+      ? {
+          bottom: 1,
+          headColumn: 0,
+          headRow: 0,
+          left: 0,
+          right: 1,
+          table,
+          tablePos: selection.from,
+          top: 0,
+        }
+      : null;
+  }
+  return inCell(state);
 }
 
 // The cells the selection is in. Null for a table selected as a node, whose keys
