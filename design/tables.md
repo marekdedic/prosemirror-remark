@@ -1,10 +1,10 @@
 # Design: GFM tables
 
-Status: proposed
+Status: stage 1 implemented, stages 2–4 proposed ([Implementation stages](#implementation-stages))
 
 ## Problem
 
-GFM tables aren't supported ([#275](https://github.com/marekdedic/prosemirror-remark/issues/275)). Table syntax is kept as plain paragraph text, so it survives a round trip but can't be edited as a table, and GFM spec example 200 is a known failure.
+Before stage 1, GFM tables weren't supported ([#275](https://github.com/marekdedic/prosemirror-remark/issues/275)). Table syntax was kept as plain paragraph text, so it survived a round trip but couldn't be edited as a table, and GFM spec example 200 was a known failure.
 
 GFM tables are much narrower than HTML tables:
 
@@ -48,7 +48,7 @@ The schema can't hold everything GFM needs: ProseMirror fits invalid content in 
 ### Dependencies
 
 - **`prosemirror-tables`** provides `TableMap`, `CellSelection`, the row and column operations and the `tableEditing` plugin.
-- **Peers, all on the `external` list in `vite.config.ts`,** at `prosemirror-tables`' own dependency ranges or above: `prosemirror-tables` `^1.8.5`, `prosemirror-model` `^1.25.4` (up from `^1.19.3`), `prosemirror-state` `^1.4.4` (up from `^1.4.3`), `prosemirror-transform` `^1.10.5` (new) and `prosemirror-view` `^1.41.4` (new; the alignment decorations need it at runtime). A second copy of any of them breaks `instanceof` checks between this package, `prosemirror-tables` and the app, and two copies of `prosemirror-tables` register `CellSelection`'s JSON ID twice and throw. `prosemirror-keymap` isn't a peer: `prosemirror-tables` only uses its stateless `keydownHandler`. The ranges are checked on every `prosemirror-tables` upgrade. The raised minimums apply to every user of the package, so the release notes say so.
+- **Peers, all on the `external` list in `vite.config.ts`,** at `prosemirror-tables`' own dependency ranges or above: `prosemirror-tables` `^1.8.5`, `prosemirror-model` `^1.25.12` (up from `^1.19.3`; the first version to validate attributes when a node is created, which the [schema](#schema) relies on), `prosemirror-state` `^1.4.4` (up from `^1.4.3`), `prosemirror-transform` `^1.10.5` (new) and `prosemirror-view` `^1.41.4` (new; the alignment decorations need it at runtime). A second copy of any of them breaks `instanceof` checks between this package, `prosemirror-tables` and the app, and two copies of `prosemirror-tables` register `CellSelection`'s JSON ID twice and throw. `prosemirror-keymap` isn't a peer: `prosemirror-tables` only uses its stateless `keydownHandler`. The ranges are checked on every `prosemirror-tables` upgrade. The raised minimums apply to every user of the package, so the release notes say so.
 - **`micromark-extension-gfm-table`** and **`mdast-util-gfm-table`**, wired through `buildUnifiedExtension()` and bundled, like the other GFM extensions.
 - **`get-east-asian-width`**, bundled, for `displayWidth`. `string-width` can't be used: it builds an `Intl.Segmenter` when the module loads and uses `v`-flag regular expressions, both missing in the `browserslist` target.
 
@@ -67,7 +67,7 @@ table_cell         content: table_inline*                  isolating   attrs: co
 - **The header row is its own type,** so a table without one, or with two, isn't valid content. `thead`/`tbody` wrapper nodes aren't possible, since `TableMap` takes the table's children as its rows.
 - **`table_row` comes after `table_header_row`:** `tableNodeTypes()` keeps the last type per role and creates new rows from it.
 - **The table and its cells are `isolating`,** so ProseMirror's base commands don't join, lift or split across cells or the table's edge.
-- **`colspan` and `rowspan`** are kept because `TableMap` reads them, default to `1` and `validate` only `1` (attribute `validate` needs `prosemirror-model` 1.22), so `mergeCells` and anything else that sets a span throws. There's no `colwidth`.
+- **`colspan` and `rowspan`** are kept because `TableMap` reads them, default to `1` and `validate` only `1` (checked when a node is created since `prosemirror-model` 1.25.12), so `mergeCells` and anything else that sets a span throws. There's no `colwidth`.
 - **`align`** is only on header cells, one per column by construction, and `validate`s `"left"`, `"center"`, `"right"` or `null`.
 - **Cells are textblocks with `table_inline*` content.** `table_inline` is a group that every inline node except `hard_break` joins (`text`, `image`, `html_inline`). An app's own inline node isn't allowed in cells unless it joins the group, which the extension reference documents.
 - **Our own node specs,** not `tableNodes()`, which adds `colwidth` and reads spans from HTML.
@@ -82,7 +82,7 @@ table_cell         content: table_inline*                  isolating   attrs: co
 | `TableHeaderExtension` | `tableCell` (in the first row) | `table_header` |
 | `TableCellExtension` | `tableCell` (in the others) | `table_cell` |
 
-`TableExtension` depends on the other four, in this order, and carries the unified wiring and the plugins. `GFMExtension` includes it, configured under the `table` key. `prosemirror-unified` puts node extensions' plugins before mark extensions', so the table's plugins run before `LinkExtension`'s.
+`TableExtension` depends on `ParagraphExtension`, for the paragraphs it adds around tables, and the other four, in this order, and carries the unified wiring and the plugins. `GFMExtension` includes it, configured under the `table` key. `prosemirror-unified` puts node extensions' plugins before mark extensions', so the table's plugins run before `LinkExtension`'s.
 
 ### Building tables
 
@@ -93,10 +93,10 @@ table_cell         content: table_inline*                  isolating   attrs: co
 
 Anything that inserts a node checks where it will go before it applies:
 
-- **an inline node** goes where `canReplaceWith` allows it at the selection;
+- **an inline node** goes where `canReplaceWith` allows it at the selection, or replaces the whole document when all of it is selected;
 - **a block node** goes at the selection if that's a block position, or else where the parent of the selection's textblock can hold it, splitting the textblock, but never a textblock that's isolating (a cell) or code (`spec.code`).
 
-When there's no such place, the command doesn't apply, and a paste is left to ProseMirror, which pastes into code as text. This covers `insertTable`, the input rule, grid paste, and this package's existing commands:
+When there's no such place, the command doesn't apply, and a paste is left to ProseMirror, which pastes into code as text, except for tables when the clipboard has none ([Paste](#paste)). This covers `insertTable`, the input rule, grid paste, and this package's existing commands:
 
 - **`BreakExtension`** inserts a hard break only where it can go, so not in a cell.
 - **`HorizontalRuleExtension`'s `Mod-_`** works as before outside tables, including splitting a paragraph at the caret, and doesn't apply in a cell.
@@ -105,13 +105,15 @@ When there's no such place, the command doesn't apply, and a paste is left to Pr
 
 `unistToProseMirrorTest()` can't see a node's parent, and children are converted first, so a row or cell can't tell whether it's in the header. As for HTML blocks (`src/utils/blockHTML.ts`), a unified transformer runs after parsing and, for every `table`, marks its first row and that row's cells as the header (`WeakSet`s) and records each header cell's alignment from `table.align` (`WeakMap`). The row and cell extensions pick their node type from the marks, and `TableExtension` builds the table with `buildTable` at the header's width. Cells past it are dropped, as GFM does when rendering, and their text is lost on save, which `docs/guide/markdown-output.md` lists.
 
+In a cell, `\|` is a pipe everywhere. `mdast-util-gfm-table` unescapes it in inline code, and the parser in text and links, but not in inline HTML or autolinks, so a second transformer (`src/utils/tableEscapes.ts`) does it there. Otherwise the backslash would become a part of the HTML or the URL on save.
+
 ### Writing Markdown
 
 `TableExtension` writes `align` from the header cells and cuts body rows to the header's width, so a non-rectangular table (only possible from outside Markdown, such as JSON) is written as loading would read it. Stringify options go to `gfmTableToMarkdown()`: `tablePipeAlign: true`, `tableCellPadding: true` and `stringLength: displayWidth`.
 
 **Every cell is written so that it reads back as the same cell.** `mdast-util-gfm-table` escapes `|` in text and inline code and writes line endings in text as `&#xA;`. The cell extensions do the rest:
 
-- **Leading and trailing whitespace,** which the parser trims, is written as `&#x20;`.
+- **Leading and trailing whitespace,** which the parser trims, is written as `&#x20;`, with a backslash right before it doubled, so that it doesn't escape the reference.
 - **Inline code:** line endings are written as spaces, as inline code renders them. An odd run of backslashes right before a `|` (`C:\|x`) can't be written in a code span in a table, since `\\|` reads as an escaped backslash and a cell boundary, so such a span is written as escaped text, losing the code mark (decision 12). An even run round-trips as code.
 - **Inline HTML** is written raw, so `|` becomes `&#124;` and each line ending, with the whitespace around it, a space. Both mean the same to a browser, except a `|` in an HTML comment and a line ending in an attribute value.
 - **A link that would be written as an autolink** (by the same predicate as `mdast-util-to-markdown`'s `formatLinkAsAutolink`, `mailto:` included) and has a `|` in its URL is written in resource form, since the escaped `|` would become `%7C` in an autolink. Other links and images round-trip with `\|`. References are already written as inline links, so labels never reach a cell.
@@ -124,9 +126,9 @@ In a tight list item, no blank line is written between blocks, and tables intera
 
 - A table is only ended by a blank line or another block structure, so a **paragraph, a table or HTML of unknown kind** right after it becomes its rows. HTML of kinds 1–7 starts a block and ends the table.
 - A **table right after a container** (blockquote or list) that ends, at any depth, in a paragraph is read as that paragraph's lazy continuation, and after one that ends in a table, as a paragraph.
-- A table can interrupt a paragraph, so a **table right after a paragraph** needs nothing.
+- A table can interrupt a paragraph, so a **table right after a paragraph** needs nothing, unless every header cell is text that looks like a delimiter (`-`, `:-`). The paragraph would then become the header, if it has as many cells, with the header row as its delimiter row.
 
-So, before every existing branch: when the left block is a table, `needsBlankLine` returns whether the right block is a paragraph, a table or an `html_block` whose `htmlKind` is `undefined`. When the right block is a table and the left block is a container ending in a paragraph or a table, it returns `true`. Otherwise it falls through, so that the existing `html_block` branch still applies. A test round-trips every pair of a table and another kind of block, in both orders, in a tight list item.
+So, before every existing branch: when the left block is a table, `needsBlankLine` returns whether the right block is a paragraph, a table, an `html_block` whose `htmlKind` is `undefined` or a heading written as setext (level 1 or 2 with a line break), before which `mdast-util-gfm-table` writes a blank line itself. When the right block is a table and the left block is a container ending in a paragraph or a table, it returns `true`, as it does when the left block is a paragraph and every cell of the table's header looks like a delimiter. Otherwise it falls through, so that the existing `html_block` branch still applies. `mdast-util-to-markdown` doesn't know these cases either, so `TableExtension` registers a `join` function with the same rules, which writes the blank line whatever the list's looseness. A test round-trips every pair of a table and another kind of block, in both orders, in a tight list item.
 
 ### DOM contract
 
@@ -149,8 +151,12 @@ The `table` element's parse rule builds the whole table with `getContent` and `b
 
 - takes the table's own rows (of its `thead`, `tbody` and `tfoot`, and its `tr` children, not a nested table's), in order, the first row of the `thead` or the first row as the header;
 - types each cell by its row, taking a header cell's `align` from its `align` attribute or `text-align` style if the value is one of the three;
-- splits `colspan` into `n − 1` empty cells after the cell, where `n` is its `colSpan` DOM property (which browsers keep between 1 and 1000). The table's width is the widest row's sum of spans, capped at 100 columns, and no row is split past it, which bounds what a pasted table can grow to. `rowspan` isn't split, so rows below come out short ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328));
-- builds the table at that width, so a ragged table keeps all its cells (up to the cap).
+- splits `colspan` into `n − 1` empty cells after the cell, where `n` is its `colSpan` DOM property (which browsers keep between 1 and 1000). No row is split past 100 columns, which bounds what a pasted span can make a table grow to, but the cells the table has are all kept, however many. `rowspan` isn't split, so rows below come out short ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328));
+- builds the table at the widest row's width, so a ragged table keeps all its cells.
+
+**Marks** on a cell come from its content, but also from the style of the cell (as in Google Sheets), its row and its table, and from what's around the table (`<a>`, `<strong>`), all of which `parseSlice` leaves out, as it only looks inside an element. So the content is parsed in copies of those elements that carry only what the schema's marks have parse rules for. A `th`'s own `font-weight` is left out, since header cells are bold anyway and pages often style it. Captions are parsed the same way.
+
+A `caption` with any content becomes a paragraph before the table, flattened with `toCellContent`. A table pasted into a cell loses it, since with a paragraph before it, it would no longer be a grid ([Paste](#paste)): a rule with the cells as its `context` comes first.
 
 **Rows and cells without a `table` around them** come from ProseMirror's own clipboard: copying part of a table gives a slice of rows, whose HTML is a set of `tr`s that ProseMirror unwraps from their `table` before parsing. So `tr`, `th` and `td` have parse rules too, which apply only where no `table` rule has consumed them. A `tr` whose cells are all `th` is a header row, any other a body row; each cell takes its row's type, header cells take `align` as above, and cell content goes through `toCellContent` (with `getContent`). The pasted rows are then a grid ([Paste](#paste)).
 
@@ -162,7 +168,7 @@ One plugin, listed before `tableEditing`, keeps three properties that the schema
 2. **There's a textblock outside tables before and after every table:** when the document's first textblock, skipping only empty top-level paragraphs (so empty cells count), is in a table, there's exactly one empty paragraph at the document's start before it: one is added if there's none, and surplus empty paragraphs there are removed. Likewise at the document's end. A selection can then always be widened past a table, and the arrow keys can always leave one. Serializing leaves out every empty paragraph at the document's start and end, so the Markdown is the same with or without them.
 3. **No selection crosses a table's edge or joins cells** ([Selections](#selections)).
 
-It runs in `appendTransaction`, for every transaction that changes the document or the selection. A state no transaction led to (`EditorState.create` from JSON or with a saved selection, `EditorState.fromJSON`, `view.updateState`) is fixed by its first transaction, usually the first click, and the fix becomes part of it. Until then, a broken table's commands don't apply, since `cellRect` resolves nothing in it.
+It runs in `appendTransaction`, for every transaction that changes the document or the selection. When none of the transactions changed the document, its fix isn't an undo step. A state no transaction led to (`EditorState.create` from JSON or with a saved selection, `EditorState.fromJSON`, `view.updateState`) is fixed when an editable editor is created or given a new state, or when a read-only one becomes editable, in a microtask and outside the undo history, as `ListItemExtension` does for lists (`src/utils/fixLoadedDoc.ts`). It can't wait for the first click: the paragraph added before the table would move the table from under the pointer while the button is down, and the click would select another cell. So an app sees a transaction that changes the document right after loading one that starts or ends with a table, though its Markdown stays the same. A state without a view is fixed by its first transaction. While the editor is read-only, a transaction that doesn't change the document only has its selection fixed, so that showing or clicking a document never changes it. Until it's fixed, a broken table's commands don't apply, since `cellRect` resolves nothing in it.
 
 `normalize` is idempotent, so it doesn't fire again on its own output, and its fixes converge when collaborating clients make them concurrently: surplus edge paragraphs are removed, and a row padded twice is cut back to the header's width.
 
@@ -170,7 +176,7 @@ It runs in `appendTransaction`, for every transaction that changes the document 
 
 Commands, the popover and the keys need to know where the selection is in a table, and each resolves it with one of two helpers:
 
-- **`cellRect(state)`:** the cell of a caret, text selection or inline node selection in a cell; the rectangle of a `CellSelection`; or the first cell of a table selected as a node. Nothing in a non-rectangular table, so `TableMap`'s gaps are never acted on.
+- **`cellRect(state)`** (added in stage 3, with the commands)**:** the cell of a caret, text selection or inline node selection in a cell; the rectangle of a `CellSelection`; or the first cell of a table selected as a node. Nothing in a non-rectangular table, so `TableMap`'s gaps are never acted on.
 - **`inCell(state)`:** the same, except a table selected as a node, which is left to other keymaps as any selected node is.
 
 `normalize` changes every `TextSelection` in one step that doesn't change its own output:
@@ -178,18 +184,21 @@ Commands, the popover and the keys need to know where the selection is in a tabl
 1. **An end in a table the other end isn't in is moved out of it,** away from the other end, to the nearest text position that isn't in any table the other end isn't in, which always exists ([Normalisation](#normalisation)). The anchor moves first, against the head, then the head, against the anchor's new position. "In a table" includes tables nested in list items and blockquotes: the end moves past the table, not past its container.
 2. **Both ends in different cells of one table** becomes a `CellSelection` from the anchor's cell to the head's.
 
+A read-only document may have no text before its first table or after its last one, as it gets no edge paragraphs. An end that then has nowhere to go stays where it is.
+
 So a selection dragged, `Shift`-clicked or extended into a table takes in the whole table, as in word processors, and deleting, typing over, copying or cutting it acts on whole tables. Running before `tableEditing` also keeps its own normalisation, which collapses a selection ending at a cell's start, from seeing one it would collapse.
 
 - **The rule depends only on the new selection.** During a mouse drag, ProseMirror delays writing the selection to the DOM, so the next `mousemove` can read the head inside the table again, and a rule that looked at the previous selection would flicker.
 - **A mouse drag that starts in a cell and leaves the table** is left to `prosemirror-tables`, which collapses it to the start cell while the pointer is outside the table ([#1339](https://github.com/marekdedic/prosemirror-remark/issues/1339)).
-- **Shrinking with the keyboard** is done by the `Shift`-arrow keys ([Keys](#keys-in-a-cell)), so a selection never shrinks into a cell.
+- **Shrinking with the keyboard** is done by the `Shift`-arrow keys, also by word or paragraph, and `Shift-PageUp`/`PageDown` ([Keys](#keys-in-a-cell)), so a selection never shrinks into a cell.
 - **The paragraphs around a widened table can join.** A widened end before a table sits at the end of the paragraph before it, so deleting the selection joins that paragraph with the rest of the one after the table, as for any selection across paragraphs. That's accepted and documented in `docs/guide/gfm.md`.
 
 ### Keys in a cell
 
-Keys in a cell go through **one handler, `handleCellKey(view, key)`,** the table plugin's `handleKeyDown`, which acts only when the view is editable, no composition is in progress (`event.isComposing`, `keyCode` 229 or `view.composing`) and `inCell(state)`. A key it handles is cancelled.
+Keys in a cell go through **one handler, `handleTableKey(view, event)`,** the table plugin's `handleKeyDown`, which acts only when the view is editable, no composition is in progress (`event.isComposing`, `keyCode` 229 or `view.composing`) and `inCell(state)`. A key it handles is cancelled.
 
 - **It runs after every extension's keymap and before `baseKeymap`.** That's also the only route for the synthetic `Enter` and `Backspace` that ProseMirror creates from DOM changes on Android and iOS, so no earlier handler is needed. A test pins that none of this package's keymaps acts on `Enter`, `Backspace` or `Delete` in a cell. An app's own keymap listed before `pmu.plugins()` sees the keys first, so apps can override table keys, and `Mod-Enter` can still submit a form.
+- **`Enter` on a selected image opens the image editor,** in a cell as elsewhere, since that's a DOM `keydown` handler, which runs before any plugin. With the image editor off, it moves to the cell below.
 - **Input without a key event** that crosses a cell's edge, such as an Android keyboard deleting a word, isn't handled; normalisation keeps the table rectangular afterwards ([#1338](https://github.com/marekdedic/prosemirror-remark/issues/1338)).
 
 | Where | Key | Does | Stage |
@@ -197,17 +206,20 @@ Keys in a cell go through **one handler, `handleCellKey(view, key)`,** the table
 | a cell | `Enter` | puts the caret at the end of the cell below. In the last row, adds a body row first. With a `CellSelection`, applies to the head cell | 1 |
 | a cell | `Enter` with any modifiers | nothing | 1 |
 | a cell's start, empty selection | `Backspace` with any modifiers, macOS `Ctrl-h` | nothing; in the first cell, plain `Backspace` selects the table (stage 2), and a second one deletes it | 1 |
-| a cell's end, empty selection | `Delete` with any modifiers, macOS `Ctrl-d`, `Alt-d` | nothing | 1 |
+| a cell's end, empty selection | `Delete` with any modifiers, macOS `Ctrl-d`, `Ctrl-k`, `Ctrl-Alt-Backspace` | nothing. macOS `Alt-d` isn't handled, as it types a character where there's nothing to delete | 1 |
 | an inline node selected in a cell | `Backspace`, `Delete` | deletes the node | 1 |
+| an inline node or cells selected | `Shift-Delete`, except on macOS | not handled, as the browser cuts on it | 1 |
 | a cell | `Tab` | selects the next cell's content (`goToNextCell`). In the last cell, adds a body row and moves to its first cell | 2 |
 | a cell | `Shift-Tab` | selects the previous cell's content. Not handled in the first cell, so focus leaves the editor | 2 |
 | a cell's edge | arrow keys | move to the neighbouring cell, or to the nearest text position before or after the table | 2 |
 | a cell's edge | `Shift`-arrow keys | start a `CellSelection` from the cell to its neighbour, or extend one | 2 |
-| just past a table | `Shift`-arrow towards it | moves the head to before the table and any adjacent ones (handled outside `inCell`) | 1 |
+| just past a table | `Shift`-arrow towards it, also with `Ctrl` (macOS `Alt`) | moves the head to before the table and any adjacent ones (handled outside `inCell`). Whether the head is at its textblock's edge is checked with the selection collapsed to it, since `endOfTextblock` looks at the selection's start for `up` and its end for `down` | 1 |
+| just past a table | `Shift-PageUp`, `Shift-PageDown` towards it, when that shrinks the selection | the same | 1 |
 
 Swallowing matters at a cell's edge because isolating cells make every base command return `false` there, and the browser's own deletion or line break would then merge or split cells in the DOM. A non-empty selection is deleted as usual, since `deleteSelection` keeps cells and normalisation keeps text selections inside one cell.
 
-- **Arrow keys** are our own, since upstream's `atEndOfCell` looks for the cell from the textblock's parent and never finds a cell that's a textblock itself (worth fixing upstream). The edge is found with `view.endOfTextblock()`. They reuse upstream's `nextCell` and `CellSelection`. `prosemirror-gapcursor` is recommended alongside.
+- **Arrow keys** are our own, since upstream's `atEndOfCell` looks for the cell from the textblock's parent and never finds a cell that's a textblock itself (worth fixing upstream). The edge is found with `view.endOfTextblock()`. They reuse upstream's `nextCell` and `CellSelection`. `prosemirror-gapcursor` is recommended alongside. Rows set `allowGapCursor: false`, since it would otherwise go between two cells, where typing adds a cell and normalisation then cuts the row's last one.
+- **`Delete` before a quote or a list with nothing but a one-cell table** selects the quote or list, or from an empty textblock deletes that and moves into the cell, as ProseMirror does before a larger table. Its `joinForward` would move the cell's content out and delete the rest, as it doesn't check whether the nodes in between are isolating ([ProseMirror#1657](https://code.haverbeke.berlin/prosemirror/prosemirror/issues/1657)).
 - **`Backspace` in a paragraph right after a table** keeps ProseMirror's behaviour with an isolating table: an empty paragraph is deleted, otherwise the table is selected.
 - **List items' `Tab` and `Shift-Tab`** would sink or lift a whole item around a table when the table doesn't handle them (`Shift-Tab` in the first cell, a table selected as a node), so they don't apply when the selection is in a table or is a node selection of one, checked by `tableRole`, so that list extensions don't depend on table extensions.
 - **Block input rules** need a paragraph, or a wrapping a row can't hold, so they don't apply in a cell. Tests pin it.
@@ -216,7 +228,7 @@ Swallowing matters at a cell's edge because isolating cells make every base comm
 
 The table's plugin, listed before `tableEditing`, handles paste in two steps. Drops are left to ProseMirror, which drops a slice where it fits, with normalisation keeping tables rectangular ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
 
-**Classify the slice,** as upstream's `pastedCells` does: while the slice is open on both sides, a single top-level table is unwrapped, then a single row, then a single cell, and a single paragraph (only a paragraph) is unwrapped to its inline content. If rows or cells remain, it's a **grid**, padded to a rectangle; a closed table is a grid too, however it was copied. ProseMirror opens every pasted slice except at isolating nodes, so plain text such as `**bold**` or a URL arrives as an open paragraph and unwraps to inline content, `# Title` stays an open heading, and a Markdown table stays a closed table. Text copied from inside one cell unwraps to inline content, so it's not a grid, while a cell copied from a one-cell `CellSelection` is closed and stays a 1×1 grid.
+**Classify the slice,** as upstream's `pastedCells` does: while the slice is open on both sides, a single top-level table is unwrapped, then a single row, then a single cell, and a single paragraph (only a paragraph) is unwrapped to its inline content. When the target is in a table, blank paragraphs around a single table are dropped first, since a selection over a table takes in the edges of the paragraphs around it. If rows or cells remain, it's a **grid**, padded to a rectangle; a closed table is a grid too, however it was copied. ProseMirror opens every pasted slice except at isolating nodes, so plain text such as `**bold**` or a URL arrives as an open paragraph and unwraps to inline content, `# Title` stays an open heading, and a Markdown table stays a closed table. Text copied from inside one cell unwraps to inline content, so it's not a grid, while a cell copied from a one-cell `CellSelection` is closed and stays a 1×1 grid.
 
 **Plain text** is parsed by `prosemirror-unified`'s `clipboardTextParser` as anywhere else, with its rules (plain-text pastes and text inside inline code stay literal). When the target is in a table, the clipboard has no `text/html` and the parsed slice is neither a grid nor fits `table_inline*`, the clipboard's `text/plain` is used literally instead, line endings as spaces, since flattening it would drop its syntax (`# Title`, `---`). So a Markdown table pasted as text is still a grid, and `**bold**` is still bold.
 
@@ -224,11 +236,16 @@ The table's plugin, listed before `tableEditing`, handles paste in two steps. Dr
 
 | Slice | Target | Result |
 |---|---|---|
-| grid | `inCell`, or a `CellSelection` | each target cell's **content** is replaced with that of the pasted cell landing on it (`toCellContent`); cells keep their types and alignment. Over a larger `CellSelection`, the grid repeats to fill it. A grid sticking out past the table grows it (header cells without alignment, body rows). The pasted area is selected |
+| grid | `inCell`, or a `CellSelection` | each target cell's **content** is replaced with that of the pasted cell landing on it (`toCellContent`); cells keep their types and alignment. Over a larger `CellSelection`, the grid repeats to fill it, and a grid larger than it is pasted whole from its top-left cell (the pasted area is the larger of the two in each direction). A grid sticking out past the table grows it (header cells without alignment, body rows). The pasted area is selected |
 | fits `table_inline*` with no line ending in its text | `inCell`, not a `CellSelection` | left to ProseMirror and later handlers (`false`), so a URL pasted over text still becomes a link |
 | anything else | `inCell` | flattened with `toCellContent` into every selected cell |
+| empty (such as an image file) | a `CellSelection` | nothing, since upstream would replace the cells with empty ones |
 | grid | outside any table, or a table selected as a node (which it replaces) | built with `buildTable` at the widest row's width and inserted as a closed table where a block can go |
+| anything with a table in it | a code block, when the clipboard has no plain text | pasted as text, with tabs between cells and a line for each row or block, since ProseMirror would split the code block. With plain text in the clipboard, ProseMirror pastes that |
+| text from inside one cell | outside any table, where the selection isn't in a textblock (the whole document or a block is selected) | pasted as if copied from a paragraph in the table's place, since ProseMirror would keep the table around it |
 | anything else | outside any table, or a table selected as a node | left to ProseMirror |
+
+**Cut** is left to ProseMirror, which empties the selected cells but leaves a caret in the last selected one. The plugin's `appendTransaction` (`src/utils/tableCut.ts`) selects the cells again, as `Backspace` leaves them, so that pasting them straight back restores the table.
 
 ### Commands
 
@@ -313,12 +330,12 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 - **`displayWidth`:** ASCII, CJK, fullwidth forms, combining marks and control characters.
 - **Tight lists:** every pair of a table and another kind of block, in both orders, including HTML of each kind and of unknown kind after a table, round-trips, and the list becomes loose only where needed.
 - **Schema:** `tableNodeTypes(schema).row` is `table_row`; every inline node of the bundles except `hard_break` is in `table_inline`; `mergeCells` and `toggleHeaderRow` throw; the documents raw upstream `addRowBefore`, `deleteRow` and header-only `addColumnBefore`/`After` produce, so a change upstream shows up.
-- **HTML:** our `toDOM` output round-trips; no `thead`, `td` in the header and `th` in the body; `colspan` of `0`, `abc`, `2` and `1000`; spans in every row (`a | b(2)` over `c(2) | d` gives three columns); a table wider than 100 columns; a table with no cells; part of a table copied in the editor (a slice of `tr`s) pasted into another table and outside one; a ragged table; `rowspan`; a nested table; pasting with Trusted Types enforced (in Chromium).
+- **HTML:** our `toDOM` output round-trips; no `thead`, `td` in the header and `th` in the body; `colspan` of `0`, `abc`, `2` and `1000`; spans in every row (`a | b(2)` over `c(2) | d` gives three columns); a table wider than 100 columns by its spans and by its cells; a caption; a table with no cells; part of a table copied in the editor (a slice of `tr`s) pasted into another table and outside one; a ragged table; `rowspan`; a nested table; marks from the style of a cell, a row, a table and a caption and from around a table; pasting with Trusted Types enforced (in Chromium).
 - **Serializing:** empty paragraphs at the document's start and end write nothing (`p(), p("a"), p()` gives `a`).
-- **Normalisation:** a JSON table with long and short rows, a document starting or ending with a table, with a table of only empty cells, or with a list ending in one, or with several empty paragraphs before such a table (as two collaborating clients would leave it), and a selection across a table's edge are fixed by the first transaction; the Markdown is the same before and after; `cellRect` resolves nothing in a non-rectangular table; and `normalize` run on its own output changes nothing, for every case in this list and under Selections.
+- **Normalisation:** a JSON table with long and short rows, a document starting or ending with a table, with a table of only empty cells, or with a list ending in one, or with several empty paragraphs before such a table (as two collaborating clients would leave it), and a selection across a table's edge are fixed by the first transaction, and without one when an editor is created, given a new state or made editable; the Markdown is the same before and after; `cellRect` resolves nothing in a non-rectangular table; and `normalize` run on its own output changes nothing, for every case in this list and under Selections.
 - **Selections:** from before and after a table into it, by drag, `Shift`-click and `Shift`-arrows, then deleting, typing over and cutting; a drag-like sequence alternating between a cell and past the table; between two tables; adjacent tables; tables at the document's edges and in list items; across cells of one table; `Shift`-arrows shrinking; the paragraphs joining.
-- **Keys:** every row of the keys table, including synthetic `Enter` and `Backspace` as ProseMirror sends them on mobile; nothing acts in a read-only editor, during composition or with the table selected as a node; none of this package's keymaps acts on `Enter`, `Backspace` or `Delete` in a cell; an app keymap before `pmu.plugins()` gets `Mod-Enter` in a cell; `Backspace` after a table; list `Tab` and `Shift-Tab` in a table; block input rules in a cell. Vertical arrow keys in Chromium, since jsdom can't compute `endOfTextblock`.
-- **Paste:** every row of the paste table, including a word copied from a cell pasted mid-text in another cell, a one-cell `CellSelection` copied, a URL over text in a cell, an image node-selected in a cell, plain text `**bold**`, two lines of text into a cell, a grid pasted into a code block, `# Title`, `---` and a Markdown table into a cell, `Ctrl-Shift-V` and a paste inside inline code in a cell, a whole table as HTML with and without slice context and as a node, rows outside a table, a table pasted over a table selected as a node (replacing it), a grid growing the table or repeated over a larger `CellSelection`.
+- **Keys:** every row of the keys table, including synthetic `Enter` and `Backspace` as ProseMirror sends them on mobile; nothing acts in a read-only editor, during composition or with the table selected as a node; none of this package's keymaps acts on `Enter`, `Backspace` or `Delete` in a cell; an app keymap before `pmu.plugins()` gets `Mod-Enter` in a cell; `Backspace` after a table; `Delete` before a one-cell table in a quote or list; list `Tab` and `Shift-Tab` in a table; block input rules in a cell. Vertical arrow keys in Chromium, since jsdom can't compute `endOfTextblock`.
+- **Paste:** every row of the paste table, including a word copied from a cell pasted mid-text in another cell, a one-cell `CellSelection` copied, a URL over text in a cell, an image node-selected in a cell, plain text `**bold**`, two lines of text into a cell, a grid pasted into a code block, with and without plain text in the clipboard, `# Title`, `---` and a Markdown table into a cell, `Ctrl-Shift-V` and a paste inside inline code in a cell, a whole table as HTML with and without slice context and as a node, rows outside a table, a table pasted over a table selected as a node (replacing it), a grid growing the table or repeated over a larger `CellSelection`, and cells cut and pasted back, selected in either direction.
 - **Input rule:** matches; no leading or trailing pipe; `|` alone; `||`; pipes in inline code; a leading or trailing pipe in inline code; a hard break; `Enter` mid-line; in a cell.
 - **Commands:** each in the header row, in body rows, with a `CellSelection`, with a node-selected table, in a header-only table and outside a table, with and without `dispatch`; `insertTable` with `0`, negative and fractional sizes.
 - **Popover:** placed above the table, not overlapping the link popover for a link in a body row (in Chromium); showing and hiding, disabled buttons and the focus moving off them, `aria-pressed`, each button, a right-to-left table, a node-selected table, `Escape`, "Delete table", `editor: false`.
@@ -330,7 +347,7 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 2. **The schema enforces the header row** with a separate row type. Upstream commands that would restructure it are wrapped, not trusted.
 3. **Alignment is stored only on header cells,** with decorations on body cells.
 4. **Cells are `table_inline*` textblocks,** without hard breaks.
-5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleCellKey`, and `cellRect`. Drops are left to ProseMirror for now ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
+5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, and `cellRect`. Drops are left to ProseMirror for now ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
 6. **A transformer marks the header** when loading Markdown, as for HTML blocks.
 7. **Tables are written aligned,** with our own `displayWidth` on `get-east-asian-width`, since `string-width` doesn't run in the whole browser target. Emoji widths are a follow-up ([#1340](https://github.com/marekdedic/prosemirror-remark/issues/1340)).
 8. **The header row is fixed.**
@@ -341,6 +358,6 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 13. **Selections are widened over whole tables,** rather than blocked or clamped, and the paragraphs around a deleted table may join.
 14. **Cells past the header's width are dropped when loading Markdown,** so a saved table renders as before. Pasted HTML keeps every cell.
 15. **In a cell, structural keys are handled or swallowed** by one handler, the table plugin's `handleKeyDown`, which also gets ProseMirror's synthetic keys on mobile. Input without a key event is a follow-up ([#1338](https://github.com/marekdedic/prosemirror-remark/issues/1338)).
-16. **`prosemirror-tables`, `-model`, `-state`, `-transform` and `-view` are peers** at ranges that give one shared copy.
+16. **`prosemirror-tables`, `-model`, `-state`, `-transform` and `-view` are peers** at ranges that give one shared copy, `-model` from the version that validates attributes when a node is created.
 17. **A popover above the table, on by default,** clear of the link and image popovers in its cells except in the first row ([#1299](https://github.com/marekdedic/prosemirror-remark/issues/1299)), with no default key for `openTableEditor`.
 18. **HTML normalisation beyond `colspan` and tab-separated paste are a follow-up** ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328)).

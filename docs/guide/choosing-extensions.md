@@ -71,6 +71,7 @@ Some extensions bring the extensions they rely on with them, so you don't have t
 | `ImageExtension`                                   | `ParagraphExtension`                        |
 | `HTMLExtension`                                    | `ParagraphExtension`                        |
 | `CodeBlockExtension`                               | `TextExtension`                             |
+| `TableExtension`                                   | `ParagraphExtension`, `TableHeaderRowExtension`, `TableRowExtension`, `TableHeaderExtension`, `TableCellExtension` |
 
 Every extension is only included once, however many times it's listed.
 

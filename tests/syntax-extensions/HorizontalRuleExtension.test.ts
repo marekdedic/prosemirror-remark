@@ -1,6 +1,8 @@
+import { NodeSelection } from "prosemirror-state";
 import { describe, expect, test } from "vitest";
 
 import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
+import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
 import { HorizontalRuleExtension } from "../../src/syntax-extensions/HorizontalRuleExtension";
 import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
 import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
@@ -15,6 +17,11 @@ describe("HorizontalRuleExtension", () => {
   const fxWithInlineCode = createExtensionFixture(
     new HorizontalRuleExtension(),
     [new InlineCodeExtension()],
+  );
+
+  const fxWithCodeBlock = createExtensionFixture(
+    new HorizontalRuleExtension(),
+    [new CodeBlockExtension()],
   );
 
   test("handles the `thematicBreak` unist node", () => {
@@ -95,6 +102,25 @@ describe("HorizontalRuleExtension", () => {
     );
   });
 
+  test("keymap `Mod-_` doesn't apply in a code block", () => {
+    expect(fxWithCodeBlock).toReportKeymapApplicability(
+      (b) => [b.code_block("abc<cursor>def")],
+      "cursor",
+      "Mod-_",
+      false,
+    );
+  });
+
+  test("keymap `Mod-_` replaces a selected block", () => {
+    expect(fxWithCodeBlock).toTransformInput(
+      (b) => [b.p("a"), b.code_block("b"), b.p("c")],
+      (doc) => NodeSelection.create(doc, 3),
+      "{Mod-_}",
+      (b) => [b.p("a"), b.hr(), b.p("c")],
+      "a\n\n---\n\nc",
+    );
+  });
+
   describe("input rules", () => {
     test.each([
       ["***{Enter}"],
@@ -104,7 +130,7 @@ describe("HorizontalRuleExtension", () => {
       ["  ***{Enter}"],
       ["   ***{Enter}"],
     ])("matches %j", (input) => {
-      expect(fx).toTransformBlockInput(input, (b) => [b.hr(), b.p()], "---\n");
+      expect(fx).toTransformBlockInput(input, (b) => [b.hr(), b.p()], "---");
     });
 
     test("the cursor moves to the paragraph after the rule", () => {
@@ -129,7 +155,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "*-*{Enter}",
         (b) => [b.p(b.em("-")), b.p()],
-        "*-*\n",
+        "*-*",
       );
     });
 
@@ -137,7 +163,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "*_*{Enter}",
         (b) => [b.p(b.em("_")), b.p()],
-        "*\\_*\n",
+        "*\\_*",
       );
     });
 
@@ -145,7 +171,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "* **{Enter}",
         (b) => [b.p("* **"), b.p()],
-        "\\* \\*\\*\n",
+        "\\* \\*\\*",
       );
     });
 
@@ -153,7 +179,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "** *{Enter}",
         (b) => [b.p("** *"), b.p()],
-        "\\*\\* \\*\n",
+        "\\*\\* \\*",
       );
     });
 
@@ -161,7 +187,7 @@ describe("HorizontalRuleExtension", () => {
       expect(fx).toTransformBlockInput(
         "a***{Enter}",
         (b) => [b.p("a***"), b.p()],
-        "a\\*\\*\\*\n",
+        "a\\*\\*\\*",
       );
     });
 

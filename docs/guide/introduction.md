@@ -13,7 +13,7 @@ In practice, you create a `ProseMirrorUnified` adapter from prosemirror-unified,
 There are two ready-made bundles:
 
 - **`MarkdownExtension`** supports [CommonMark](https://commonmark.org/): paragraphs, headings, emphasis, links, images, lists, code, block quotes and so on.
-- **`GFMExtension`** adds the [GitHub Flavored Markdown](https://github.github.com/gfm/) extensions on top: strikethrough, task lists and extended autolinks. See [GitHub Flavored Markdown](/guide/gfm).
+- **`GFMExtension`** adds the [GitHub Flavored Markdown](https://github.github.com/gfm/) extensions on top: strikethrough, tables, task lists and extended autolinks. See [GitHub Flavored Markdown](/guide/gfm).
 
 Neither of them keeps raw HTML: it's dropped when parsing. To keep it, add [`HTMLExtension`](/reference/extensions#htmlextension) next to the bundle.
 

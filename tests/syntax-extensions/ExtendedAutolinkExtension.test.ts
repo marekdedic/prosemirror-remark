@@ -66,7 +66,7 @@ describe("ExtendedAutolinkExtension", () => {
           b.p(b.link({ href: "https://a.test" }, "https://a.test")),
           b.p(),
         ],
-        "<https://a.test>\n",
+        "<https://a.test>",
       );
     });
 

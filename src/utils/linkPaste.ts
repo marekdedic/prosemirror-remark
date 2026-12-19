@@ -6,6 +6,7 @@ import type { Processor } from "unified";
 import { closeHistory } from "prosemirror-history";
 import { type EditorState, Plugin } from "prosemirror-state";
 
+import { clipboardText } from "./clipboardText";
 import { hasCodeMark } from "./hasCodeMark";
 import { linkTextWritten } from "./linkHrefSync";
 import { linkAtSelection, linkMarkType } from "./linkRange";
@@ -85,17 +86,6 @@ function canLinkSelection(state: EditorState): boolean {
         !hasCodeMark(state.doc, range.$from.pos, range.$to.pos),
     )
   );
-}
-
-// The pasted text, read as ProseMirror reads it
-function clipboardText(data: DataTransfer): string {
-  for (const format of ["text/plain", "Text"]) {
-    const text = data.getData(format);
-    if (text !== "") {
-      return text;
-    }
-  }
-  return data.getData("text/uri-list").replace(/\r?\n/gu, " ");
 }
 
 // Whether the selected text is a URL. A selection across textblocks has a

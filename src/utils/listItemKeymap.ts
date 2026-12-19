@@ -8,11 +8,13 @@ import {
 import {
   type Command,
   type EditorState,
+  NodeSelection,
   TextSelection,
   type Transaction,
 } from "prosemirror-state";
 
 import { isListItem } from "./listNodes";
+import { isTable, tableDepth } from "./tableRole";
 
 export function listItemKeymap(
   itemType: NodeType,
@@ -29,8 +31,8 @@ export function listItemKeymap(
       exitLoneEmptyListItem(state, dispatch) ||
       split(state, dispatch) ||
       (isInEmptyNestedListItem(state.selection) && lift(state, dispatch)),
-    "Shift-Tab": lift,
-    Tab: sinkListItem(itemTypes),
+    "Shift-Tab": outsideTables(lift),
+    Tab: outsideTables(sinkListItem(itemTypes)),
   };
 }
 
@@ -88,6 +90,18 @@ function isInEmptyNestedListItem({
     isListItem($from.node(-3).type) &&
     $from.indexAfter(-2) === $from.node(-2).childCount
   );
+}
+
+// In a table, the keys are for its cells, not for the item the table is in
+function outsideTables(command: Command): Command {
+  return (state, dispatch, view): boolean => {
+    const { selection } = state;
+    return (
+      tableDepth(selection.$from) === null &&
+      !(selection instanceof NodeSelection && isTable(selection.node)) &&
+      command(state, dispatch, view)
+    );
+  };
 }
 
 // `itemAttrs` replaces the new item's attributes rather than merging them.

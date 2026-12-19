@@ -18,6 +18,7 @@ import {
 } from "prosemirror-state";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
+import { fixLoadedDoc } from "../utils/fixLoadedDoc";
 import { listItemKeymap } from "../utils/listItemKeymap";
 import { isList } from "../utils/listNodes";
 import { isLoosenessForced, writtenChildren } from "../utils/listSpread";
@@ -73,51 +74,11 @@ export class ListItemExtension extends NodeExtension<ListItem> {
             ? null
             : loosenForcedLists(newState, range[0], range[1]);
         },
-        // Documents that weren't parsed from Markdown, such as ones loaded
-        // from JSON, are checked once when the editor is created or given a
-        // new state, or when it first becomes editable
-        view: (view): PluginView => {
-          let checked = false;
-          let destroyed = false;
-          let queued = false;
-          const check = (): void => {
-            if (checked || queued) {
-              return;
-            }
-            queued = true;
-            // Not right away: the view may still be under construction, so an
-            // app's `dispatchTransaction` couldn't reach it yet, or the app
-            // may be in the middle of its own dispatch
-            queueMicrotask(() => {
-              queued = false;
-              // A read-only editor isn't changed just by showing a document
-              if (destroyed || checked || !view.editable) {
-                return;
-              }
-              checked = true;
-              const tr = loosenForcedLists(
-                view.state,
-                0,
-                view.state.doc.content.size,
-              );
-              if (tr !== null) {
-                view.dispatch(tr.setMeta("addToHistory", false));
-              }
-            });
-          };
-          check();
-          return {
-            destroy: (): void => {
-              destroyed = true;
-            },
-            // An app can make a read-only editor editable with `setProps`
-            update: (updatedView): void => {
-              if (updatedView.editable) {
-                check();
-              }
-            },
-          };
-        },
+        // For documents that weren't parsed from Markdown, such as from JSON
+        view: (view): PluginView =>
+          fixLoadedDoc(view, (state) =>
+            loosenForcedLists(state, 0, state.doc.content.size),
+          ),
       }),
     ];
   }

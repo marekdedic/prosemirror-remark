@@ -51,8 +51,17 @@ export type BuilderName =
   | "regular_list_item"
   | "strikethrough"
   | "strong"
+  | "table_cell"
+  | "table_header_row"
+  | "table_header"
+  | "table_row"
+  | "table"
   | "task_list_item"
   | "taskListItem"
+  | "td"
+  | "th"
+  | "thr"
+  | "tr"
   | "ul";
 
 export type BuiltNode = ReturnType<MarkBuilder> | ReturnType<NodeBuilder>;
@@ -96,6 +105,10 @@ export function createBuilders(schema: Schema<string, string>): TestBuilders {
     ol: { nodeType: "ordered_list" },
     p: { nodeType: "paragraph" },
     taskListItem: { nodeType: "task_list_item" },
+    td: { nodeType: "table_cell" },
+    th: { nodeType: "table_header" },
+    thr: { nodeType: "table_header_row" },
+    tr: { nodeType: "table_row" },
     ul: { nodeType: "bullet_list" },
   }) as unknown as TestBuilders;
 }

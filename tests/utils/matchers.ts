@@ -1,4 +1,4 @@
-import type { Command, Plugin } from "prosemirror-state";
+import type { Command, Plugin, Selection } from "prosemirror-state";
 
 import { history, undo } from "prosemirror-history";
 import {
@@ -30,6 +30,9 @@ import type {
 } from "./fixture";
 
 import { handleTextInput } from "./input";
+
+export type EditorSelection =
+  ((doc: ProseMirrorNode) => Selection) | TesterSelection;
 
 type Build<T> = (b: TestBuilders) => T;
 
@@ -108,7 +111,7 @@ function renderDOM(
 function runEditorInput(
   fx: ExtensionFixture<UnistLike>,
   before: ProseMirrorNode,
-  selection: TesterSelection,
+  selection: EditorSelection,
   editorInput: ((editor: ProseMirrorEditor) => SyncMatcherResult) | string,
   after: ProseMirrorNode,
   markdownOutput: string,
@@ -122,7 +125,7 @@ function runEditorInput(
         plugins: [...fx.pmu.plugins(), ...plugins],
       },
     });
-    editor.setSelection(selection);
+    setSelection(editor, selection);
     if (typeof editorInput === "string") {
       editor.type(editorInput);
     } else {
@@ -177,6 +180,15 @@ function runInputVariants(
   return { message: () => "expected input not to match", pass: true };
 }
 
+function setSelection(
+  editor: ProseMirrorEditor,
+  selection: EditorSelection,
+): void {
+  editor.setSelection(
+    typeof selection === "function" ? selection(editor.doc) : selection,
+  );
+}
+
 expect.extend({
   toConvertProseMirrorNode(
     this: MatcherState,
@@ -219,7 +231,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     nodes: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     text: string,
   ): SyncMatcherResult {
     const editor = renderProseMirror(
@@ -227,7 +239,7 @@ expect.extend({
       { editorProps: { plugins: fx.pmu.plugins() } },
     );
     try {
-      editor.setSelection(selection);
+      setSelection(editor, selection);
       const actual = editor.copy().text;
       return {
         actual,
@@ -410,13 +422,13 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     nodes: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     key: string,
     applicable: boolean,
   ): SyncMatcherResult {
     const doc = fx.b.doc(...nodes(fx.b)) as unknown as ProseMirrorNode;
     const editor = renderProseMirror(doc);
-    editor.setSelection(selection);
+    setSelection(editor, selection);
 
     const command = fx.extension.proseMirrorKeymap(fx.schema)[key];
     // Invoked without dispatch, the command must only report applicability.
@@ -500,7 +512,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     command: Command,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -586,7 +598,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     editorInput: string,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -606,7 +618,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     content: PasteInput,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -629,7 +641,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     text: string,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -661,7 +673,7 @@ expect.extend({
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     content: PasteInput,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -697,7 +709,7 @@ interface ExtensionMatchers<R> {
   ): R;
   toCopyText(
     nodes: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     text: string,
   ): R;
   toHandleUnistNode(name: string): R;
@@ -716,7 +728,7 @@ interface ExtensionMatchers<R> {
   toRenderDOM(source: Build<Array<BuiltNode>>, html: RegExp | string): R;
   toReportKeymapApplicability(
     nodes: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     key: string,
     applicable: boolean,
   ): R;
@@ -728,7 +740,7 @@ interface ExtensionMatchers<R> {
   ): R;
   toTransformCommand(
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     command: Command,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
@@ -740,28 +752,28 @@ interface ExtensionMatchers<R> {
   ): R;
   toTransformInput(
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     editorInput: string,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): R;
   toTransformPaste(
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     content: PasteInput,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): R;
   toTransformTextInput(
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     text: string,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): R;
   toUndoPaste(
     before: Build<Array<BuiltNode>>,
-    selection: TesterSelection,
+    selection: EditorSelection,
     content: PasteInput,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
