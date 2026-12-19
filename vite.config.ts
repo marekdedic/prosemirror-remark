@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 
+import webpackStats from "rollup-plugin-webpack-stats";
 import dts from "unplugin-dts/vite";
 import { defineConfig } from "vite";
 
@@ -28,7 +29,10 @@ export default defineConfig({
     // Matches `micromark` (used by `remark-parse`), which ships ES2018.
     target: "es2018",
   },
-  plugins: [dts({ bundleTypes: true, include: ["src"] })],
+  plugins: [
+    dts({ bundleTypes: true, include: ["src"] }),
+    webpackStats({ fileName: "webpack-stats.json" }),
+  ],
   test: {
     coverage: {
       exclude: ["tests/**"],

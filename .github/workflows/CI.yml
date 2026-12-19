@@ -38,6 +38,17 @@ jobs:
         run: |
           npm run check
 
+      - name: "Prepare webpack-stats dir"
+        run: |
+          mkdir relative-ci-artifacts
+          cp dist/webpack-stats.json relative-ci-artifacts/
+
+      - name: "Upload webpack-stats"
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: relative-ci-artifacts
+          path: relative-ci-artifacts
+
   lint:
     name: "Lint"
     runs-on: ubuntu-latest
