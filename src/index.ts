@@ -53,7 +53,18 @@ export { ParagraphExtension } from "./syntax-extensions/ParagraphExtension";
 export { RootExtension } from "./syntax-extensions/RootExtension";
 export { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtension";
 export { TableCellExtension } from "./syntax-extensions/TableCellExtension";
-export { TableExtension } from "./syntax-extensions/TableExtension";
+export {
+  addTableColumnAfter,
+  addTableColumnBefore,
+  addTableRowAfter,
+  addTableRowBefore,
+  deleteTable,
+  deleteTableColumn,
+  deleteTableRow,
+  insertTable,
+  setTableColumnAlign,
+  TableExtension,
+} from "./syntax-extensions/TableExtension";
 export { TableHeaderExtension } from "./syntax-extensions/TableHeaderExtension";
 export { TableHeaderRowExtension } from "./syntax-extensions/TableHeaderRowExtension";
 export { TableRowExtension } from "./syntax-extensions/TableRowExtension";

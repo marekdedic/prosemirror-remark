@@ -309,9 +309,18 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
   - `Shift` with an arrow key at a cell's edge selects the cells from it to the next one, or extends selected cells. At the table's edge, it does nothing.
   - `Backspace` at the start of a cell and `Delete` at its end do nothing, except that `Backspace` at the start of the first cell selects the table, so that a second one deletes it. With cells selected, they empty them.
   - `Shift` with an arrow key next to a table extends the selection over the whole table.
+- **Input rules:** `Enter` at the end of a paragraph that is a single line starting and ending with `|`, such as `| a | b |`, replaces it with a table with those header cells and an empty row, with the cursor in its first cell. A `|` in inline code doesn't separate cells.
+- **Commands,** for example for a toolbar. Except for `insertTable`, they act on the cells of the selection, or the first cell of a selected table, and don't apply outside a table.
+  - `insertTable({ columns, rows })` inserts a table with `columns` columns (3 by default), and a header row followed by `rows` empty rows (2 by default), with the cursor in its first cell. An empty paragraph with the cursor is replaced, and any other is split. It doesn't apply in a table, in a code block, or when `columns` isn't a whole number of at least 1 or `rows` isn't a whole number of at least 0.
+  - `addTableRowBefore()` and `addTableRowAfter()` add an empty row above or below the selected cells. Nothing can be added above the header row.
+  - `addTableColumnBefore()` and `addTableColumnAfter()` add an empty column left or right of the selected cells, without alignment.
+  - `deleteTableRow()` deletes the rows of the selected cells. The header row can only be deleted with the whole table, and a table can be left with only the header row.
+  - `deleteTableColumn()` deletes the columns of the selected cells, unless they're all of the table's columns.
+  - `deleteTable()` deletes the table.
+  - `setTableColumnAlign(align)` sets the alignment of the columns of the selected cells to `"left"`, `"center"`, `"right"` or `null` (none).
 
 ::: warning
-Don't use the commands of `prosemirror-tables` that change a table's structure, such as `addRowBefore`, `deleteRow`, `mergeCells` or `toggleHeaderRow`. They don't know about the header row that GFM needs, so some split the table or leave it with an empty header, and others throw an error.
+Don't use the commands of `prosemirror-tables` that change a table's structure, such as `addRowBefore`, `deleteRow`, `mergeCells` or `toggleHeaderRow`. They don't know about the header row that GFM needs, so some split the table or leave it with an empty header, and others throw an error. Use the commands above instead.
 :::
 
 ### `TaskListItemExtension`
