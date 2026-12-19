@@ -304,7 +304,10 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
 - **Plugins:** `tableEditing()` from [`prosemirror-tables`](https://github.com/ProseMirror/prosemirror-tables) for cell selections, and the package's own, which handle keys and pasting in tables and keep every row as long as the header. They're part of `pmu.plugins()`, so don't add `tableEditing()` yourself.
 - **Keyboard shortcuts:**
   - `Enter` in a cell moves to the cell below, adding a row after the last one. With a modifier, it does nothing.
-  - `Backspace` at the start of a cell and `Delete` at its end do nothing. With cells selected, they empty them.
+  - `Tab` selects the content of the next cell, adding a row after the last one, and `Shift-Tab` that of the previous cell. In the first cell, `Shift-Tab` is left to the browser, so that the focus can leave the editor.
+  - `ArrowLeft` and `ArrowRight` at a cell's edge move to the previous or next cell in reading order. Moving up and down, and out of the table, is left to ProseMirror, the browser and plugins such as `prosemirror-gapcursor`, wherever they're listed. With cells selected, the arrow keys put the caret in the cell the selection ends in.
+  - `Shift` with an arrow key at a cell's edge selects the cells from it to the next one, or extends selected cells. At the table's edge, it does nothing.
+  - `Backspace` at the start of a cell and `Delete` at its end do nothing, except that `Backspace` at the start of the first cell selects the table, so that a second one deletes it. With cells selected, they empty them.
   - `Shift` with an arrow key next to a table extends the selection over the whole table.
 
 ::: warning

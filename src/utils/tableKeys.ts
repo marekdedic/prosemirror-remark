@@ -1,8 +1,13 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
+import type { Node as ProseMirrorNode, ResolvedPos } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
 
 import { deleteSelection } from "prosemirror-commands";
-import { NodeSelection, Selection, TextSelection } from "prosemirror-state";
+import {
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import { CellSelection, deleteCellSelection } from "prosemirror-tables";
 
 import { isCompositionKey } from "./ControlField";
@@ -17,9 +22,11 @@ import {
   textOutsideTables,
 } from "./tableSelection";
 
+type ArrowKey = "down" | "left" | "right" | "up";
+
 type TextblockEdge = Parameters<EditorView["endOfTextblock"]>[0];
 
-const arrowDirections: Record<string, "down" | "left" | "right" | "up"> = {
+const arrowDirections: Record<string, ArrowKey> = {
   ArrowDown: "down",
   ArrowLeft: "left",
   ArrowRight: "right",
@@ -50,8 +57,25 @@ export function handleTableKey(
     }
     return true;
   }
+  if (event.key === "Tab") {
+    return moveByTab(view, event, rect);
+  }
+  const arrow = arrowDirections[event.key] as ArrowKey | undefined;
+  if (
+    arrow !== undefined &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey
+  ) {
+    return event.shiftKey
+      ? selectCells(view, rect, arrow)
+      : moveFromCell(view, rect, arrow);
+  }
   if (isBackspace(event)) {
-    return deleteInCell(view, () => isAtStart(view.state, view));
+    return (
+      selectTableFromFirstCell(view, event, rect) ||
+      deleteInCell(view, () => isAtStart(view.state, view))
+    );
   }
   if (isCut(event) && !view.state.selection.empty) {
     return false;
@@ -60,6 +84,30 @@ export function handleTableKey(
     return deleteInCell(view, () => view.endOfTextblock("forward"));
   }
   return false;
+}
+
+function addRow(
+  tr: Transaction,
+  table: ProseMirrorNode,
+  tablePos: number,
+): void {
+  const { schema } = tr.doc.type;
+  tr.insert(
+    tablePos + table.nodeSize - 1,
+    schema.nodes["table_row"].create(
+      null,
+      table.child(0).children.map(() => schema.nodes["table_cell"].create()),
+    ),
+  );
+}
+
+// -1 when the key moves backwards in the document
+function arrowDirection(view: EditorView, key: ArrowKey, pos: number): -1 | 1 {
+  return key === "up" ||
+    (key !== "down" &&
+      (key === "left") !== isRightToLeft(view.domAtPos(pos).node))
+    ? -1
+    : 1;
 }
 
 // Before a quote or a list with nothing but a one-cell table, the base keymap
@@ -171,12 +219,7 @@ function extension(
   if (key === undefined) {
     return null;
   }
-  const direction =
-    key === "up" ||
-    (key !== "down" &&
-      (key === "left") !== isRightToLeft(view.domAtPos($head.pos).node))
-      ? -1
-      : 1;
+  const direction = arrowDirection(view, key, $head.pos);
   if (isPlain) {
     return { direction, edge: key };
   }
@@ -255,19 +298,91 @@ function isMacDeleteWord(event: KeyboardEvent): boolean {
   );
 }
 
+// Selects the content of the next or the previous cell in reading order. After
+// the last cell, adds a row. Before the first cell, it's left to the browser, so
+// that the focus can leave the editor.
+function moveByTab(
+  view: EditorView,
+  event: KeyboardEvent,
+  { headColumn, headRow, table, tablePos }: CellRect,
+): boolean {
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return false;
+  }
+  const width = table.child(0).childCount;
+  const index = headRow * width + headColumn + (event.shiftKey ? -1 : 1);
+  if (index < 0) {
+    return false;
+  }
+  const { tr } = view.state;
+  if (index === table.childCount * width) {
+    addRow(tr, table, tablePos);
+  }
+  const $cell = tr.doc.resolve(
+    cellPos(tr.doc, tablePos, Math.floor(index / width), index % width) + 1,
+  );
+  view.dispatch(
+    tr
+      .setSelection(TextSelection.create(tr.doc, $cell.start(), $cell.end()))
+      .scrollIntoView(),
+  );
+  return true;
+}
+
+// Moves to the previous or the next cell in reading order, so that a row's last
+// cell is followed by the next row's first. Moving up or down and leaving the
+// table are left to ProseMirror, the browser and plugins such as gap cursor.
+function moveFromCell(
+  view: EditorView,
+  { headColumn, headRow, table, tablePos }: CellRect,
+  key: ArrowKey,
+): boolean {
+  const { doc, selection, tr } = view.state;
+  const $cell = doc.resolve(cellPos(doc, tablePos, headRow, headColumn) + 1);
+  const direction = arrowDirection(view, key, $cell.pos);
+  if (selection instanceof CellSelection) {
+    view.dispatch(
+      tr
+        .setSelection(
+          TextSelection.create(
+            doc,
+            direction < 0 ? $cell.start() : $cell.end(),
+          ),
+        )
+        .scrollIntoView(),
+    );
+    return true;
+  }
+  const index = headRow * table.child(0).childCount + headColumn + direction;
+  if (
+    key === "up" ||
+    key === "down" ||
+    index < 0 ||
+    index === table.childCount * table.child(0).childCount ||
+    !(selection instanceof TextSelection) ||
+    !selection.empty ||
+    !view.endOfTextblock(key)
+  ) {
+    return false;
+  }
+  const target = Selection.findFrom(
+    doc.resolve(direction < 0 ? $cell.before() : $cell.after()),
+    direction,
+  );
+  if (target === null) {
+    return false;
+  }
+  view.dispatch(tr.setSelection(target).scrollIntoView());
+  return true;
+}
+
 function moveToCellBelow(
   view: EditorView,
   { headColumn, headRow, table, tablePos }: CellRect,
 ): void {
-  const { schema, tr } = view.state;
+  const { tr } = view.state;
   if (headRow === table.childCount - 1) {
-    tr.insert(
-      tablePos + table.nodeSize - 1,
-      schema.nodes["table_row"].create(
-        null,
-        table.child(0).children.map(() => schema.nodes["table_cell"].create()),
-      ),
-    );
+    addRow(tr, table, tablePos);
   }
   const $cell = tr.doc.resolve(
     cellPos(tr.doc, tablePos, headRow + 1, headColumn) + 1,
@@ -275,4 +390,72 @@ function moveToCellBelow(
   view.dispatch(
     tr.setSelection(TextSelection.create(tr.doc, $cell.end())).scrollIntoView(),
   );
+}
+
+// Starts a cell selection from the head's cell, or extends one, to the next
+// cell in the direction of the key. At the table's edge, does nothing.
+function selectCells(
+  view: EditorView,
+  { headColumn, headRow, table, tablePos }: CellRect,
+  key: ArrowKey,
+): boolean {
+  const { doc, selection, tr } = view.state;
+  const headCell = cellPos(doc, tablePos, headRow, headColumn);
+  let $anchorCell: ResolvedPos;
+  if (selection instanceof CellSelection) {
+    $anchorCell = selection.$anchorCell;
+  } else if (selection instanceof TextSelection && isHeadAtEdge(view, key)) {
+    $anchorCell = doc.resolve(headCell);
+  } else {
+    return false;
+  }
+  const direction = arrowDirection(view, key, headCell + 1);
+  const isVertical = key === "up" || key === "down";
+  const row = headRow + (isVertical ? direction : 0);
+  const column = headColumn + (isVertical ? 0 : direction);
+  if (
+    row >= 0 &&
+    row < table.childCount &&
+    column >= 0 &&
+    column < table.child(0).childCount
+  ) {
+    view.dispatch(
+      tr
+        .setSelection(
+          new CellSelection(
+            $anchorCell,
+            doc.resolve(cellPos(doc, tablePos, row, column)),
+          ),
+        )
+        .scrollIntoView(),
+    );
+  }
+  return true;
+}
+
+// The first `Backspace` at the start of the table selects it, the second
+// deletes it
+function selectTableFromFirstCell(
+  view: EditorView,
+  event: KeyboardEvent,
+  { headColumn, headRow, tablePos }: CellRect,
+): boolean {
+  const { doc, selection, tr } = view.state;
+  if (
+    event.key !== "Backspace" ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    headRow !== 0 ||
+    headColumn !== 0 ||
+    !(selection instanceof TextSelection) ||
+    !isAtStart(view.state, view)
+  ) {
+    return false;
+  }
+  view.dispatch(
+    tr.setSelection(NodeSelection.create(doc, tablePos)).scrollIntoView(),
+  );
+  return true;
 }
