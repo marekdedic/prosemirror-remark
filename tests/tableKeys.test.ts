@@ -53,7 +53,14 @@ function cellSelection(
 function mount(
   source: ProseMirrorNode,
   selection: Selection | number,
-  props: { editable?(): boolean; plugins?: Array<Plugin> } = {},
+  {
+    pluginsAfter = [],
+    ...props
+  }: {
+    editable?(): boolean;
+    plugins?: Array<Plugin>;
+    pluginsAfter?: Array<Plugin>;
+  } = {},
 ): Mounted {
   let view: EditorView | undefined;
   const editor = renderProseMirror(source, {
@@ -62,6 +69,7 @@ function mount(
       plugins: [
         ...(props.plugins ?? []),
         ...pmu.plugins(),
+        ...pluginsAfter,
         new Plugin({
           view: (editorView): Record<string, never> => {
             view = editorView;
@@ -186,6 +194,284 @@ describe("Enter in a cell", () => {
   });
 });
 
+describe("`Backspace` at the start of the first cell", () => {
+  test("selects the table, and a second one deletes it", () => {
+    const mounted = mount(doc, posOf(doc, "a1"));
+
+    expect(press(mounted, "Backspace")).toBe(true);
+    expect(mounted.editor.doc).toEqualProseMirrorNode(doc);
+    expect(mounted.editor.state.selection).toBeInstanceOf(NodeSelection);
+    expect(mounted.editor.state.selection.from).toBe(8);
+
+    press(mounted, "Backspace");
+
+    expect(mounted.editor.doc).toEqualProseMirrorNode(
+      buildDoc(b.p("before"), b.p("after")),
+    );
+  });
+
+  test.each(modifiers)("does nothing with %s", (_, modifier) => {
+    const pos = posOf(doc, "a1");
+    const mounted = mount(doc, pos);
+
+    expect(press(mounted, "Backspace", modifier)).toBe(true);
+    expect(mounted.editor.doc).toEqualProseMirrorNode(doc);
+    expect(mounted.editor.state.selection).toBeInstanceOf(TextSelection);
+    expect(mounted.editor.state.selection.head).toBe(pos);
+  });
+
+  test("does nothing with `Ctrl-h` on a Mac", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: "" });
+    const mounted = mount(doc, posOf(doc, "a1"));
+
+    expect(press(mounted, "h", { ctrlKey: true })).toBe(true);
+    expect(mounted.editor.state.selection).toBeInstanceOf(TextSelection);
+  });
+});
+
+describe("`Tab` in a cell", () => {
+  test.each([
+    ["a1", 1, {}, "a2"],
+    ["a2", 0, {}, "b1"],
+    ["b2", 0, { shiftKey: true }, "b1"],
+    ["b1", 2, { shiftKey: true }, "a2"],
+  ])(
+    "from %s:%i with %j selects the content of %s",
+    (from, offset, init, to) => {
+      const mounted = mount(doc, posOf(doc, from) + offset);
+
+      expect(press(mounted, "Tab", init)).toBe(true);
+      expect(mounted.editor.doc).toEqualProseMirrorNode(doc);
+      expect(mounted.editor.state.selection.from).toBe(posOf(doc, to));
+      expect(mounted.editor.state.selection.to).toBe(posOf(doc, to) + 2);
+    },
+  );
+
+  test("adds a row in the last cell and moves to its first cell", () => {
+    const mounted = mount(doc, posOf(doc, "b2"));
+    press(mounted, "Tab");
+    mounted.editor.type("c1");
+
+    expect(pmu.serialize(mounted.editor.doc)).toBe(
+      "before\n\n| a1 | a2 |\n| -- | -- |\n| b1 | b2 |\n| c1 |    |\n\nafter\n",
+    );
+  });
+
+  test("moves from the head of selected cells", () => {
+    const mounted = mount(doc, cellSelection(doc, "b2", "a1"));
+    press(mounted, "Tab");
+
+    expect(mounted.editor.state.selection.from).toBe(posOf(doc, "a2"));
+  });
+
+  test("`Shift-Tab` in the first cell is left to the browser", () => {
+    const mounted = mount(doc, posOf(doc, "a1") + 1);
+
+    expect(press(mounted, "Tab", { shiftKey: true })).toBe(false);
+    expect(mounted.editor.state.selection.head).toBe(posOf(doc, "a1") + 1);
+  });
+
+  test.each(modifiers.filter(([name]) => name !== "Shift"))(
+    "with %s is left to the browser",
+    (_, modifier) => {
+      expect(press(mount(doc, posOf(doc, "a1")), "Tab", modifier)).toBe(false);
+    },
+  );
+});
+
+describe("arrow keys at a cell's edge", () => {
+  test.each([
+    ["ArrowRight", "a1", 2, "a2", 0],
+    ["ArrowRight", "a2", 2, "b1", 0],
+    ["ArrowLeft", "b1", 0, "a2", 2],
+    ["ArrowLeft", "a2", 0, "a1", 2],
+  ])(
+    "`%s` from %s:%i moves to %s:%i",
+    (key, from, fromOffset, to, toOffset) => {
+      const mounted = mount(doc, posOf(doc, from) + fromOffset);
+      vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+      expect(press(mounted, key)).toBe(true);
+      expect(mounted.editor.doc).toEqualProseMirrorNode(doc);
+      expect(mounted.editor.state.selection.empty).toBe(true);
+      expect(mounted.editor.state.selection.head).toBe(
+        posOf(doc, to) + toOffset,
+      );
+    },
+  );
+
+  test.each([
+    ["ArrowUp", "b1", 0],
+    ["ArrowDown", "a2", 2],
+    ["ArrowLeft", "a1", 0],
+    ["ArrowRight", "b2", 2],
+  ])("`%s` from %s:%i is left to others", (key, text, offset) => {
+    const mounted = mount(doc, posOf(doc, text) + offset);
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+    expect(press(mounted, key)).toBe(false);
+  });
+
+  test("`ArrowRight` out of a table reaches a gap cursor listed after the table's plugins", () => {
+    const source = buildDoc(
+      b.p(),
+      b.table(b.thr(b.th("a"))),
+      b.table(b.thr(b.th("b"))),
+      b.p(),
+    );
+    const mounted = mount(source, posOf(source, "a") + 1, {
+      pluginsAfter: [gapCursor()],
+    });
+    mounted.view.endOfTextblock = (): boolean => true;
+    press(mounted, "ArrowRight");
+
+    expect(mounted.editor.state.selection).toBeInstanceOf(GapCursor);
+  });
+
+  test("`ArrowLeft` goes by the text's direction", () => {
+    const mounted = mount(doc, posOf(doc, "a1") + 2);
+    mounted.view.dom.style.direction = "rtl";
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+    press(mounted, "ArrowLeft");
+
+    expect(mounted.editor.state.selection.head).toBe(posOf(doc, "a2"));
+  });
+
+  test.each([
+    ["ArrowLeft", 0],
+    ["ArrowUp", 0],
+    ["ArrowRight", 2],
+    ["ArrowDown", 2],
+  ])(
+    "`%s` with selected cells puts the caret at %i in the head cell",
+    (key, offset) => {
+      const mounted = mount(doc, cellSelection(doc, "a2", "b1"));
+
+      expect(press(mounted, key)).toBe(true);
+      expect(mounted.editor.state.selection.empty).toBe(true);
+      expect(mounted.editor.state.selection.head).toBe(
+        posOf(doc, "b1") + offset,
+      );
+    },
+  );
+
+  test("inside a cell, `ArrowRight` is left to the browser", () => {
+    const mounted = mount(doc, posOf(doc, "a1") + 1);
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(false);
+
+    expect(press(mounted, "ArrowRight")).toBe(false);
+  });
+
+  test.each([["ArrowRight"], ["ArrowDown"]])(
+    "`%s` with selected text is left to the browser",
+    (key) => {
+      const pos = posOf(doc, "a1");
+      const mounted = mount(doc, TextSelection.create(doc, pos, pos + 2));
+      vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+      expect(press(mounted, key)).toBe(false);
+    },
+  );
+
+  test.each([
+    ["Alt", { altKey: true }],
+    ["Ctrl", { ctrlKey: true }],
+    ["Meta", { metaKey: true }],
+  ])("`ArrowRight` with %s is left to the browser", (_, modifier) => {
+    const mounted = mount(doc, posOf(doc, "a1") + 2);
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+    expect(press(mounted, "ArrowRight", modifier)).toBe(false);
+  });
+});
+
+describe("`Shift`-arrow keys at a cell's edge", () => {
+  function selectedCells({ editor }: Mounted): [number, number] {
+    const { selection } = editor.state;
+    if (!(selection instanceof CellSelection)) {
+      throw new Error("The selection isn't a cell selection");
+    }
+    return [selection.$anchorCell.pos, selection.$headCell.pos];
+  }
+
+  const cellOf = (text: string): number => posOf(doc, text) - 1;
+
+  test.each([
+    ["ArrowRight", "a1", 2, "a2"],
+    ["ArrowDown", "a1", 0, "b1"],
+    ["ArrowLeft", "b2", 0, "b1"],
+    ["ArrowUp", "b2", 1, "a2"],
+  ])(
+    "`Shift-%s` from %s:%i selects the cells to %s",
+    (key, from, offset, to) => {
+      const mounted = mount(doc, posOf(doc, from) + offset);
+      vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+      expect(press(mounted, key, { shiftKey: true })).toBe(true);
+      expect(selectedCells(mounted)).toStrictEqual([cellOf(from), cellOf(to)]);
+    },
+  );
+
+  test.each([
+    ["ArrowDown", "b2"],
+    ["ArrowLeft", "a1"],
+  ])("`Shift-%s` extends or shrinks selected cells to %s", (key, to) => {
+    const mounted = mount(doc, cellSelection(doc, "a1", "a2"));
+
+    expect(press(mounted, key, { shiftKey: true })).toBe(true);
+    expect(selectedCells(mounted)).toStrictEqual([cellOf("a1"), cellOf(to)]);
+  });
+
+  test.each([
+    ["ArrowUp", "a1"],
+    ["ArrowLeft", "b1"],
+    ["ArrowRight", "a2"],
+    ["ArrowDown", "b2"],
+  ])("`Shift-%s` at the table's edge from %s does nothing", (key, text) => {
+    const pos = posOf(doc, text);
+    const mounted = mount(doc, pos);
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+
+    expect(press(mounted, key, { shiftKey: true })).toBe(true);
+    expect(mounted.editor.state.selection.head).toBe(pos);
+    expect(mounted.editor.state.selection.empty).toBe(true);
+
+    const selected = mount(doc, cellSelection(doc, text, text));
+
+    expect(press(selected, key, { shiftKey: true })).toBe(true);
+    expect(selectedCells(selected)).toStrictEqual([cellOf(text), cellOf(text)]);
+  });
+
+  test("`Shift-ArrowLeft` goes by the text's direction", () => {
+    const mounted = mount(doc, posOf(doc, "a1") + 2);
+    mounted.view.dom.style.direction = "rtl";
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
+    press(mounted, "ArrowLeft", { shiftKey: true });
+
+    expect(selectedCells(mounted)).toStrictEqual([cellOf("a1"), cellOf("a2")]);
+  });
+
+  test("from selected text, looks at the line the head is on", () => {
+    const pos = posOf(doc, "a1");
+    const mounted = mount(doc, TextSelection.create(doc, pos, pos + 2));
+    const endOfTextblock = vi
+      .spyOn(mounted.view, "endOfTextblock")
+      .mockReturnValue(true);
+    press(mounted, "ArrowDown", { shiftKey: true });
+
+    expect(endOfTextblock.mock.calls[0][1]?.selection.head).toBe(pos + 2);
+    expect(endOfTextblock.mock.calls[0][1]?.selection.empty).toBe(true);
+    expect(selectedCells(mounted)).toStrictEqual([cellOf("a1"), cellOf("b1")]);
+  });
+
+  test("inside a cell, `Shift-ArrowRight` is left to the browser", () => {
+    const mounted = mount(doc, posOf(doc, "a1") + 1);
+    vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(false);
+
+    expect(press(mounted, "ArrowRight", { shiftKey: true })).toBe(false);
+  });
+});
+
 describe("with a gap cursor", () => {
   test.each([
     ["ArrowRight", "a1", 2],
@@ -224,7 +510,7 @@ describe("with a gap cursor", () => {
 
 describe("deleting in a cell", () => {
   test.each(
-    ["a1", "b2"].flatMap((text) =>
+    ["a2", "b2"].flatMap((text) =>
       [["no modifier", {}] as const, ...modifiers].flatMap(
         ([name, modifier]) => [
           ["Backspace", name, "start", text, modifier, 0] as const,
@@ -394,7 +680,7 @@ test.each([
   ["Enter", 13],
   ["Backspace", 8],
 ])("handles the `%s` ProseMirror creates on mobile", (key, keyCode) => {
-  const mounted = mount(doc, posOf(doc, "a1"));
+  const mounted = mount(doc, posOf(doc, "a2"));
   const event = Object.assign(
     new Event("keydown", { bubbles: true, cancelable: true }),
     { code: key, key, keyCode },
@@ -406,7 +692,7 @@ test.each([
     ),
   ).toBe(true);
   expect(mounted.editor.doc).toEqualProseMirrorNode(doc);
-  expect(textBeforeCaret(mounted)).toBe(key === "Enter" ? "b1" : "");
+  expect(textBeforeCaret(mounted)).toBe(key === "Enter" ? "b2" : "");
 });
 
 test.each(
@@ -681,21 +967,31 @@ describe("in a list item", () => {
   const tablePos = posOf(list, "a1") - 3;
 
   test.each([
-    ["Tab", "a cell", {}, posOf(list, "a1")],
-    ["Tab", "the table", {}, NodeSelection.create(list, tablePos)],
-    ["Shift-Tab", "a cell", { shiftKey: true }, posOf(list, "a1")],
+    ["Tab", "a cell", {}, posOf(list, "a1"), true],
+    ["Tab", "the table", {}, NodeSelection.create(list, tablePos), false],
+    [
+      "Shift-Tab",
+      "the first cell",
+      { shiftKey: true },
+      posOf(list, "a1"),
+      false,
+    ],
     [
       "Shift-Tab",
       "the table",
       { shiftKey: true },
       NodeSelection.create(list, tablePos),
+      false,
     ],
-  ])("`%s` in %s doesn't move the item", (_key, _target, init, selection) => {
-    const mounted = mount(list, selection);
+  ])(
+    "`%s` in %s doesn't move the item",
+    (_key, _target, init, selection, handled) => {
+      const mounted = mount(list, selection);
 
-    expect(press(mounted, "Tab", init)).toBe(false);
-    expect(mounted.editor.doc).toEqualProseMirrorNode(list);
-  });
+      expect(press(mounted, "Tab", init)).toBe(handled);
+      expect(mounted.editor.doc).toEqualProseMirrorNode(list);
+    },
+  );
 
   test("`Tab` in the item's text still sinks it", () => {
     const mounted = mount(list, posOf(list, "two"));

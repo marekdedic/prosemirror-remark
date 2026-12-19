@@ -1,6 +1,6 @@
 # Design: GFM tables
 
-Status: stage 1 implemented, stages 2–4 proposed ([Implementation stages](#implementation-stages))
+Status: stages 1 and 2 implemented, stages 3 and 4 proposed ([Implementation stages](#implementation-stages))
 
 ## Problem
 
@@ -209,16 +209,20 @@ Keys in a cell go through **one handler, `handleTableKey(view, event)`,** the ta
 | a cell's end, empty selection | `Delete` with any modifiers, macOS `Ctrl-d`, `Ctrl-k`, `Ctrl-Alt-Backspace` | nothing. macOS `Alt-d` isn't handled, as it types a character where there's nothing to delete | 1 |
 | an inline node selected in a cell | `Backspace`, `Delete` | deletes the node | 1 |
 | an inline node or cells selected | `Shift-Delete`, except on macOS | not handled, as the browser cuts on it | 1 |
-| a cell | `Tab` | selects the next cell's content (`goToNextCell`). In the last cell, adds a body row and moves to its first cell | 2 |
+| a cell | `Tab` | selects the next cell's content, in reading order. In the last cell, adds a body row and moves to its first cell. With a `CellSelection`, applies to the head cell | 2 |
 | a cell | `Shift-Tab` | selects the previous cell's content. Not handled in the first cell, so focus leaves the editor | 2 |
-| a cell's edge | arrow keys | move to the neighbouring cell, or to the nearest text position before or after the table | 2 |
-| a cell's edge | `Shift`-arrow keys | start a `CellSelection` from the cell to its neighbour, or extend one | 2 |
+| a cell | `Tab` with `Alt`, `Ctrl` or `Meta` | not handled | 2 |
+| a cell's edge, empty selection | `Left`, `Right` | move to the neighbouring cell in reading order (the previous one's end or the next one's start). Not handled in the first or last cell, so that leaving the table is left to others | 2 |
+| a cell, empty selection | `Up`, `Down` | not handled | 2 |
+| cells selected | arrow keys | collapse to the head cell, at its start for `Left` and `Up` (`Right` in right-to-left text) and its end otherwise | 2 |
+| a cell's edge, or cells selected | `Shift`-arrow keys | start a `CellSelection` from the head's cell to its neighbour, or extend one. At the table's edge, nothing | 2 |
+| a cell | arrow keys with `Alt`, `Ctrl` or `Meta` | not handled | 2 |
 | just past a table | `Shift`-arrow towards it, also with `Ctrl` (macOS `Alt`) | moves the head to before the table and any adjacent ones (handled outside `inCell`). Whether the head is at its textblock's edge is checked with the selection collapsed to it, since `endOfTextblock` looks at the selection's start for `up` and its end for `down` | 1 |
 | just past a table | `Shift-PageUp`, `Shift-PageDown` towards it, when that shrinks the selection | the same | 1 |
 
 Swallowing matters at a cell's edge because isolating cells make every base command return `false` there, and the browser's own deletion or line break would then merge or split cells in the DOM. A non-empty selection is deleted as usual, since `deleteSelection` keeps cells and normalisation keeps text selections inside one cell.
 
-- **Arrow keys** are our own, since upstream's `atEndOfCell` looks for the cell from the textblock's parent and never finds a cell that's a textblock itself (worth fixing upstream). The edge is found with `view.endOfTextblock()`. They reuse upstream's `nextCell` and `CellSelection`. `prosemirror-gapcursor` is recommended alongside. Rows set `allowGapCursor: false`, since it would otherwise go between two cells, where typing adds a cell and normalisation then cuts the row's last one.
+- **Arrow keys** are our own, since upstream's `atEndOfCell` looks for the cell from the textblock's parent and never finds a cell that's a textblock itself (worth fixing upstream). The edge is found with `view.endOfTextblock()`, for `Shift` with the selection collapsed to its head, as past a table. `Left` and `Right` follow the text's direction. `Up` and `Down` from a caret, and every key leaving the table, are left to ProseMirror, the browser and plugins such as `prosemirror-gapcursor`, so that they behave as around any other block: the browser keeps the caret's horizontal position and scrolls (`posAtCoords` can't, as it finds nothing off-screen), ProseMirror selects an atom such as a horizontal rule, and a gap cursor between two tables can be reached wherever its plugin is listed. They reuse upstream's `CellSelection`. `prosemirror-gapcursor` is recommended alongside. Rows set `allowGapCursor: false`, since it would otherwise go between two cells, where typing adds a cell and normalisation then cuts the row's last one.
 - **`Delete` before a quote or a list with nothing but a one-cell table** selects the quote or list, or from an empty textblock deletes that and moves into the cell, as ProseMirror does before a larger table. Its `joinForward` would move the cell's content out and delete the rest, as it doesn't check whether the nodes in between are isolating ([ProseMirror#1657](https://code.haverbeke.berlin/prosemirror/prosemirror/issues/1657)).
 - **`Backspace` in a paragraph right after a table** keeps ProseMirror's behaviour with an isolating table: an empty paragraph is deleted, otherwise the table is selected.
 - **List items' `Tab` and `Shift-Tab`** would sink or lift a whole item around a table when the table doesn't handle them (`Shift-Tab` in the first cell, a table selected as a node), so they don't apply when the selection is in a table or is a node selection of one, checked by `tableRole`, so that list extensions don't depend on table extensions.
