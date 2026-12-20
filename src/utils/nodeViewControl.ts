@@ -28,7 +28,7 @@ export function findControlInput(
 
 export function focusControlInput(
   view: EditorView,
-  input: HTMLInputElement,
+  input: HTMLElement,
 ): boolean {
   input.focus();
   // The control may be disabled or hidden, e.g. by the app's CSS

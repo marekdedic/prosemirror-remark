@@ -31,6 +31,21 @@ export interface Texts {
   linkURL: string;
   linkURLAriaLabel: string;
   linkURLPlaceholder: string;
+  /** The table editor's group of alignment buttons' accessible name */
+  tableAlign: string;
+  tableAlignCenter: string;
+  tableAlignLeft: string;
+  tableAlignNone: string;
+  tableAlignRight: string;
+  tableColumnAddLeft: string;
+  tableColumnAddRight: string;
+  tableColumnDelete: string;
+  tableDelete: string;
+  /** The table editor's accessible name */
+  tableEditor: string;
+  tableRowAddAbove: string;
+  tableRowAddBelow: string;
+  tableRowDelete: string;
 }
 
 const defaultTexts: Texts = {
@@ -59,6 +74,19 @@ const defaultTexts: Texts = {
   linkURL: "URL:",
   linkURLAriaLabel: "URL",
   linkURLPlaceholder: "none",
+  tableAlign: "Alignment",
+  tableAlignCenter: "Center",
+  tableAlignLeft: "Left",
+  tableAlignNone: "None",
+  tableAlignRight: "Right",
+  tableColumnAddLeft: "Add column left",
+  tableColumnAddRight: "Add column right",
+  tableColumnDelete: "Delete column",
+  tableDelete: "Delete table",
+  tableEditor: "Table",
+  tableRowAddAbove: "Add row above",
+  tableRowAddBelow: "Add row below",
+  tableRowDelete: "Delete row",
 };
 
 // Without exactOptionalPropertyTypes, a key can be passed as undefined, e.g.

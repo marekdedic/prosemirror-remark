@@ -62,8 +62,10 @@ export {
   deleteTableColumn,
   deleteTableRow,
   insertTable,
+  openTableEditor,
   setTableColumnAlign,
   TableExtension,
+  type TableExtensionOptions,
 } from "./syntax-extensions/TableExtension";
 export { TableHeaderExtension } from "./syntax-extensions/TableHeaderExtension";
 export { TableHeaderRowExtension } from "./syntax-extensions/TableHeaderRowExtension";

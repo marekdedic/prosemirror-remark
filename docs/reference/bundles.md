@@ -33,10 +33,11 @@ See [GitHub Flavored Markdown](/guide/gfm).
 
 `MarkdownExtension` and `GFMExtension` take the options of the extensions they include, each under its own key:
 
-| Key     | Extension                                                 | Options                 |
-| ------- | --------------------------------------------------------- | ----------------------- |
-| `image` | [`ImageExtension`](/reference/extensions#imageextension) | `editor`                |
-| `link`  | [`LinkExtension`](/reference/extensions#linkextension)   | `editor`, `linkOnPaste` |
+| Key     | Extension                                                | Options                        |
+| ------- | -------------------------------------------------------- | ------------------------------ |
+| `image` | [`ImageExtension`](/reference/extensions#imageextension) | `editor`                       |
+| `link`  | [`LinkExtension`](/reference/extensions#linkextension)   | `editor`, `linkOnPaste`        |
+| `table` | [`TableExtension`](/reference/extensions#tableextension) | `editor` (`GFMExtension` only) |
 
 ```ts
 const pmu = new ProseMirrorUnified([

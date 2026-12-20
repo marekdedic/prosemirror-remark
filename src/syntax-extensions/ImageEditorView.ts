@@ -172,7 +172,7 @@ export class ImageEditorView extends EditorPopover {
     this.image = imageAtSelection(state);
   }
 
-  protected firstInput(): HTMLInputElement {
+  protected firstControl(): HTMLInputElement {
     return this.src.input;
   }
 

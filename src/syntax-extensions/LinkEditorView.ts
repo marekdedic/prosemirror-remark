@@ -189,7 +189,7 @@ export class LinkEditorView extends EditorPopover {
     this.link = linkAtSelection(state);
   }
 
-  protected firstInput(): HTMLInputElement {
+  protected firstControl(): HTMLInputElement {
     return this.href.input;
   }
 

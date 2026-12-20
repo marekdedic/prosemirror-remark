@@ -1,6 +1,6 @@
 # Design: GFM tables
 
-Status: stages 1–3 implemented, stage 4 proposed ([Implementation stages](#implementation-stages))
+Status: implemented ([Implementation stages](#implementation-stages))
 
 ## Problem
 
@@ -274,7 +274,7 @@ Every command except `insertTable` works on `cellRect(state)` and doesn't apply 
 - **`addTableColumnBefore`/`After`:** add a header cell without alignment and body cells, built by the command itself, since upstream inserts a body cell into the header row of a header-only table.
 - **`deleteTableColumn`:** doesn't apply when the rectangle covers every column.
 - **`setTableColumnAlign`:** sets the alignment of every column in the rectangle. When nothing would change, it applies but dispatches nothing.
-- **`openTableEditor`:** focuses the popover's first enabled control. Doesn't apply when the popover is off or the editor isn't editable. Added in stage 4, with the popover.
+- **`openTableEditor`:** focuses the popover's first enabled control. Doesn't apply when the popover is off or the editor isn't editable.
 
 The names carry `Table` to avoid clashing with `prosemirror-tables`' exports. Upstream commands aren't re-exported, and the extension reference warns that `addRowBefore`, `deleteRow` and `addColumnBefore`/`After` restructure the header row without failing. `toggleHeader*` and `mergeCells` throw on our schema. `tableEditing` is included as `tableEditing({ allowTableNodeSelection: true })`.
 
