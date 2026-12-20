@@ -309,6 +309,39 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
   - `Shift` with an arrow key at a cell's edge selects the cells from it to the next one, or extends selected cells. At the table's edge, it does nothing.
   - `Backspace` at the start of a cell and `Delete` at its end do nothing, except that `Backspace` at the start of the first cell selects the table, so that a second one deletes it. With cells selected, they empty them.
   - `Shift` with an arrow key next to a table extends the selection over the whole table.
+- **Table editor:** a popover with the commands below for the table with the selection, shown above the table whenever the selection is in it, without taking the focus from the text. It's inserted into the page right after the editor, outside the editable content:
+  ```html
+  <div class="prosemirror-remark-table-editor" role="group" aria-label="Table">
+    <span class="prosemirror-remark-table-editor-row" role="group" aria-labelledby="…">
+      <span class="prosemirror-remark-table-editor-row-label" id="…">Row:</span>
+      <button type="button" class="prosemirror-remark-table-editor-row-add-above" aria-label="Add row above">Add above</button>
+      <button type="button" class="prosemirror-remark-table-editor-row-add-below" aria-label="Add row below">Add below</button>
+      <button type="button" class="prosemirror-remark-table-editor-row-delete" aria-label="Delete row">Delete</button>
+    </span>
+    <span class="prosemirror-remark-table-editor-column" role="group" aria-labelledby="…">
+      <span class="prosemirror-remark-table-editor-column-label" id="…">Column:</span>
+      <button type="button" class="prosemirror-remark-table-editor-column-add-left" aria-label="Add column left">Add left</button>
+      <button type="button" class="prosemirror-remark-table-editor-column-add-right" aria-label="Add column right">Add right</button>
+      <button type="button" class="prosemirror-remark-table-editor-column-delete" aria-label="Delete column">Delete</button>
+    </span>
+    <span class="prosemirror-remark-table-editor-align" role="group" aria-labelledby="…">
+      <span class="prosemirror-remark-table-editor-align-label" id="…">Align:</span>
+      <button type="button" aria-label="Align none" aria-pressed="true">None</button>
+      <button type="button" aria-label="Align left" aria-pressed="false">Left</button>
+      <button type="button" aria-label="Align center" aria-pressed="false">Center</button>
+      <button type="button" aria-label="Align right" aria-pressed="false">Right</button>
+    </span>
+    <button type="button" class="prosemirror-remark-table-editor-delete">Delete table</button>
+  </div>
+  ```
+  - Each button runs its command on the selected cells, as one step in the editor's undo history, and is disabled where the command doesn't apply. In a right-to-left table, "Add column left" adds the column after the selected cells, and "Add column right" before them.
+  - The buttons are in labelled groups, for rows, columns and alignment. Each button's visible text is short, and its `aria-label` is its full name, such as "Add row above", since the same short text is in several groups.
+  - The alignment buttons are toggle buttons: the one for the alignment of the selected columns is pressed, and none is pressed when they differ.
+  - Clicking a button leaves the focus in the editor. A button focused from the keyboard keeps the focus, unless it becomes disabled: then the focus moves to the next enabled button. After "Delete table", the focus returns to the editor. `Tab` and `Shift-Tab` move between the buttons, `Escape` returns to the editor, and undo and redo use the editor's history.
+  - In a cell with a link or an image, its editor shows too. The table editor stays above the table, so that the two overlap only for a link or an image in the header row.
+  - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor. The default stylesheet places it as it places the link editor, with `--prosemirror-remark-table-editor-x` and `--prosemirror-remark-table-editor-y`, but below the whole table where there's no room above it, and at the top of the visible area, over the table, where the table's bottom is out of sight too. There, it moves below the line being edited rather than cover it.
+  - The text shown above is the English default, and can be [translated](/guide/translating). A group label translated to `""` is left out with its `<span>`, and the group gets an `aria-label` instead.
+  - Turn it off with `new TableExtension({ editor: false })`, or `{ table: { editor: false } }` with `GFMExtension`.
 - **Input rules:** `Enter` at the end of a paragraph that is a single line starting and ending with `|`, such as `| a | b |`, replaces it with a table with those header cells and an empty row, with the cursor in its first cell. A `|` in inline code doesn't separate cells.
 - **Commands,** for example for a toolbar. Except for `insertTable`, they act on the cells of the selection, or the first cell of a selected table, and don't apply outside a table.
   - `insertTable({ columns, rows })` inserts a table with `columns` columns (3 by default), and a header row followed by `rows` empty rows (2 by default), with the cursor in its first cell. An empty paragraph with the cursor is replaced, and any other is split. It doesn't apply in a table, in a code block, or when `columns` isn't a whole number of at least 1 or `rows` isn't a whole number of at least 0.
@@ -318,6 +351,7 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
   - `deleteTableColumn()` deletes the columns of the selected cells, unless they're all of the table's columns.
   - `deleteTable()` deletes the table.
   - `setTableColumnAlign(align)` sets the alignment of the columns of the selected cells to `"left"`, `"center"`, `"right"` or `null` (none).
+  - `openTableEditor()` focuses the table editor's first enabled button. It doesn't apply outside a table, or when the editor is turned off or read-only. When checked without a view, as menus do, it only checks whether the selection is in a table.
 
 ::: warning
 Don't use the commands of `prosemirror-tables` that change a table's structure, such as `addRowBefore`, `deleteRow`, `mergeCells` or `toggleHeaderRow`. They don't know about the header row that GFM needs, so some split the table or leave it with an empty header, and others throw an error. Use the commands above instead.

@@ -4,7 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import { isCompositionKey } from "./ControlField";
 import { isHistoryKey } from "./modShortcut";
 import { focusControlInput } from "./nodeViewControl";
-import { positionPopover } from "./popoverPosition";
+import { type PopoverBlock, positionPopover } from "./popoverPosition";
 
 // A popover for editing what's at the selection, drawn by a plugin view right
 // after the editor. It shows while the editor or the popover has the focus and
@@ -83,8 +83,8 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     this.dom.remove();
   }
 
-  // Focuses the first field, with its text selected. Returns false if it
-  // can't take the focus.
+  // Focuses the first control, with a field's text selected. Returns false if
+  // it can't take the focus.
   public focus(): boolean {
     if (!this.view.editable) {
       return false;
@@ -92,8 +92,8 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     const wasFocused = this.popoverFocused;
     this.popoverFocused = true;
     this.render();
-    const input = this.firstInput();
-    if (!focusControlInput(this.view, input)) {
+    const control = this.firstControl();
+    if (control === null || !focusControlInput(this.view, control)) {
       this.popoverFocused = wasFocused;
       this.render();
       return false;
@@ -101,7 +101,9 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     if (!wasFocused) {
       this.forget();
     }
-    input.select();
+    if ("select" in control) {
+      control.select();
+    }
     return true;
   }
 
@@ -158,11 +160,16 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
   // Whether there's anything the popover can edit or add at the selection
   protected abstract applies(): boolean;
 
+  // The block whose top edge the anchor is, if any, see positionPopover
+  protected abstract block(): PopoverBlock | undefined;
+
   protected abstract clearTarget(): void;
 
   protected abstract findTarget(state: EditorState): void;
 
-  protected abstract firstInput(): HTMLInputElement;
+  // The control `focus` focuses, if any can take the focus
+  protected abstract firstControl():
+    HTMLButtonElement | HTMLInputElement | null;
 
   // Ends editing from the popover. Called while updating, so it may only
   // dispatch after the update, as from a microtask.
@@ -173,6 +180,17 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
   // Whether the focused control would stop being able to take the focus with
   // the target at the selection
   protected abstract loses(active: Element | null): boolean;
+
+  // Moves the focus off a control that loses it, before the controls are
+  // rendered. Returns whether another control took it.
+  protected moveFocusFrom(active: Element | null): boolean {
+    const control = this.firstControl();
+    return (
+      control !== null &&
+      control !== active &&
+      focusControlInput(this.view, control)
+    );
+  }
 
   protected render(): void {
     if (this.destroyed) {
@@ -219,18 +237,18 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
       return;
     }
     // A control disabled with the focus, as by an undo, would drop it. The
-    // focus moves to the first field first, after the update as above, and
+    // focus moves to another control first, after the update as above, and
     // the controls change after.
     if (this.loses(this.view.root.activeElement)) {
       this.targetState = null;
       queueMicrotask(() => {
         const active = this.view.root.activeElement as HTMLElement | null;
-        // Where the first field can't take it, the focus is dropped, so that
+        // Where no other control can take it, the focus is dropped, so that
         // this isn't repeated
         if (
           !this.destroyed &&
           this.loses(active) &&
-          !focusControlInput(this.view, this.firstInput())
+          !this.moveFocusFrom(active)
         ) {
           active?.blur();
         }
@@ -247,6 +265,7 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
         this.dom,
         this.anchor(state),
         this.className,
+        this.block(),
       ) &&
       !this.popoverFocused
     ) {

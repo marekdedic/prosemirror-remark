@@ -154,6 +154,6 @@ See `design/link-editing.md`. Extra attributes on the link itself come from a DO
 
 See `design/image-editing.md`.
 
-### Tables (partly implemented)
+### Tables (implemented)
 
-See `design/tables.md`. `toDOM` and the plugins' decorations carry everything the default stylesheet needs, so there's no node view.
+See `design/tables.md`. `toDOM` and the plugins' decorations carry everything the default stylesheet needs, so there's no node view. The table popover is a control outside the editable content, like the link popover.

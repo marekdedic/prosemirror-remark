@@ -9,6 +9,7 @@ import { GFMExtension } from "../src/GFMExtension";
 import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
 import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
 import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
+import { openTableEditor } from "../src/syntax-extensions/TableExtension";
 import { isLoosenessForced } from "../src/utils/listSpread";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
@@ -382,6 +383,24 @@ test.each([
   expect(command()(state)).toBe(false);
 });
 
+test("passes the table options to TableExtension", () => {
+  const configured = new ProseMirrorUnified([
+    new GFMExtension({ table: { editor: false } }),
+  ]);
+  const configuredDoc = configured.parse("| a |\n| - |\n");
+  const state = EditorState.create({
+    doc: configuredDoc,
+    plugins: configured.plugins(),
+    selection: TextSelection.create(configuredDoc, 4),
+  });
+
+  expect(openTableEditor()(state.reconfigure({ plugins: pmu.plugins() }))).toBe(
+    true,
+  );
+  expect(openTableEditor()(state)).toBe(false);
+  expect(configured.plugins()).toHaveLength(pmu.plugins().length - 1);
+});
+
 test("passes linkOnPaste to LinkExtension", () => {
   expect(
     new ProseMirrorUnified([
@@ -397,6 +416,7 @@ test("passes the texts to the extensions", () => {
         codeBlockLanguage: "Jazyk:",
         imageEditor: "Obrázek",
         linkEditor: "Odkaz",
+        tableEditor: "Tabulka",
       },
     }),
   ]);
@@ -419,7 +439,7 @@ test("passes the texts to the extensions", () => {
   expect(
     editor.element(".prosemirror-remark-code-block-language-label").textContent,
   ).toBe("Jazyk:");
-  expect(popovers).toStrictEqual(["Odkaz", "Obrázek"]);
+  expect(popovers).toStrictEqual(["Odkaz", "Tabulka", "Obrázek"]);
 });
 
 test.each([

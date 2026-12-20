@@ -147,9 +147,10 @@
   margin: 0;
 }
 
-/* The link and image editors stay where they're inserted, after the editor, and are moved to the link or image by the margins their views set. They look like the code block's tab, made opaque, as they cover text. */
+/* The link, image and table editors stay where they're inserted, after the editor, and are moved to the link, image or table by the margins their views set. They look like the code block's tab, made opaque, as they cover text. */
 .prosemirror-remark-link-editor,
-.prosemirror-remark-image-editor {
+.prosemirror-remark-image-editor,
+.prosemirror-remark-table-editor {
   align-items: center;
   background:
     linear-gradient(rgb(127 127 127 / 12%), rgb(127 127 127 / 12%)),
@@ -179,8 +180,17 @@
   margin-top: var(--prosemirror-remark-image-editor-y, 0);
 }
 
+/* It has only groups of buttons, which have their own margins */
+.prosemirror-remark-table-editor {
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and place the popover at the start of the line below the editor instead */
+  margin-inline-start: var(--prosemirror-remark-table-editor-x, 0); /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and place the popover at the start of the line below the editor instead */
+  margin-top: var(--prosemirror-remark-table-editor-y, 0);
+  padding: 0 0.5em;
+}
+
 .prosemirror-remark-link-editor[hidden],
-.prosemirror-remark-image-editor[hidden] {
+.prosemirror-remark-image-editor[hidden],
+.prosemirror-remark-table-editor[hidden] {
   display: none;
 }
 
@@ -267,7 +277,8 @@
 
 /* The actions are small buttons in the popover's grey */
 .prosemirror-remark-link-editor-open,
-.prosemirror-remark-link-editor-remove {
+.prosemirror-remark-link-editor-remove,
+.prosemirror-remark-table-editor button {
   background: rgb(127 127 127 / 12%);
   border: 1px solid rgb(127 127 127 / 35%);
   border-radius: 0.25em;
@@ -285,15 +296,55 @@
   margin-inline-end: 0.5em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap between the buttons */
 }
 
+.prosemirror-remark-table-editor button {
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap between the buttons */
+  margin-inline-end: 0.3em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap between the buttons */
+}
+
 .prosemirror-remark-link-editor-open[aria-disabled="true"],
-.prosemirror-remark-link-editor-remove:disabled {
+.prosemirror-remark-link-editor-remove:disabled,
+.prosemirror-remark-table-editor button:disabled {
   cursor: default;
   opacity: 0.4;
 }
 
 .prosemirror-remark-link-editor-open[href]:hover,
-.prosemirror-remark-link-editor-remove:enabled:hover {
+.prosemirror-remark-link-editor-remove:enabled:hover,
+.prosemirror-remark-table-editor button:enabled:hover {
   background: rgb(127 127 127 / 25%);
+}
+
+/* The table editor's groups wrap as a whole, each ending in a divider */
+.prosemirror-remark-table-editor-row,
+.prosemirror-remark-table-editor-column,
+.prosemirror-remark-table-editor-align {
+  align-items: center;
+
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the dividers */
+  border-inline-end: 1px solid rgb(127 127 127 / 35%); /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the dividers */
+  display: flex;
+
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap after the divider */
+  margin-inline-end: 0.5em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap after the divider */
+
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap before the divider */
+  padding-inline-end: 0.2em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap before the divider */
+}
+
+/* Labelled as the link editor's fields */
+.prosemirror-remark-table-editor-row-label,
+.prosemirror-remark-table-editor-column-label,
+.prosemirror-remark-table-editor-align-label {
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap after the label */
+  margin-inline-end: 0.4em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap after the label */
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+/* The pressed alignment is darker */
+
+.prosemirror-remark-table-editor-align > button[aria-pressed="true"] {
+  background: rgb(127 127 127 / 35%);
 }
 
 .prosemirror-remark-table {

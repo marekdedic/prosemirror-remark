@@ -1,7 +1,8 @@
 /**
- * The text the editor's controls show or have read out. A field's `…AriaLabel`
- * is its accessible name when its visible label is `""`, as the visible label
- * names it otherwise.
+ * The text the editor's controls show or have read out. A field's or a group's
+ * `…AriaLabel` is its accessible name when its visible label is `""`, as the
+ * visible label names it otherwise. A table editor button's `…AriaLabel` is
+ * always its accessible name, as its text is short and repeats in other groups.
  */
 export interface Texts {
   codeBlockLanguage: string;
@@ -31,6 +32,38 @@ export interface Texts {
   linkURL: string;
   linkURLAriaLabel: string;
   linkURLPlaceholder: string;
+  /** The table editor's alignment buttons' label */
+  tableAlign: string;
+  tableAlignAriaLabel: string;
+  tableAlignCenter: string;
+  tableAlignCenterAriaLabel: string;
+  tableAlignLeft: string;
+  tableAlignLeftAriaLabel: string;
+  tableAlignNone: string;
+  tableAlignNoneAriaLabel: string;
+  tableAlignRight: string;
+  tableAlignRightAriaLabel: string;
+  /** The table editor's column buttons' label */
+  tableColumn: string;
+  tableColumnAddLeft: string;
+  tableColumnAddLeftAriaLabel: string;
+  tableColumnAddRight: string;
+  tableColumnAddRightAriaLabel: string;
+  tableColumnAriaLabel: string;
+  tableColumnDelete: string;
+  tableColumnDeleteAriaLabel: string;
+  tableDelete: string;
+  /** The table editor's accessible name */
+  tableEditor: string;
+  /** The table editor's row buttons' label */
+  tableRow: string;
+  tableRowAddAbove: string;
+  tableRowAddAboveAriaLabel: string;
+  tableRowAddBelow: string;
+  tableRowAddBelowAriaLabel: string;
+  tableRowAriaLabel: string;
+  tableRowDelete: string;
+  tableRowDeleteAriaLabel: string;
 }
 
 const defaultTexts: Texts = {
@@ -59,6 +92,34 @@ const defaultTexts: Texts = {
   linkURL: "URL:",
   linkURLAriaLabel: "URL",
   linkURLPlaceholder: "none",
+  tableAlign: "Align:",
+  tableAlignAriaLabel: "Alignment",
+  tableAlignCenter: "Center",
+  tableAlignCenterAriaLabel: "Align center",
+  tableAlignLeft: "Left",
+  tableAlignLeftAriaLabel: "Align left",
+  tableAlignNone: "None",
+  tableAlignNoneAriaLabel: "Align none",
+  tableAlignRight: "Right",
+  tableAlignRightAriaLabel: "Align right",
+  tableColumn: "Column:",
+  tableColumnAddLeft: "Add left",
+  tableColumnAddLeftAriaLabel: "Add column left",
+  tableColumnAddRight: "Add right",
+  tableColumnAddRightAriaLabel: "Add column right",
+  tableColumnAriaLabel: "Column",
+  tableColumnDelete: "Delete",
+  tableColumnDeleteAriaLabel: "Delete column",
+  tableDelete: "Delete table",
+  tableEditor: "Table",
+  tableRow: "Row:",
+  tableRowAddAbove: "Add above",
+  tableRowAddAboveAriaLabel: "Add row above",
+  tableRowAddBelow: "Add below",
+  tableRowAddBelowAriaLabel: "Add row below",
+  tableRowAriaLabel: "Row",
+  tableRowDelete: "Delete",
+  tableRowDeleteAriaLabel: "Delete row",
 };
 
 // Without exactOptionalPropertyTypes, a key can be passed as undefined, e.g.

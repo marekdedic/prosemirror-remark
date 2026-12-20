@@ -6,10 +6,15 @@ import {
 } from "./MarkdownExtension";
 import { ExtendedAutolinkExtension } from "./syntax-extensions/ExtendedAutolinkExtension";
 import { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtension";
-import { TableExtension } from "./syntax-extensions/TableExtension";
+import {
+  TableExtension,
+  type TableExtensionOptions,
+} from "./syntax-extensions/TableExtension";
 import { TaskListItemExtension } from "./syntax-extensions/TaskListItemExtension";
 
-export type GFMExtensionOptions = MarkdownExtensionOptions;
+export interface GFMExtensionOptions extends MarkdownExtensionOptions {
+  table?: Omit<TableExtensionOptions, "texts">;
+}
 
 export class GFMExtension extends Extension {
   private readonly options: GFMExtensionOptions;
@@ -24,7 +29,10 @@ export class GFMExtension extends Extension {
       new MarkdownExtension(this.options),
       new ExtendedAutolinkExtension(),
       new StrikethroughExtension(),
-      new TableExtension(),
+      new TableExtension({
+        ...this.options.table,
+        texts: this.options.texts ?? {},
+      }),
       new TaskListItemExtension(),
     ];
   }
