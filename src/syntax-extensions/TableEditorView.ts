@@ -28,6 +28,7 @@ import {
 } from "../utils/tableCommands";
 import { isTable } from "../utils/tableRole";
 import { type CellRect, cellRect } from "../utils/tableSelection";
+import { uniqueId } from "../utils/uniqueId";
 
 interface Control {
   button: HTMLButtonElement;
@@ -52,52 +53,86 @@ export class TableEditorView extends EditorPopover {
 
   public constructor(view: EditorView, texts: Texts) {
     super(view, "prosemirror-remark-table-editor", texts.tableEditor);
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-
     this.dom.appendChild(
-      this.button("row-add-above", texts.tableRowAddAbove, addTableRowBefore),
-    );
-    this.dom.appendChild(
-      this.button("row-add-below", texts.tableRowAddBelow, addTableRowAfter),
-    );
-    this.dom.appendChild(
-      this.button("row-delete", texts.tableRowDelete, deleteTableRow),
+      this.buttonGroup("row", texts.tableRow, texts.tableRowAriaLabel, [
+        this.button(
+          "row-add-above",
+          texts.tableRowAddAbove,
+          texts.tableRowAddAboveAriaLabel,
+          addTableRowBefore,
+        ),
+        this.button(
+          "row-add-below",
+          texts.tableRowAddBelow,
+          texts.tableRowAddBelowAriaLabel,
+          addTableRowAfter,
+        ),
+        this.button(
+          "row-delete",
+          texts.tableRowDelete,
+          texts.tableRowDeleteAriaLabel,
+          deleteTableRow,
+        ),
+      ]),
     );
     // Columns go from right to left in a right-to-left table
     this.dom.appendChild(
-      this.button("column-add-left", texts.tableColumnAddLeft, () =>
-        this.rightToLeft() ? addTableColumnAfter() : addTableColumnBefore(),
+      this.buttonGroup(
+        "column",
+        texts.tableColumn,
+        texts.tableColumnAriaLabel,
+        [
+          this.button(
+            "column-add-left",
+            texts.tableColumnAddLeft,
+            texts.tableColumnAddLeftAriaLabel,
+            () =>
+              this.rightToLeft()
+                ? addTableColumnAfter()
+                : addTableColumnBefore(),
+          ),
+          this.button(
+            "column-add-right",
+            texts.tableColumnAddRight,
+            texts.tableColumnAddRightAriaLabel,
+            () =>
+              this.rightToLeft()
+                ? addTableColumnBefore()
+                : addTableColumnAfter(),
+          ),
+          this.button(
+            "column-delete",
+            texts.tableColumnDelete,
+            texts.tableColumnDeleteAriaLabel,
+            deleteTableColumn,
+          ),
+        ],
       ),
-    );
-    this.dom.appendChild(
-      this.button("column-add-right", texts.tableColumnAddRight, () =>
-        this.rightToLeft() ? addTableColumnBefore() : addTableColumnAfter(),
-      ),
-    );
-    this.dom.appendChild(
-      this.button("column-delete", texts.tableColumnDelete, deleteTableColumn),
     );
 
-    const align = doc.createElement("span");
-    align.setAttribute("class", "prosemirror-remark-table-editor-align");
-    align.setAttribute("role", "group");
-    align.setAttribute("aria-label", texts.tableAlign);
     this.aligns = (
       [
-        [null, texts.tableAlignNone],
-        ["left", texts.tableAlignLeft],
-        ["center", texts.tableAlignCenter],
-        ["right", texts.tableAlignRight],
+        [null, texts.tableAlignNone, texts.tableAlignNoneAriaLabel],
+        ["left", texts.tableAlignLeft, texts.tableAlignLeftAriaLabel],
+        ["center", texts.tableAlignCenter, texts.tableAlignCenterAriaLabel],
+        ["right", texts.tableAlignRight, texts.tableAlignRightAriaLabel],
       ] as const
-    ).map(([value, text]) => {
-      const button = this.button(null, text, () => setTableColumnAlign(value));
-      align.appendChild(button);
-      return { align: value, button };
-    });
-    this.dom.appendChild(align);
+    ).map(([value, text, ariaLabel]) => ({
+      align: value,
+      button: this.button(null, text, ariaLabel, () =>
+        setTableColumnAlign(value),
+      ),
+    }));
+    this.dom.appendChild(
+      this.buttonGroup(
+        "align",
+        texts.tableAlign,
+        texts.tableAlignAriaLabel,
+        this.aligns.map(({ button }) => button),
+      ),
+    );
 
-    const remove = this.button("delete", texts.tableDelete, deleteTable);
+    const remove = this.button("delete", texts.tableDelete, null, deleteTable);
     // The table and the popover with it are gone
     remove.addEventListener("click", () => {
       this.returnFocus();
@@ -218,6 +253,7 @@ export class TableEditorView extends EditorPopover {
   private button(
     className: string | null,
     text: string,
+    ariaLabel: string | null,
     command: () => Command,
   ): HTMLButtonElement {
     const button = this.view.dom.ownerDocument.createElement("button");
@@ -228,6 +264,9 @@ export class TableEditorView extends EditorPopover {
         `prosemirror-remark-table-editor-${className}`,
       );
     }
+    if (ariaLabel !== null) {
+      button.setAttribute("aria-label", ariaLabel);
+    }
     button.textContent = text;
     button.addEventListener("click", () => {
       if (this.view.editable) {
@@ -236,6 +275,37 @@ export class TableEditorView extends EditorPopover {
     });
     this.controls.push({ button, command });
     return button;
+  }
+
+  // A group named by its visible label, or by `ariaLabel` without one. Not
+  // `group`, which es-check takes for `Array.prototype.group`.
+  private buttonGroup(
+    name: string,
+    label: string,
+    ariaLabel: string,
+    buttons: Array<HTMLButtonElement>,
+  ): HTMLElement {
+    // The editor may be in another window, e.g. an iframe
+    const doc = this.view.dom.ownerDocument;
+    const group = doc.createElement("span");
+    const className = `prosemirror-remark-table-editor-${name}`;
+    group.setAttribute("class", className);
+    group.setAttribute("role", "group");
+    if (label === "") {
+      group.setAttribute("aria-label", ariaLabel);
+    } else {
+      const labelElement = doc.createElement("span");
+      const id = uniqueId(`${className}-label`);
+      labelElement.setAttribute("class", `${className}-label`);
+      labelElement.setAttribute("id", id);
+      labelElement.textContent = label;
+      group.setAttribute("aria-labelledby", id);
+      group.appendChild(labelElement);
+    }
+    for (const button of buttons) {
+      group.appendChild(button);
+    }
+    return group;
   }
 
   private enabled(control: Control): boolean {

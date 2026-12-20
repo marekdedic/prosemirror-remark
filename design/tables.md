@@ -291,17 +291,24 @@ A popover above the table with the selection, built on `EditorPopover` like the 
 
 ```html
 <div class="prosemirror-remark-table-editor" role="group" aria-label="Table">
-  <button type="button" class="prosemirror-remark-table-editor-row-add-above">Add row above</button>
-  <button type="button" class="prosemirror-remark-table-editor-row-add-below">Add row below</button>
-  <button type="button" class="prosemirror-remark-table-editor-row-delete">Delete row</button>
-  <button type="button" class="prosemirror-remark-table-editor-column-add-left">Add column left</button>
-  <button type="button" class="prosemirror-remark-table-editor-column-add-right">Add column right</button>
-  <button type="button" class="prosemirror-remark-table-editor-column-delete">Delete column</button>
-  <span class="prosemirror-remark-table-editor-align" role="group" aria-label="Alignment">
-    <button type="button" aria-pressed="true">None</button>
-    <button type="button" aria-pressed="false">Left</button>
-    <button type="button" aria-pressed="false">Center</button>
-    <button type="button" aria-pressed="false">Right</button>
+  <span class="prosemirror-remark-table-editor-row" role="group" aria-labelledby="…">
+    <span class="prosemirror-remark-table-editor-row-label" id="…">Row:</span>
+    <button type="button" class="prosemirror-remark-table-editor-row-add-above" aria-label="Add row above">Add above</button>
+    <button type="button" class="prosemirror-remark-table-editor-row-add-below" aria-label="Add row below">Add below</button>
+    <button type="button" class="prosemirror-remark-table-editor-row-delete" aria-label="Delete row">Delete</button>
+  </span>
+  <span class="prosemirror-remark-table-editor-column" role="group" aria-labelledby="…">
+    <span class="prosemirror-remark-table-editor-column-label" id="…">Column:</span>
+    <button type="button" class="prosemirror-remark-table-editor-column-add-left" aria-label="Add column left">Add left</button>
+    <button type="button" class="prosemirror-remark-table-editor-column-add-right" aria-label="Add column right">Add right</button>
+    <button type="button" class="prosemirror-remark-table-editor-column-delete" aria-label="Delete column">Delete</button>
+  </span>
+  <span class="prosemirror-remark-table-editor-align" role="group" aria-labelledby="…">
+    <span class="prosemirror-remark-table-editor-align-label" id="…">Align:</span>
+    <button type="button" aria-label="Align none" aria-pressed="true">None</button>
+    <button type="button" aria-label="Align left" aria-pressed="false">Left</button>
+    <button type="button" aria-label="Align center" aria-pressed="false">Center</button>
+    <button type="button" aria-label="Align right" aria-pressed="false">Right</button>
   </span>
   <button type="button" class="prosemirror-remark-table-editor-delete">Delete table</button>
 </div>
@@ -311,12 +318,14 @@ A popover above the table with the selection, built on `EditorPopover` like the 
 - **Buttons** run the commands and are `disabled` where they don't apply. Each click is one transaction and doesn't take the focus from the editor. From the keyboard, the focus stays on the button; if it has become disabled, the focus moves to the next enabled control, or the previous one, since the browser would otherwise move it to the page's body and hide the popover. After "Delete table", the focus returns to the editor.
 - **Columns are left and right on screen,** following the table's computed direction. Alignment is physical in GFM, so its buttons are left and right in any direction. They're toggle buttons with `aria-pressed`; over columns with different alignments, none is pressed.
 - **Keys:** `Tab` and `Shift-Tab` move between controls, `Escape` returns the focus to the editor with its selection. No key is bound to `openTableEditor`, as for `openImageEditor`.
-- **Texts** from `texts`: `tableEditor`, `tableRowAddAbove`, `tableRowAddBelow`, `tableRowDelete`, `tableColumnAddLeft`, `tableColumnAddRight`, `tableColumnDelete`, `tableAlign`, `tableAlignNone`, `tableAlignLeft`, `tableAlignCenter`, `tableAlignRight` and `tableDelete`.
+- **Groups:** the buttons for rows, for columns and for alignment are each a group with a visible label (`Row:`, `Column:`, `Align:`), which names it through `aria-labelledby`, with an `id` from a counter. A label translated to `""` is left out and the group gets an `aria-label` from its `…AriaLabel` text instead, as for fields. Groups wrap as a whole, and the stylesheet ends each with a divider.
+- **Short button texts** (`Add above`, `Delete`, `Add left`) read as a phrase with their group's label. Each such button's `aria-label` is its full name (`Add row above`), as the same short text is in several groups ("Delete", "Left", "Right") and a screen reader's list of buttons drops the groups. Each full name contains the visible text's words, so voice control users can say what they see.
+- **Texts** from `texts`: `tableEditor`; the group labels `tableRow`, `tableColumn` and `tableAlign`, each with an `…AriaLabel`; the buttons `tableRowAddAbove`, `tableRowAddBelow`, `tableRowDelete`, `tableColumnAddLeft`, `tableColumnAddRight`, `tableColumnDelete`, `tableAlignNone`, `tableAlignLeft`, `tableAlignCenter` and `tableAlignRight`, each with an `…AriaLabel` for its full name; and `tableDelete`.
 - **Turning it off:** `new GFMExtension({ table: { editor: false } })` drops the popover plugin and keeps everything else, as for links and images.
 
 ### Default stylesheet
 
-`style.css` gets borders and padding on cells (`border-collapse: collapse`) in the translucent grey of the code block's tab, so it works on light and dark pages; a slightly darker background on `th`; the selected-cell overlay for `prosemirror-tables`' `selectedCell` class (`.prosemirror-remark-table .selectedCell::after`, with `position: relative` on cells); and the popover, styled like the link popover. `prosemirror-tables/style/tables.css` isn't used: it's mostly for column resizing, gives every column the same width and has no borders.
+`style.css` gets borders and padding on cells (`border-collapse: collapse`) in the translucent grey of the code block's tab, so it works on light and dark pages; a slightly darker background on `th`; the selected-cell overlay for `prosemirror-tables`' `selectedCell` class (`.prosemirror-remark-table .selectedCell::after`, with `position: relative` on cells); and the popover, styled like the link popover, with its group labels dimmed like the link popover's field labels and a divider after each group. `prosemirror-tables/style/tables.css` isn't used: it's mostly for column resizing, gives every column the same width and has no borders.
 
 ## Implementation stages
 

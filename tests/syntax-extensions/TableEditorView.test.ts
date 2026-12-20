@@ -89,59 +89,136 @@ describe("TableEditorView", () => {
       expect(popover(fx).getAttribute("aria-label")).toBe("Table");
     });
 
+    test("groups the buttons under labels", () => {
+      const fx = render(6);
+
+      expect(
+        Array.from(popover(fx).children, (child) => {
+          const labelledBy = child.getAttribute("aria-labelledby");
+          return [
+            child.className,
+            child.getAttribute("role"),
+            labelledBy === null
+              ? null
+              : document.getElementById(labelledBy)?.textContent,
+          ];
+        }),
+      ).toStrictEqual([
+        ["prosemirror-remark-table-editor-row", "group", "Row:"],
+        ["prosemirror-remark-table-editor-column", "group", "Column:"],
+        ["prosemirror-remark-table-editor-align", "group", "Align:"],
+        ["prosemirror-remark-table-editor-delete", null, null],
+      ]);
+      expect(
+        popover(fx).querySelector(".prosemirror-remark-table-editor-row-label")
+          ?.parentElement,
+      ).toBe(popover(fx).querySelector(".prosemirror-remark-table-editor-row"));
+    });
+
     test("renders the buttons", () => {
       const fx = render(6);
 
       expect(
         Array.from(popover(fx).querySelectorAll("button"), (element) => [
+          element.parentElement?.className,
           element.className,
           element.textContent,
+          element.getAttribute("aria-label"),
           element.type,
         ]),
       ).toStrictEqual([
         [
+          "prosemirror-remark-table-editor-row",
           "prosemirror-remark-table-editor-row-add-above",
+          "Add above",
           "Add row above",
           "button",
         ],
         [
+          "prosemirror-remark-table-editor-row",
           "prosemirror-remark-table-editor-row-add-below",
+          "Add below",
           "Add row below",
           "button",
         ],
-        ["prosemirror-remark-table-editor-row-delete", "Delete row", "button"],
         [
+          "prosemirror-remark-table-editor-row",
+          "prosemirror-remark-table-editor-row-delete",
+          "Delete",
+          "Delete row",
+          "button",
+        ],
+        [
+          "prosemirror-remark-table-editor-column",
           "prosemirror-remark-table-editor-column-add-left",
+          "Add left",
           "Add column left",
           "button",
         ],
         [
+          "prosemirror-remark-table-editor-column",
           "prosemirror-remark-table-editor-column-add-right",
+          "Add right",
           "Add column right",
           "button",
         ],
         [
+          "prosemirror-remark-table-editor-column",
           "prosemirror-remark-table-editor-column-delete",
+          "Delete",
           "Delete column",
           "button",
         ],
-        ["", "None", "button"],
-        ["", "Left", "button"],
-        ["", "Center", "button"],
-        ["", "Right", "button"],
-        ["prosemirror-remark-table-editor-delete", "Delete table", "button"],
+        [
+          "prosemirror-remark-table-editor-align",
+          "",
+          "None",
+          "Align none",
+          "button",
+        ],
+        [
+          "prosemirror-remark-table-editor-align",
+          "",
+          "Left",
+          "Align left",
+          "button",
+        ],
+        [
+          "prosemirror-remark-table-editor-align",
+          "",
+          "Center",
+          "Align center",
+          "button",
+        ],
+        [
+          "prosemirror-remark-table-editor-align",
+          "",
+          "Right",
+          "Align right",
+          "button",
+        ],
+        [
+          "prosemirror-remark-table-editor",
+          "prosemirror-remark-table-editor-delete",
+          "Delete table",
+          null,
+          "button",
+        ],
       ]);
     });
 
-    test("groups the alignment buttons", () => {
-      const fx = render(6);
-      const group = popover(fx).querySelector(
-        ".prosemirror-remark-table-editor-align",
+    test("gives the labels unique ids", () => {
+      const first = render(6);
+      const second = render(6);
+      const ids = [first, second].flatMap((fx) =>
+        Array.from(
+          popover(fx).querySelectorAll("[id]"),
+          (element) => element.id,
+        ),
       );
 
-      expect(group?.getAttribute("role")).toBe("group");
-      expect(group?.getAttribute("aria-label")).toBe("Alignment");
-      expect(group?.querySelectorAll("button")).toHaveLength(4);
+      expect(ids).toHaveLength(6);
+      expect(new Set(ids).size).toBe(6);
     });
 
     test("uses the texts", () => {
@@ -151,20 +228,43 @@ describe("TableEditorView", () => {
         {},
         new TableExtension({
           texts: {
-            tableAlign: "Zarovnání",
             tableEditor: "Tabulka",
-            tableRowDelete: "Smazat řádek",
+            tableRow: "Řádek:",
+            tableRowDelete: "Smazat",
+            tableRowDeleteAriaLabel: "Smazat řádek",
           },
         }),
       );
 
       expect(popover(fx).getAttribute("aria-label")).toBe("Tabulka");
       expect(
-        popover(fx)
-          .querySelector(".prosemirror-remark-table-editor-align")
-          ?.getAttribute("aria-label"),
-      ).toBe("Zarovnání");
-      expect(button(fx, "row-delete").textContent).toBe("Smazat řádek");
+        popover(fx).querySelector(".prosemirror-remark-table-editor-row-label")
+          ?.textContent,
+      ).toBe("Řádek:");
+      expect(button(fx, "row-delete").textContent).toBe("Smazat");
+      expect(button(fx, "row-delete").getAttribute("aria-label")).toBe(
+        "Smazat řádek",
+      );
+    });
+
+    test("names a group without a visible label by its aria label", () => {
+      const fx = render(
+        6,
+        markdown,
+        {},
+        new TableExtension({
+          texts: { tableAlign: "", tableAlignAriaLabel: "Zarovnání" },
+        }),
+      );
+      const group = popover(fx).querySelector(
+        ".prosemirror-remark-table-editor-align",
+      );
+
+      expect(group?.getAttribute("aria-label")).toBe("Zarovnání");
+      expect(group?.hasAttribute("aria-labelledby")).toBe(false);
+      expect(
+        group?.querySelector(".prosemirror-remark-table-editor-align-label"),
+      ).toBeNull();
     });
   });
 
