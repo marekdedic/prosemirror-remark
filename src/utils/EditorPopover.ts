@@ -4,7 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import { isCompositionKey } from "./ControlField";
 import { isHistoryKey } from "./modShortcut";
 import { focusControlInput } from "./nodeViewControl";
-import { positionPopover } from "./popoverPosition";
+import { type PopoverBlock, positionPopover } from "./popoverPosition";
 
 // A popover for editing what's at the selection, drawn by a plugin view right
 // after the editor. It shows while the editor or the popover has the focus and
@@ -160,6 +160,9 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
   // Whether there's anything the popover can edit or add at the selection
   protected abstract applies(): boolean;
 
+  // The block whose top edge the anchor is, if any, see positionPopover
+  protected abstract block(): PopoverBlock | undefined;
+
   protected abstract clearTarget(): void;
 
   protected abstract findTarget(state: EditorState): void;
@@ -262,6 +265,7 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
         this.dom,
         this.anchor(state),
         this.className,
+        this.block(),
       ) &&
       !this.popoverFocused
     ) {

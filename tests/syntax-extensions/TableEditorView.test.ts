@@ -238,6 +238,152 @@ describe("TableEditorView", () => {
     });
   });
 
+  describe("placement", () => {
+    function place(
+      tableTop: number,
+      tableBottom = 200,
+      scrollingEditor = false,
+      {
+        cells = false,
+        focused = false,
+        line = { bottom: 0, top: 0 },
+        tableLeft = 0,
+      } = {},
+    ): { hidden: boolean; y: string } {
+      const fx = render(14);
+      const container = scrollingEditor
+        ? fx.view.dom
+        : fx.view.dom.parentElement;
+      if (container === null) {
+        throw new Error("The editor isn't in the page");
+      }
+      const containerTop = scrollingEditor ? 100 : 0;
+      container.style.overflow = "auto";
+      container.getBoundingClientRect = (): DOMRect =>
+        ({ bottom: 600, left: 0, right: 800, top: containerTop }) as DOMRect;
+      Object.defineProperty(container, "clientHeight", {
+        value: 600 - containerTop,
+      });
+      Object.defineProperty(container, "clientWidth", { value: 800 });
+      const table = fx.view.nodeDOM(3) as HTMLElement;
+      table.getBoundingClientRect = (): DOMRect =>
+        ({
+          bottom: tableBottom,
+          height: tableBottom - tableTop,
+          left: tableLeft,
+          right: tableLeft + 1000,
+          top: tableTop,
+        }) as DOMRect;
+      popover(fx).getBoundingClientRect = (): DOMRect =>
+        ({ bottom: 30, height: 30, top: 0 }) as DOMRect;
+      const { coordsAtPos } = fx.view;
+      fx.view.coordsAtPos = (pos, side): ReturnType<typeof coordsAtPos> =>
+        pos === 3
+          ? coordsAtPos.call(fx.view, pos, side)
+          : { ...line, left: 0, right: 0 };
+      (fx.view.nodeDOM(16) as HTMLElement).getBoundingClientRect =
+        (): DOMRect => ({ ...line, left: 0, right: 0 }) as DOMRect;
+      if (focused) {
+        button(fx, "row-add-below").focus();
+      }
+      fx.editor.setSelection(
+        cells ? CellSelection.create(fx.view.state.doc, 13, 16) : 17,
+      );
+      return {
+        hidden: popover(fx).hidden === true,
+        y: popover(fx).style.getPropertyValue(
+          "--prosemirror-remark-table-editor-y",
+        ),
+      };
+    }
+
+    test("places the popover above the table", () => {
+      expect(place(100)).toStrictEqual({ hidden: false, y: "70px" });
+    });
+
+    test("places the popover below the table without room above it", () => {
+      expect(place(10)).toStrictEqual({ hidden: false, y: "200px" });
+    });
+
+    test("pins the popover to the top when the table's bottom is out of sight", () => {
+      expect(place(10, 800)).toStrictEqual({ hidden: false, y: "0px" });
+    });
+
+    test("keeps the popover while the table's top is scrolled out of sight", () => {
+      expect(place(-500, 800)).toStrictEqual({ hidden: false, y: "0px" });
+    });
+
+    test("places the popover below the table when its top is scrolled out of the editor", () => {
+      expect(place(50, 300, true)).toStrictEqual({ hidden: false, y: "300px" });
+    });
+
+    test("pins the popover to the editor's top when both edges are scrolled out of it", () => {
+      expect(place(50, 800, true)).toStrictEqual({ hidden: false, y: "100px" });
+    });
+
+    test("keeps a focused popover in the editor when the whole table is scrolled above it", () => {
+      expect(place(-300, 50, true, { focused: true })).toStrictEqual({
+        hidden: false,
+        y: "100px",
+      });
+    });
+
+    test("keeps the popover for a wide table scrolled sideways", () => {
+      expect(place(100, 200, false, { tableLeft: -500 })).toStrictEqual({
+        hidden: false,
+        y: "70px",
+      });
+    });
+
+    test.each([
+      ["ltr", "100px"],
+      ["rtl", "500px"],
+    ])("places the popover at the start edge of a %s table", (direction, x) => {
+      const fx = render(14);
+      fx.view.dom.getBoundingClientRect = (): DOMRect =>
+        ({ bottom: 600, left: 0, right: 800, top: 0 }) as DOMRect;
+      const table = fx.view.nodeDOM(3) as HTMLElement;
+      table.style.direction = direction;
+      table.getBoundingClientRect = (): DOMRect =>
+        ({ bottom: 200, left: 100, right: 600, top: 100 }) as DOMRect;
+      popover(fx).getBoundingClientRect = (): DOMRect =>
+        ({
+          bottom: 30,
+          height: 30,
+          left: 0,
+          right: 100,
+          top: 0,
+          width: 100,
+        }) as DOMRect;
+      fx.editor.setSelection(17);
+
+      expect(
+        popover(fx).style.getPropertyValue(
+          "--prosemirror-remark-table-editor-x",
+        ),
+      ).toBe(x);
+    });
+
+    test.each([
+      ["the line being edited", false],
+      ["the head cell of selected cells", true],
+    ])("keeps %s clear of a pinned popover", (_, cells) => {
+      expect(
+        place(10, 800, false, { cells, line: { bottom: 25, top: 5 } }),
+      ).toStrictEqual({ hidden: false, y: "25px" });
+    });
+
+    test("pins the popover over a line further down", () => {
+      expect(
+        place(10, 800, false, { line: { bottom: 320, top: 300 } }),
+      ).toStrictEqual({ hidden: false, y: "0px" });
+    });
+
+    test("hides the popover when the whole table is scrolled out of sight", () => {
+      expect(place(-500, -100).hidden).toBe(true);
+    });
+  });
+
   describe("disabled buttons", () => {
     test("disables adding above and deleting the header row", () => {
       const fx = render(6);

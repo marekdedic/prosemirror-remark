@@ -181,6 +181,11 @@ export class LinkEditorView extends EditorPopover {
     return this.link.applies;
   }
 
+  // Below the anchor's line
+  protected override block(): undefined {
+    return undefined;
+  }
+
   protected clearTarget(): void {
     this.link = { applies: false, range: null };
   }

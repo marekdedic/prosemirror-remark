@@ -164,6 +164,11 @@ export class ImageEditorView extends EditorPopover {
     return this.image.applies;
   }
 
+  // Below the anchor's line
+  protected override block(): undefined {
+    return undefined;
+  }
+
   protected clearTarget(): void {
     this.image = { applies: false, image: null };
   }

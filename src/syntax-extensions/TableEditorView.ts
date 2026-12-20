@@ -4,11 +4,14 @@ import type { EditorView } from "prosemirror-view";
 import {
   type Command,
   type EditorState,
+  NodeSelection,
   Plugin,
   PluginKey,
 } from "prosemirror-state";
+import { CellSelection } from "prosemirror-tables";
 
 import type { Texts } from "../texts";
+import type { BlockBox, PopoverBlock } from "../utils/popoverPosition";
 
 import { EditorPopover } from "../utils/EditorPopover";
 import { isRightToLeft } from "../utils/isRightToLeft";
@@ -23,6 +26,7 @@ import {
   deleteTableRow,
   setTableColumnAlign,
 } from "../utils/tableCommands";
+import { isTable } from "../utils/tableRole";
 import { type CellRect, cellRect } from "../utils/tableSelection";
 
 interface Control {
@@ -123,6 +127,16 @@ export class TableEditorView extends EditorPopover {
 
   protected applies(): boolean {
     return this.rect !== null;
+  }
+
+  // The anchor is the table's top edge, so below it would cover the header
+  // row. Over a tall table, it keeps the line being edited clear.
+  protected override block(): PopoverBlock | undefined {
+    const dom =
+      this.rect === null ? null : this.view.nodeDOM(this.rect.tablePos);
+    return dom !== null && dom.nodeType === dom.ELEMENT_NODE
+      ? { element: dom as Element, keepClear: this.headBox() }
+      : undefined;
   }
 
   protected clearTarget(): void {
@@ -226,6 +240,24 @@ export class TableEditorView extends EditorPopover {
 
   private enabled(control: Control): boolean {
     return this.view.editable && control.command()(this.view.state);
+  }
+
+  // The line with the selection's head, or the head cell of selected cells
+  private headBox(): BlockBox | null {
+    const { selection } = this.view.state;
+    if (selection instanceof NodeSelection && isTable(selection.node)) {
+      return null;
+    }
+    if (selection instanceof CellSelection) {
+      const dom = this.view.nodeDOM(selection.$headCell.pos);
+      if (dom === null || dom.nodeType !== dom.ELEMENT_NODE) {
+        return null;
+      }
+      const { bottom, top } = (dom as Element).getBoundingClientRect();
+      return { bottom, top };
+    }
+    const { bottom, top } = this.view.coordsAtPos(selection.head);
+    return { bottom, top };
   }
 
   private rightToLeft(): boolean {
