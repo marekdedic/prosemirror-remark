@@ -279,11 +279,7 @@ export class ImageEditorView extends EditorPopover {
     const { image } = this.image;
     // Clearing the URL of the image the popover inserted removes it, so that
     // typing a new URL inserts a new one
-    if (
-      attrs.src === "" &&
-      image !== null &&
-      image.pos === this.ownInserted()
-    ) {
+    if (attrs.src === "" && image?.pos === this.ownInserted()) {
       const tr = state.tr.delete(image.pos, image.pos + 1);
       tr.setSelection(TextSelection.create(tr.doc, image.pos));
       // The image stays tracked, as absent, so that an undo brings it back

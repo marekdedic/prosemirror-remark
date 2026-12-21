@@ -573,6 +573,7 @@ describe("deleting in a cell", () => {
     const mounted = mount(doc, posOf(doc, "a1") + 2);
 
     expect(
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- The base keymap goes by it
       press(mounted, "∂", { altKey: true, code: "KeyD", keyCode: 68 }),
     ).toBe(false);
   });
