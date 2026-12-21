@@ -22,6 +22,7 @@ import { displayWidth } from "../utils/displayWidth";
 import { tableAlignPlugin } from "../utils/tableAlign";
 import { keepCutCells } from "../utils/tableCut";
 import { tableParseRules } from "../utils/tableDOM";
+import { tableDOMChangePlugin } from "../utils/tableDOMChange";
 import { unescapeTablePipes } from "../utils/tableEscapes";
 import { markTableHeaders } from "../utils/tableHeader";
 import { tableInputRule } from "../utils/tableInput";
@@ -131,9 +132,12 @@ export class TableExtension extends NodeExtension<Table> {
     ];
   }
 
-  public override proseMirrorPlugins(): Array<Plugin> {
+  public override proseMirrorPlugins(
+    proseMirrorSchema: Schema<string, string>,
+  ): Array<Plugin> {
     return [
       tableNormalizePlugin(),
+      tableDOMChangePlugin(proseMirrorSchema),
       new Plugin({
         appendTransaction: keepCutCells,
         props: { handleKeyDown: handleTableKey, handlePaste: handleTablePaste },

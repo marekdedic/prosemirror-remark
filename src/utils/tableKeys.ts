@@ -14,6 +14,7 @@ import { isCompositionKey } from "./ControlField";
 import { isAtStart } from "./isAtStart";
 import { isMac } from "./isMac";
 import { isRightToLeft } from "./isRightToLeft";
+import { isIgnoringDOMChange } from "./tableDOMChange";
 import { isTable, tableDepth } from "./tableRole";
 import {
   cellPos,
@@ -41,6 +42,9 @@ export function handleTableKey(
   view: EditorView,
   event: KeyboardEvent,
 ): boolean {
+  if (isSyntheticKey(event) && isIgnoringDOMChange(view)) {
+    return true;
+  }
   if (!view.editable || view.composing || isCompositionKey(event)) {
     return false;
   }
@@ -298,6 +302,16 @@ function isMacDeleteWord(event: KeyboardEvent): boolean {
   );
 }
 
+// The first `Backspace` at the start of the table selects it, the second
+// deletes it
+// ProseMirror creates the keys it takes DOM changes for as plain events. Checked
+// without `instanceof`, which fails for an editor in another window.
+function isSyntheticKey(event: KeyboardEvent): boolean {
+  return (
+    typeof (event as Partial<KeyboardEvent>).getModifierState !== "function"
+  );
+}
+
 // Selects the content of the next or the previous cell in reading order. After
 // the last cell, adds a row. Before the first cell, it's left to the browser, so
 // that the focus can leave the editor.
@@ -433,8 +447,6 @@ function selectCells(
   return true;
 }
 
-// The first `Backspace` at the start of the table selects it, the second
-// deletes it
 function selectTableFromFirstCell(
   view: EditorView,
   event: KeyboardEvent,
