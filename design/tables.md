@@ -28,7 +28,7 @@ GFM tables are much narrower than HTML tables:
 - Block content in cells.
 - Normalising pasted HTML beyond what [Parsing HTML](#parsing-html) does (splitting `rowspan`, block content, tables without a header row), and turning pasted tab-separated text into a table ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328)).
 - Moving rows and columns, and sorting.
-- For now, and tracked as follow-ups: emoji widths when aligning columns ([#1340](https://github.com/marekdedic/prosemirror-remark/issues/1340)) and our own handling of drops ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
+- For now, and tracked as a follow-up: our own handling of drops ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
 - Changing or removing the header row. Rows can't be added above it, and it can't be deleted except with the whole table.
 
 ## Principles
@@ -52,7 +52,7 @@ The schema can't hold everything GFM needs: ProseMirror fits invalid content in 
 - **`micromark-extension-gfm-table`** and **`mdast-util-gfm-table`**, wired through `buildUnifiedExtension()` and bundled, like the other GFM extensions.
 - **`get-east-asian-width`**, bundled, for `displayWidth`. `string-width` can't be used: it builds an `Intl.Segmenter` when the module loads and uses `v`-flag regular expressions, both missing in the `browserslist` target.
 
-**`displayWidth`** (`src/utils/displayWidth.ts`) is passed to `mdast-util-gfm-table` as `stringLength`, so that columns line up in the Markdown source. Over a string's code points, it counts 0 for control characters (`\p{Cc}`) and combining marks (`\p{M}`), 2 for East Asian wide and fullwidth characters, and 1 otherwise. Emoji aren't counted specially ([#1340](https://github.com/marekdedic/prosemirror-remark/issues/1340)). A miscount only misaligns padding, never changes what the Markdown means. Its regexes use only General Category property escapes, which the whole `browserslist` target supports; binary properties such as `\p{Extended_Pictographic}` would stop the package from loading in older Chrome, since the build turns regex literals into `RegExp` calls that run at load, and `es-check` can't see that (see `AGENTS.md`).
+**`displayWidth`** (`src/utils/displayWidth.ts`) is passed to `mdast-util-gfm-table` as `stringLength`, so that columns line up in the Markdown source. Over a string's code points, it counts 0 for control characters (`\p{Cc}`), format characters (`\p{Cf}`, except for the visible Arabic and Kaithi signs) and combining marks (`\p{M}`), 2 for East Asian wide and fullwidth characters, and 1 otherwise. Emoji that are a single character are East Asian wide already. An emoji sequence counts 2 as a whole: a pair of regional indicators, or a character extended by U+FE0F, a skin tone (only after a `\p{So}` symbol) or characters joined with U+200D. Editors, terminals and fonts disagree on emoji widths, so this follows `string-width`. A miscount only misaligns padding, never changes what the Markdown means. Its regexes use only General Category property escapes, which the whole `browserslist` target supports; binary properties such as `\p{Extended_Pictographic}` would stop the package from loading in older Chrome, since the build turns regex literals into `RegExp` calls that run at load, and `es-check` can't see that (see `AGENTS.md`).
 
 ### Schema
 
@@ -353,7 +353,7 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 - **Building:** `toCellContent` with blocks, hard breaks, an app's own inline node and an inline atom; `buildTable` padding and cutting at a given width.
 - **Inserting nodes:** `insertTable`, `Mod-_` and the hard break in an empty paragraph, mid-paragraph, at a paragraph's end and in a cell.
 - **Markdown:** alignment in every combination, a header-only table, short and long rows, and the round-trip table of awkward cell contents: `|` in text and inline code, inline code with one, two and three backslashes before `|` and with a line ending, leading and trailing spaces, a cell of spaces, `-` and `:-:` as text, line endings in text, inline HTML with `|` and line endings, `<br>`, links and images with `|`, an autolink-style and a `mailto:` link with `|`, CJK and emoji for padding.
-- **`displayWidth`:** ASCII, CJK, fullwidth forms, combining marks and control characters.
+- **`displayWidth`:** ASCII, CJK, fullwidth forms, combining marks, control and format characters, and each kind of emoji sequence.
 - **Tight lists:** every pair of a table and another kind of block, in both orders, including HTML of each kind and of unknown kind after a table, round-trips, and the list becomes loose only where needed.
 - **Schema:** `tableNodeTypes(schema).row` is `table_row`; every inline node of the bundles except `hard_break` is in `table_inline`; `mergeCells` and `toggleHeaderRow` throw; the documents raw upstream `addRowBefore`, `deleteRow` and header-only `addColumnBefore`/`After` produce, so a change upstream shows up.
 - **HTML:** our `toDOM` output round-trips; no `thead`, `td` in the header and `th` in the body; `colspan` of `0`, `abc`, `2` and `1000`; spans in every row (`a | b(2)` over `c(2) | d` gives three columns); a table wider than 100 columns by its spans and by its cells; a caption; a table with no cells; part of a table copied in the editor (a slice of `tr`s) pasted into another table and outside one; a ragged table; `rowspan`; a nested table; marks from the style of a cell, a row, a table and a caption and from around a table; pasting with Trusted Types enforced (in Chromium).
@@ -376,7 +376,7 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 4. **Cells are `table_inline*` textblocks,** without hard breaks.
 5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, the DOM parser, and `cellRect`. Drops are left to ProseMirror for now ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
 6. **A transformer marks the header** when loading Markdown, as for HTML blocks.
-7. **Tables are written aligned,** with our own `displayWidth` on `get-east-asian-width`, since `string-width` doesn't run in the whole browser target. Emoji widths are a follow-up ([#1340](https://github.com/marekdedic/prosemirror-remark/issues/1340)).
+7. **Tables are written aligned,** with our own `displayWidth` on `get-east-asian-width`, since `string-width` doesn't run in the whole browser target.
 8. **The header row is fixed.**
 9. **Paste replaces cell content, not cells.**
 10. **`Enter` moves to the cell below, and `Tab` in the last cell adds a row.** No `Mod-Enter`. `Backspace` at the start of the first cell selects the table.
