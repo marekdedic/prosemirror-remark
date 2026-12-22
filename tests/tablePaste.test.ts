@@ -559,6 +559,11 @@ describe("a grid outside a table", () => {
       "<h1>x</h1><blockquote><p>y</p><table><tr><td>z1</td><td>z2</td></tr></table></blockquote>",
       "x\ny\nz1\tz2",
     ],
+    [
+      "a table and a hard break",
+      "<p>x<br>y</p><table><tr><td>z</td></tr></table>",
+      "x\ny\nz",
+    ],
   ])(
     "%s without plain text in the clipboard is text in a code block",
     (_, html, expected) => {

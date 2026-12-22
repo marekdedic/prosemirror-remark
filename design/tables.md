@@ -257,7 +257,7 @@ The table's plugin, listed before `tableEditing`, handles paste in two steps. Dr
 | anything else | `inCell` | flattened with `toCellContent` into every selected cell |
 | empty (such as an image file) | a `CellSelection` | nothing, since upstream would replace the cells with empty ones |
 | grid | outside any table, or a table selected as a node (which it replaces) | built with `buildTable` at the widest row's width and inserted as a closed table where a block can go |
-| anything with a table in it | a code block, when the clipboard has no plain text | pasted as text, with tabs between cells and a line for each row or block, since ProseMirror would split the code block. With plain text in the clipboard, ProseMirror pastes that |
+| anything with a table in it | a code block, when the clipboard has no plain text | pasted as text, with tabs between cells and a line for each row or block, split at hard breaks, since ProseMirror would split the code block. With plain text in the clipboard, ProseMirror pastes that |
 | text from inside one cell | outside any table, where the selection isn't in a textblock (the whole document or a block is selected) | pasted as if copied from a paragraph in the table's place, since ProseMirror would keep the table around it |
 | anything else | outside any table, or a table selected as a node | left to ProseMirror |
 

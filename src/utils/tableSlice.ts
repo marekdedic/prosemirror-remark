@@ -107,7 +107,12 @@ export function plainText(node: ProseMirrorNode): string {
       .map((row) => row.children.map((cell) => cell.textContent).join("\t"))
       .join("\n");
   }
-  return node.isTextblock || node.isInline || node.isLeaf
+  if (node.isTextblock) {
+    return node.textBetween(0, node.content.size, null, (leaf) =>
+      leaf.type.name === "hard_break" ? "\n" : leaf.textContent,
+    );
+  }
+  return node.isInline || node.isLeaf
     ? node.textContent
     : node.children.map(plainText).join("\n");
 }
