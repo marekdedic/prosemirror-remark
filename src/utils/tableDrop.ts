@@ -24,6 +24,7 @@ import {
   fitsCell,
   type Grid,
   hasLineEnding,
+  literalText,
   pasteGrid,
   tableBetweenBlanks,
   textFromCell,
@@ -38,7 +39,7 @@ type Insert = (tr: Transaction, pos: number) => boolean;
 // ProseMirror would insert dropped cells between those of the table, for
 // normalisation to cut the ones sticking out, and split the table around content
 // that doesn't fit in a cell. Whole nodes are left to it, as it drops them beside
-// the table, and so is, for now, anything dragged from outside the editor.
+// the table.
 export function handleTableDrop(
   view: EditorView,
   event: DragEvent,
@@ -49,12 +50,12 @@ export function handleTableDrop(
   // dragged.
   const dragging = view.dragging as { node?: NodeSelection } | null;
   const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
-  if (dragging === null || coords === null) {
+  if (coords === null || slice.size === 0) {
     return false;
   }
   const $drop = view.state.doc.resolve(coords.pos);
   const $pos = nearestCellText($drop);
-  const source = dragging.node ?? view.state.selection;
+  const source = dragging?.node ?? view.state.selection;
   const inTable = tableDepth($pos) !== null;
   if (
     moved &&
@@ -66,7 +67,14 @@ export function handleTableDrop(
     return true;
   }
   const insert = inTable
-    ? intoCell(slice, view.state.schema, $pos === $drop)
+    ? intoCell(
+        slice,
+        view.state.schema,
+        $pos === $drop,
+        dragging === null
+          ? literalText(view.state.schema, event.dataTransfer, $pos.marks())
+          : null,
+      )
     : outsideTables(slice, $pos);
   if (insert === null) {
     return false;
@@ -163,12 +171,20 @@ function intoCell(
   slice: Slice,
   schema: Schema,
   isExact: boolean,
+  literal: Fragment | null,
 ): Insert | null {
   const isClosed = isWholeNodes(slice);
   // Text from a cell comes wrapped in everything around its table
   const content = isClosed
     ? slice.content
     : (textFromCell(slice)?.content ?? unwrap(slice));
+  if (
+    literal !== null &&
+    !containsTable(slice.content) &&
+    !fitsCell(schema, content)
+  ) {
+    return (tr, pos) => insertSlice(tr, pos, new Slice(literal, 0, 0));
+  }
   if (isClosed && !fitsCell(schema, content)) {
     return null;
   }

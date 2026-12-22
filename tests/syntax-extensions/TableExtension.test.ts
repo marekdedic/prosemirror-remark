@@ -810,7 +810,73 @@ describe("TableExtension", () => {
         "a `rowspan`",
         '<tr><th rowspan="2">a</th><th>b</th></tr><tr><td>c</td></tr>',
         (b): BuiltNode =>
-          b.table(b.thr(b.th("a"), b.th("b")), b.tr(b.td("c"), b.td())),
+          b.table(b.thr(b.th("a"), b.th("b")), b.tr(b.td(), b.td("c"))),
+      ],
+      [
+        "a cell spanning rows and columns",
+        '<tr><th>a</th><th>b</th><th>c</th></tr><tr><td rowspan="2" colspan="2">d</td><td>e</td></tr><tr><td>f</td></tr>',
+        (b): BuiltNode =>
+          b.table(
+            b.thr(b.th("a"), b.th("b"), b.th("c")),
+            b.tr(b.td("d"), b.td(), b.td("e")),
+            b.tr(b.td(), b.td(), b.td("f")),
+          ),
+      ],
+      [
+        "a `rowspan` between other cells and over a row without any",
+        '<tr><th>a</th><th>b</th></tr><tr><td>c</td><td rowspan="3">d</td></tr><tr></tr><tr><td>e</td></tr><tr><td>f</td><td>g</td></tr>',
+        (b): BuiltNode =>
+          b.table(
+            b.thr(b.th("a"), b.th("b")),
+            b.tr(b.td("c"), b.td("d")),
+            b.tr(b.td("e"), b.td()),
+            b.tr(b.td("f"), b.td("g")),
+          ),
+      ],
+      [
+        "a `rowspan` only to the end of its section",
+        '<thead><tr><th rowspan="5">a</th><th>b</th></tr></thead><tbody><tr><td rowspan="0">c</td><td>d</td></tr><tr><td>e</td></tr></tbody>',
+        (b): BuiltNode =>
+          b.table(
+            b.thr(b.th("a"), b.th("b")),
+            b.tr(b.td("c"), b.td("d")),
+            b.tr(b.td(), b.td("e")),
+          ),
+      ],
+      [
+        "alignment from paragraphs in the header",
+        '<tr><td><p align="center">a</p></td><td><p style="text-align:right">b</p><p>c</p></td></tr>',
+        (b): BuiltNode =>
+          b.table(b.thr(b.th({ align: "center" }, "a"), b.th("b c"))),
+      ],
+      [
+        "alignment that all cells of a column with content have",
+        '<tr><td>a</td><td>b</td><td align="left">c</td></tr><tr><td align="right">1</td><td align="right">2</td><td align="right">3</td></tr><tr><td></td><td>x</td><td align="right">4</td></tr>',
+        (b): BuiltNode =>
+          b.table(
+            b.thr(
+              b.th({ align: "right" }, "a"),
+              b.th("b"),
+              b.th({ align: "left" }, "c"),
+            ),
+            b.tr(b.td("1"), b.td("2"), b.td("3")),
+            b.tr(b.td(), b.td("x"), b.td("4")),
+          ),
+      ],
+      [
+        "header cells without bold when all of their text is bold",
+        "<tr><td><b>a</b> <b><i>b</i></b></td><td><b>c</b> d</td></tr><tr><td><b>e</b></td><td>f</td></tr>",
+        (b): BuiltNode =>
+          b.table(
+            b.thr(b.th("a ", b.em("b")), b.th(b.strong("c"), " d")),
+            b.tr(b.td(b.strong("e")), b.td("f")),
+          ),
+      ],
+      [
+        "a nested table's bold first row as it is",
+        "<tr><td>a<table><tr><td><b>b</b></td><td>c</td></tr></table></td><td>d</td></tr>",
+        (b): BuiltNode =>
+          b.table(b.thr(b.th("a ", b.strong("b"), " c"), b.th("d"))),
       ],
       [
         "a ragged table",
@@ -904,7 +970,7 @@ describe("TableExtension", () => {
         '<table><tr><td style="font-weight:bold">a</td><td style="font-style:italic">b</td></tr><tr><td style="font-weight:700"><p>c</p>d</td><td>e</td></tr></table>',
         (b): BuiltNode =>
           b.table(
-            b.thr(b.th(b.strong("a")), b.th(b.em("b"))),
+            b.thr(b.th("a"), b.th(b.em("b"))),
             b.tr(b.td(b.strong("c"), " ", b.strong("d")), b.td("e")),
           ),
       ],
@@ -912,15 +978,16 @@ describe("TableExtension", () => {
         "a row's and the table's style",
         '<table style="font-style:italic"><tr style="font-weight:bold"><td>a</td></tr><tr><td>b</td></tr></table>',
         (b): BuiltNode =>
-          b.table(b.thr(b.th(b.em(b.strong("a")))), b.tr(b.td(b.em("b")))),
+          b.table(b.thr(b.th(b.em("a"))), b.tr(b.td(b.em("b")))),
       ],
       [
         "marks around the table",
-        '<a href="https://example.com"><div style="font-style:italic"><strong><table><tr><td>a</td></tr></table></strong></div></a>',
+        '<a href="https://example.com"><div style="font-style:italic"><strong><table><tr><td></td></tr><tr><td>a</td></tr></table></strong></div></a>',
         (b): BuiltNode =>
           b.table(
-            b.thr(
-              b.th(
+            b.thr(b.th()),
+            b.tr(
+              b.td(
                 b.link(
                   { href: "https://example.com", title: null },
                   b.em(b.strong("a")),
@@ -936,7 +1003,7 @@ describe("TableExtension", () => {
       ],
       [
         "no whitespace from a style",
-        '<table style="white-space:pre"><tr><td style="white-space:pre"> a  b </td></tr></table>',
+        '<table style="white-space:pre"><tr><th style="white-space:pre"> a  b </th></tr></table>',
         (b): BuiltNode => b.table(b.thr(b.th("a b"))),
       ],
     ])("cells keep %s", (_, source, expected) => {
@@ -948,6 +1015,40 @@ describe("TableExtension", () => {
         '<table><caption style="font-style:italic">a</caption><tr><th>b</th></tr></table>',
         (b) => [b.p(b.em("a")), b.table(b.thr(b.th("b")))],
       );
+    });
+
+    test.each<[string, string, (b: TestBuilders) => Array<BuiltNode>]>([
+      [
+        "a cell copied from a spreadsheet",
+        '<table border="0">\n <tr height="20">\n  <td height="20">a <i>b</i></td>\n </tr>\n</table>',
+        (b): Array<BuiltNode> => [b.p("a ", b.em("b"))],
+      ],
+      [
+        "a merged cell",
+        '<table><tr><td colspan="2" rowspan="2">a</td></tr><tr></tr></table>',
+        (b): Array<BuiltNode> => [b.p("a")],
+      ],
+      [
+        "a page's layout",
+        "<table><tr><td><p>a</p><p>b</p><table><tr><td>c</td><td>d</td></tr></table></td></tr></table>",
+        (b): Array<BuiltNode> => [
+          b.p("a"),
+          b.p("b"),
+          b.table(b.thr(b.th("c"), b.th("d"))),
+        ],
+      ],
+      [
+        "a header cell, which stays a table",
+        "<table><tr><th>a</th></tr></table>",
+        (b): Array<BuiltNode> => [b.table(b.thr(b.th("a")))],
+      ],
+      [
+        "a cell with a caption, which stays a table",
+        "<table><caption>a</caption><tr><td>b</td></tr></table>",
+        (b): Array<BuiltNode> => [b.p("a"), b.table(b.thr(b.th("b")))],
+      ],
+    ])("parses a table with only %s", (_, source, expected) => {
+      expect(fx).toParseDOM(source, expected);
     });
 
     test("a table without cells is left out", () => {

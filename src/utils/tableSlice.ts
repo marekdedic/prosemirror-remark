@@ -3,6 +3,7 @@ import type { Transaction } from "prosemirror-state";
 
 import {
   Fragment,
+  type Mark,
   type Node as ProseMirrorNode,
   type ResolvedPos,
   type Schema,
@@ -11,6 +12,7 @@ import {
 import { CellSelection } from "prosemirror-tables";
 
 import { type TableCellSource, toCellContent } from "./buildTable";
+import { clipboardText } from "./clipboardText";
 import { lineEnding } from "./lineEnding";
 import { isTable } from "./tableRole";
 import { cellPos, type CellRect } from "./tableSelection";
@@ -48,6 +50,25 @@ export function fitsCell(schema: Schema, content: Fragment): boolean {
 
 export function hasLineEnding(content: Fragment): boolean {
   return content.content.some((node) => lineEnding.test(node.textContent));
+}
+
+// Flattening parsed Markdown would lose its syntax, such as that of a heading or
+// a horizontal rule. Null when there's something better than text.
+export function literalText(
+  schema: Schema,
+  data: DataTransfer | null,
+  marks: ReadonlyArray<Mark>,
+): Fragment | null {
+  if (data?.getData("text/html") !== "") {
+    return null;
+  }
+  const text = clipboardText(data)
+    .split(lineEnding)
+    .filter((line) => line !== "")
+    .join(" ");
+  return text === ""
+    ? null
+    : toCellContent(schema, Fragment.from(schema.text(text, marks)));
 }
 
 // Replaces the content of cells, not the cells, so that they keep their type and

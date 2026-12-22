@@ -9,9 +9,7 @@ import { TextSelection, type Transaction } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 
 import { buildTable, toCellContent } from "./buildTable";
-import { clipboardText } from "./clipboardText";
 import { canInsertBlock, insertBlock } from "./insertNode";
-import { lineEnding } from "./lineEnding";
 import { ensureEdgeParagraphs } from "./tableNormalize";
 import { tableDepth } from "./tableRole";
 import { inCell, textOutsideTables } from "./tableSelection";
@@ -20,6 +18,7 @@ import {
   containsTable,
   fitsCell,
   hasLineEnding,
+  literalText,
   pasteGrid,
   tableBetweenBlanks,
   textFromCell,
@@ -84,7 +83,10 @@ export function handleTablePaste(
     return false;
   }
   const flat =
-    (fits ? null : literalText(view, event)) ?? toCellContent(schema, content);
+    (fits
+      ? null
+      : literalText(schema, event.clipboardData, selection.$from.marks())) ??
+    toCellContent(schema, content);
   if (flat.size > 0) {
     dispatchPaste(
       view,
@@ -100,26 +102,6 @@ function dispatchPaste(view: EditorView, tr: Transaction): void {
   view.dispatch(
     tr.scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"),
   );
-}
-
-// Flattening parsed Markdown would lose its syntax, such as that of a heading or
-// a horizontal rule. Null when the clipboard has something better than text.
-function literalText(view: EditorView, event: ClipboardEvent): Fragment | null {
-  const data = event.clipboardData;
-  if (data?.getData("text/html") !== "") {
-    return null;
-  }
-  const text = clipboardText(data)
-    .split(lineEnding)
-    .filter((line) => line !== "")
-    .join(" ");
-  const { schema, selection } = view.state;
-  return text === ""
-    ? null
-    : toCellContent(
-        schema,
-        Fragment.from(schema.text(text, selection.$from.marks())),
-      );
 }
 
 // ProseMirror pastes the clipboard's text into code, but without any, it would

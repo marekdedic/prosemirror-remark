@@ -275,6 +275,12 @@ describe("other content into cells", () => {
     ["paragraphs as HTML", { html: "<p>x</p><p>y</p>" }, "bx y1"],
     ["a line break as HTML", { html: "x<br>y" }, "bx y1"],
     ["a horizontal rule as HTML", { html: "<hr>" }, "b1"],
+    ["a `div`", { html: "<div>x</div>" }, "bx1"],
+    [
+      "`div`s with text and blocks",
+      { html: "<div>x<p>y</p></div><div><div>z</div></div>" },
+      "bx y z1",
+    ],
     [
       "plain text",
       { html: "<b>x</b>", plainText: true, text: "**x**" },
@@ -561,8 +567,8 @@ describe("a grid outside a table", () => {
     ],
     [
       "a table and a hard break",
-      "<p>x<br>y</p><table><tr><td>z</td></tr></table>",
-      "x\ny\nz",
+      "<p>x<br>y</p><table><tr><td>z1</td><td>z2</td></tr></table>",
+      "x\ny\nz1\tz2",
     ],
   ])(
     "%s without plain text in the clipboard is text in a code block",
@@ -733,5 +739,149 @@ describe("cut cells", () => {
 
     expect(editor.state.selection).toBeInstanceOf(TextSelection);
     expect(editor.state.selection.empty).toBe(true);
+  });
+});
+
+describe("tab-separated text", () => {
+  const outside = (content: PasteInput): string => {
+    const editor = mount(buildDoc(b.p()), (node) =>
+      TextSelection.create(node, 1),
+    );
+    editor.paste(content);
+    return pmu.serialize(editor.doc).trim();
+  };
+
+  test.each<[string, string, string]>([
+    ["rows", "x\ty\n1\t2\n", "| x | y |\n| - | - |\n| 1 | 2 |"],
+    [
+      "Windows line endings",
+      "x\ty\r\n1\t2\r\n",
+      "| x | y |\n| - | - |\n| 1 | 2 |",
+    ],
+    [
+      "empty cells at the edges",
+      "\tx\n1\t\n\t2",
+      "|   | x |\n| - | - |\n| 1 |   |\n|   | 2 |",
+    ],
+    [
+      "quoted cells",
+      'x\ty\n1\t"a ""b""\nc"\n"d"\t2',
+      '| x   | y       |\n| --- | ------- |\n| 1   | a "b" c |\n| "d" | 2       |',
+    ],
+    [
+      "Markdown syntax, kept literally",
+      "x\t*y*\n1\t2",
+      "| x | \\*y\\* |\n| - | ----- |\n| 1 | 2     |",
+    ],
+  ])("becomes a table with %s", (_, content, markdown) => {
+    expect(outside(content)).toBe(markdown);
+  });
+
+  test.each<[string, PasteInput]>([
+    ["a single line", "x\ty"],
+    ["rows of different lengths", "x\ty\n1"],
+    ["indented lines", "\tx\n\ty"],
+    ["a bulleted list", "-\tx\n-\ty"],
+    ["a numbered list", "1.\tx\n2.\ty"],
+    ["a list from a word processor", "•\tx\n•\ty"],
+    ["a plain-text paste", { plainText: true, text: "x\ty\n1\t2" }],
+  ])("stays as it is for %s", (_, content) => {
+    expect(outside(content)).not.toMatch(/\|/u);
+  });
+
+  test("a Markdown table with tabs is read as Markdown", () => {
+    expect(outside("|\tx\t|\ty\t|\n|\t-\t|\t-\t|")).toBe(
+      "| x | y |\n| - | - |",
+    );
+  });
+
+  test.each<[string, PasteInput, string]>([
+    [
+      "rows",
+      "x\ty\n1\t2",
+      "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n|  1 | 2  |",
+    ],
+    ["a line", "x\ty", "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n| c1 | c2 |"],
+    [
+      "a plain-text paste",
+      { html: "<p>z</p>", plainText: true, text: "x\ty" },
+      "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n| c1 | c2 |",
+    ],
+  ])("fills cells with %s", (_, content, markdown) => {
+    const editor = mount(doc, text("b1", 1));
+    editor.paste(content);
+
+    expect(tableMarkdown(editor)).toBe(markdown);
+  });
+
+  test("stays literal in inline code", () => {
+    const node = buildDoc(b.p(b.code("ab")));
+    const editor = mount(node, text("ab", 1));
+    editor.paste("x\ty\n1\t2");
+
+    expect(editor.doc.textContent).toContain("x\ty");
+    expect(pmu.serialize(editor.doc)).not.toMatch(/\|/u);
+  });
+});
+
+describe("a table from another application", () => {
+  test("in a `div` fills cells", () => {
+    const editor = mount(doc, text("b1"));
+    editor.paste({
+      html: "<div><table><tr><td>x</td><td>y</td></tr></table></div>",
+    });
+
+    expect(tableMarkdown(editor)).toBe(
+      "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n| c1 | c2 |",
+    );
+  });
+
+  const boldRow = {
+    html: "<table><tr><td><b>x</b></td><td><b>y</b></td></tr></table>",
+  };
+
+  test("keeps a bold first row in the body", () => {
+    const editor = mount(doc, text("b1"));
+    editor.paste(boldRow);
+
+    expect(tableMarkdown(editor)).toBe(
+      "|    a1 | a2    |\n| ----: | ----- |\n| **x** | **y** |\n|    c1 | c2    |",
+    );
+  });
+
+  test("loses the bold of a first row in the header", () => {
+    const editor = mount(doc, text("a1"));
+    editor.paste(boldRow);
+
+    expect(tableMarkdown(editor)).toBe(
+      "|  x | y  |\n| -: | -- |\n| b1 | b2 |\n| c1 | c2 |",
+    );
+  });
+
+  test("keeps the bold header of a table copied in the editor", () => {
+    const bold = buildDoc(
+      b.p("text"),
+      b.table(b.thr(b.th(b.strong("x1")), b.th("x2"))),
+      b.p("end"),
+    );
+    const editor = mount(buildDoc(b.p("y")), (node) =>
+      TextSelection.atEnd(node),
+    );
+    editor.paste(copied(tableNode, bold));
+
+    expect(pmu.serialize(editor.doc)).toContain("| **x1** | x2 |");
+  });
+
+  test("a single cell is pasted as its text", () => {
+    const html = "<table>\n<tr>\n<td>x</td>\n</tr>\n</table>";
+    const paragraph = mount(buildDoc(b.p("ab")), text("ab", 1));
+    paragraph.paste({ html, text: "x\r\n" });
+
+    expect(pmu.serialize(paragraph.doc)).toBe("axb\n");
+
+    const cell = mount(doc, text("b1", 1));
+    cell.paste({ html });
+
+    expect(cell.doc.child(1).child(1).textContent).toBe("bx1b2");
   });
 });

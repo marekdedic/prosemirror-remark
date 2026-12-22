@@ -1469,3 +1469,109 @@ ${code}
     );
   });
 });
+
+describe("content dropped from outside the editor", () => {
+  const dropped = (cell: string): string => {
+    const width = Math.max(2, cell.length);
+    return [
+      "before\n",
+      `| ${"a1".padEnd(width)} | a2 |`,
+      `| ${"-".repeat(width)} | -- |`,
+      `| ${cell.padEnd(width)} | b2 |`,
+      `| ${"c1".padEnd(width)} | c2 |`,
+      "\nafter",
+    ].join("\n");
+  };
+
+  test.each<[string, Record<string, string>, string]>([
+    ["paragraphs", { "text/html": "<p>x</p><p>y</p>" }, "bx y1"],
+    ["a list", { "text/html": "<ul><li>x</li><li>y</li></ul>" }, "bx y1"],
+    ["a line break", { "text/html": "x<br>y" }, "bx y1"],
+    ["a heading", { "text/html": "<h1>x</h1>" }, "bx1"],
+    [
+      "a single cell",
+      { "text/html": "<table><tr><td>x</td></tr></table>" },
+      "bx1",
+    ],
+    ["one line of text", { "text/plain": "x" }, "bx1"],
+    ["two lines of text", { "text/plain": "x\ny" }, "bx y1"],
+    ["paragraphs of text", { "text/plain": "x\n\ny" }, "bx y1"],
+    ["a heading as text", { "text/plain": "# x" }, "b# x1"],
+    ["a rule as text", { "text/plain": "x\n\n---" }, "bx ---1"],
+    ["`div`s", { "text/html": "<div>x</div><div>y</div>" }, "bx y1"],
+  ])("puts %s in a cell on a single line", (_, external, cell) => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      { at: at("b1"), external },
+      (b) => [
+        b.p("before"),
+        table(b, ["a1", "a2"], [cell, "b2"], ["c1", "c2"]),
+        b.p("after"),
+      ],
+      dropped(cell),
+    );
+  });
+
+  test.each<[string, Record<string, string>]>([
+    [
+      "HTML",
+      {
+        "text/html":
+          "<table><tr><td>x</td><td>y</td></tr><tr><td>1</td><td>2</td></tr></table>",
+      },
+    ],
+    ["Markdown", { "text/plain": "| x | y |\n| - | - |\n| 1 | 2 |" }],
+    ["tab-separated text", { "text/plain": "x\ty\n1\t2" }],
+  ])("puts a table as %s beside the table", (_, external) => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      { at: at("b1"), external },
+      (b) => [
+        b.p("before"),
+        table(b, ["x", "y"], ["1", "2"]),
+        table(b, ...rows),
+        b.p("after"),
+      ],
+      beforeMarkdown.replace(
+        "before\n",
+        "before\n\n| x | y |\n| - | - |\n| 1 | 2 |\n",
+      ),
+    );
+  });
+
+  test("puts blocks with a rule beside the table", () => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      { at: at("b1"), external: { "text/html": "<p>x</p><hr>" } },
+      (b) => [b.p("before"), b.p("x"), b.hr(), table(b, ...rows), b.p("after")],
+      beforeMarkdown.replace("before\n", "before\n\nx\n\n---\n"),
+    );
+  });
+
+  test("puts a line with a tab in a cell as text", () => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      { at: at("b1"), external: { "text/plain": "x\ty" } },
+      (b) => [
+        b.p("before"),
+        table(b, ["a1", "a2"], ["bx\ty1", "b2"], ["c1", "c2"]),
+        b.p("after"),
+      ],
+      "before\n\n| a1   | a2 |\n| ---- | -- |\n| bx\ty1 | b2 |\n| c1   | c2 |\n\nafter",
+    );
+  });
+
+  test("does nothing without any text", () => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      { at: at("b1"), external: {} },
+      before,
+      beforeMarkdown,
+    );
+  });
+});

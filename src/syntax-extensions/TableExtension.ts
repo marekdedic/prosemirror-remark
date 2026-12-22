@@ -5,6 +5,7 @@ import type {
   NodeSpec,
   Node as ProseMirrorNode,
   Schema,
+  Slice,
 } from "prosemirror-model";
 import type { Processor } from "unified";
 import type { Node as UnistNode } from "unist";
@@ -33,6 +34,7 @@ import { tableToMarkdown } from "../utils/tableMarkdown";
 import { tableNormalizePlugin } from "../utils/tableNormalize";
 import { handleTablePaste } from "../utils/tablePaste";
 import { cellRect } from "../utils/tableSelection";
+import { parseTabSeparated } from "../utils/tabSeparated";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TableCellExtension } from "./TableCellExtension";
 import {
@@ -143,6 +145,11 @@ export class TableExtension extends NodeExtension<Table> {
       new Plugin({
         appendTransaction: keepCutCells,
         props: {
+          // ProseMirror goes on to the next parser after a null, but its types
+          // don't have it
+          clipboardTextParser: parseTabSeparated as unknown as (
+            ...args: Parameters<typeof parseTabSeparated>
+          ) => Slice,
           handleDrop: handleTableDrop,
           handleKeyDown: handleTableKey,
           handlePaste: handleTablePaste,
