@@ -194,6 +194,16 @@
   display: none;
 }
 
+/* The names of stacked popovers */
+.prosemirror-remark-link-editor-heading,
+.prosemirror-remark-image-editor-heading,
+.prosemirror-remark-table-editor-heading {
+  font-weight: bold;
+
+  /* eslint-disable-next-line css/use-baseline -- Only Chrome 66-68 lack it, and lose just the gap after the heading */
+  margin-inline-end: 1em; /* stylelint-disable-line plugin/no-unsupported-browser-features -- Only Chrome 66-68 lack it, and lose just the gap after the heading */
+}
+
 .prosemirror-remark-link-editor-href,
 .prosemirror-remark-link-editor-title,
 .prosemirror-remark-image-editor-src,

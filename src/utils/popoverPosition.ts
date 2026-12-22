@@ -2,10 +2,34 @@ import type { EditorView } from "prosemirror-view";
 
 import { isRightToLeft } from "./isRightToLeft";
 
-// The vertical extent of a block, in viewport coordinates
+// In viewport coordinates, as everything here
 export interface BlockBox {
   bottom: number;
   top: number;
+}
+
+export interface Box extends BlockBox {
+  left: number;
+  right: number;
+}
+
+export interface MeasuredPopover {
+  // Where the popover goes on its own
+  box: Box;
+  height: number;
+  // The anchor's line
+  line: BlockBox;
+  // Moves the popover's start edge and its top there
+  move(start: number, top: number): void;
+  // The top of where popovers can be seen
+  roomTop: number;
+  rtl: boolean;
+  // Whether the anchor, or any of its block, can be seen, rather than being
+  // scrolled out of the editor or a container around it
+  seen: boolean;
+  // Where the start edge of popovers of the given width goes for the anchor
+  startEdge(width: number): number;
+  width: number;
 }
 
 // A block whose top edge the anchor is
@@ -16,31 +40,22 @@ export interface PopoverBlock {
   keepClear: BlockBox | null;
 }
 
-interface Box {
-  bottom: number;
-  left: number;
-  right: number;
-  top: number;
-}
-
-// Moves a popover above the anchor's line, or below it where there's no room
-// above it in the viewport and the containers that clip it.
+// Measures a popover that goes above the anchor's line, or below it where
+// there's no room above it in the viewport and the containers that clip it.
 // For an anchor that's the top edge of a block element, which also gives the
 // anchor's direction, below it would cover the block, so the popover goes
 // below the block where that's in sight, and at the top of the visible area
 // otherwise, as for a tall block, or below what it's to keep clear there.
 // It's moved by margins from where it would be without them, which needs no
 // positioned container, and kept within the editor's width where it fits.
-// Returns whether the anchor, or any of the block, can be seen, rather than
-// being scrolled out of the editor or a container around it.
-export function positionPopover(
+export function measurePopover(
   view: EditorView,
   dom: HTMLElement,
   anchor: number,
   // The prefix of the custom properties the margins are passed in
   prefix: string,
   popoverBlock?: PopoverBlock,
-): boolean {
+): MeasuredPopover {
   // The popover narrows as its margin grows, so it's measured without one
   dom.style.setProperty(`--${prefix}-x`, "0px");
   const coords = view.coordsAtPos(anchor, 1);
@@ -58,13 +73,17 @@ export function positionPopover(
   const anchorRtl = isRightToLeft(
     popoverBlock?.element ?? view.domAtPos(anchor).node,
   );
-  const anchorX =
-    distance(anchorRtl ? coords.right : coords.left) -
-    (anchorRtl === rtl ? 0 : rect.width);
-  const x = Math.max(
-    distance(rtl ? bounds.right : bounds.left),
-    Math.min(anchorX, distance(rtl ? bounds.left : bounds.right) - rect.width),
-  );
+  const startEdge = (width: number): number => {
+    const x = Math.max(
+      distance(rtl ? bounds.right : bounds.left),
+      Math.min(
+        distance(anchorRtl ? coords.right : coords.left) -
+          (anchorRtl === rtl ? 0 : width),
+        distance(rtl ? bounds.left : bounds.right) - width,
+      ),
+    );
+    return rtl ? start - x : start + x;
+  };
   const clips = clipBoxes(view);
   const viewport = {
     bottom: dom.ownerDocument.defaultView?.innerHeight ?? Infinity,
@@ -78,8 +97,8 @@ export function positionPopover(
   );
   const above = coords.top - rect.height;
   const block = popoverBlock?.element.getBoundingClientRect();
-  const y =
-    (popoverBlock === undefined || block === undefined
+  const top =
+    popoverBlock === undefined || block === undefined
       ? above >= room.top
         ? above
         : coords.bottom
@@ -90,17 +109,42 @@ export function positionPopover(
           rect.height,
           room,
           visibleBox(viewport, clips),
-        )) -
-    (rect.top - marginTop);
-  dom.style.setProperty(`--${prefix}-x`, `${String(x)}px`);
-  dom.style.setProperty(`--${prefix}-y`, `${String(y)}px`);
-  const seen = block ?? coords;
-  return clips.every(
-    ({ box }) =>
-      seen.bottom > box.top &&
-      seen.top < box.bottom &&
-      coords.right >= box.left &&
-      coords.left <= box.right,
+        );
+  const edge = startEdge(rect.width);
+  const target = block ?? coords;
+  return {
+    box: {
+      bottom: top + rect.height,
+      left: rtl ? edge - rect.width : edge,
+      right: rtl ? edge : edge + rect.width,
+      top,
+    },
+    height: rect.height,
+    line: { bottom: coords.bottom, top: coords.top },
+    move: (x, y): void => {
+      dom.style.setProperty(`--${prefix}-x`, `${String(distance(x))}px`);
+      dom.style.setProperty(
+        `--${prefix}-y`,
+        `${String(y - (rect.top - marginTop))}px`,
+      );
+    },
+    roomTop: room.top,
+    rtl,
+    seen: clips.every(
+      ({ box }) =>
+        target.bottom > box.top &&
+        target.top < box.bottom &&
+        coords.right >= box.left &&
+        coords.left <= box.right,
+    ),
+    startEdge,
+    width: rect.width,
+  };
+}
+
+export function overlap(a: Box, b: Box): boolean {
+  return (
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   );
 }
 

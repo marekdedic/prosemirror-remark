@@ -117,10 +117,12 @@ This is display only: the document, the Markdown and the clipboard (which use `t
 
 #### Linked images
 
+**To be replaced by `design/popover-stacking.md`,** where both popovers show, stacked. That isn't implemented yet. Until then:
+
 An image can be inside a link (`[![alt](src)](href)`). When it's selected, the selection is both on an image and in a link, as `linkAtSelection` sees it. Two unfocused popovers at the same place would cover each other, so:
 
 - Only the image popover shows unfocused: the link popover doesn't show unfocused on a selected image while the image popover is on. With the image popover turned off, the link popover shows as for any selection in a link.
-- `Mod-K` opens the link popover as usual, on the selected image as on any selection in a link. The image popover then hides, since neither the editor nor the image popover has the focus.
+- `Mod-K` opens the link popover as usual, on the selected image as on any selection in a link. The image popover stays, and the two are stacked.
 - `Mod-K` in the image popover returns the focus to the editor and opens the link popover, so the link can be edited from there without a detour.
 
 #### Keys
@@ -170,5 +172,5 @@ drops the popover plugin and the `Enter` binding, keeping the commands and the n
 4. **`Enter` on a selected image opens the popover.** No global shortcut for inserting images.
 5. **Alt text comes right after the URL.**
 6. **No "Remove" button.** A selected image is deleted like any node.
-7. **On a linked image, the image popover shows; `Mod-K` opens the link popover.**
+7. **On a linked image, the image popover shows; `Mod-K` opens the link popover.** To be replaced by stacking both, see `design/popover-stacking.md`.
 8. **Pasted and dropped files are left to apps** for now.

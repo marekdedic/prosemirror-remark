@@ -209,7 +209,7 @@ describe("ImageEditorView", () => {
       expect(srcInput(fx).getAttribute("aria-label")).toBe("Adresa");
       expect(altInput(fx).getAttribute("aria-label")).toBe("Popis");
       expect(titleInput(fx).getAttribute("aria-label")).toBe("Název");
-      expect(popover(fx).querySelectorAll("span")).toHaveLength(0);
+      expect(popover(fx).querySelectorAll("label > span")).toHaveLength(0);
     });
 
     test("shows the selected image's attributes without taking the focus", () => {
@@ -901,14 +901,14 @@ describe("ImageEditorView", () => {
       expect(linkPopover(fx)?.hidden).toBe(false);
     });
 
-    test("`Mod-k` in the image popover opens the link popover", () => {
+    test("`Mod-k` in the image popover opens the link popover next to it", () => {
       const fx = render(linked, { node: 1 }, { others: [new LinkExtension()] });
       fx.editor.command(openImageEditor());
       pressKey(srcInput(fx), "k", { ctrlKey: true });
 
       expect(linkPopover(fx)?.hidden).toBe(false);
       expect(linkPopover(fx)?.contains(document.activeElement)).toBe(true);
-      expect(popover(fx).hidden).toBe(true);
+      expect(popover(fx).hidden).toBe(false);
     });
   });
 });

@@ -95,6 +95,8 @@ The default stylesheet makes the popover `position: absolute` without any offset
 
 #### When it shows
 
+How it shares space and focus with the image and table popovers is described in `design/popover-stacking.md`.
+
 - **Shown, unfocused,** whenever the editor has focus and the selection is in a link. Focus stays in the editor, so typing, arrow keys and shortcuts work as usual. It follows the caret from link to link and hides when the caret leaves.
 - **Focused,** after `Mod-K`, or when the user clicks or tabs into it. `Mod-K` focuses the URL field with its text selected. It also works with a selection that isn't in a link, or an empty caret outside one, to add a link: the popover then shows at the selection with empty fields. It stays visible while focus is anywhere inside it.
 - **Hidden** when focus leaves both the editor and the popover, and when the selection is no longer in a link (unless the popover has focus and is adding a link, see below). When no link can be set at the selection while the popover has the focus, as after an undo in the URL field moved the selection into a code block, the popover gives the focus back to the editor and hides: anything typed into it would be thrown away. It does that right after the update that found it, so that other plugin views don't see the focus move in the middle of one. An editor that isn't editable never shows it: it has no caret, and the popover has nothing to offer there except "Open", which the link itself does.

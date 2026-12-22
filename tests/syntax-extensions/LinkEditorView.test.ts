@@ -181,7 +181,7 @@ describe("LinkEditorView", () => {
 
       expect(hrefInput(fx).getAttribute("aria-label")).toBe("Adresa");
       expect(titleInput(fx).getAttribute("aria-label")).toBe("Název");
-      expect(popover(fx).querySelectorAll("span")).toHaveLength(0);
+      expect(popover(fx).querySelectorAll("label > span")).toHaveLength(0);
     });
 
     test("shows the URL and title of the link at the caret", () => {

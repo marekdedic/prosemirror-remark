@@ -104,6 +104,7 @@ describe("TableEditorView", () => {
           ];
         }),
       ).toStrictEqual([
+        ["prosemirror-remark-table-editor-heading", null, null],
         ["prosemirror-remark-table-editor-row", "group", "Row:"],
         ["prosemirror-remark-table-editor-column", "group", "Column:"],
         ["prosemirror-remark-table-editor-align", "group", "Align:"],
