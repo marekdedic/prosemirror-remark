@@ -742,6 +742,88 @@ describe("cut cells", () => {
   });
 });
 
+describe("tab-separated text", () => {
+  const outside = (content: PasteInput): string => {
+    const editor = mount(buildDoc(b.p()), (node) =>
+      TextSelection.create(node, 1),
+    );
+    editor.paste(content);
+    return pmu.serialize(editor.doc).trim();
+  };
+
+  test.each<[string, string, string]>([
+    ["rows", "x\ty\n1\t2\n", "| x | y |\n| - | - |\n| 1 | 2 |"],
+    [
+      "Windows line endings",
+      "x\ty\r\n1\t2\r\n",
+      "| x | y |\n| - | - |\n| 1 | 2 |",
+    ],
+    [
+      "empty cells at the edges",
+      "\tx\n1\t\n\t2",
+      "|   | x |\n| - | - |\n| 1 |   |\n|   | 2 |",
+    ],
+    [
+      "quoted cells",
+      'x\ty\n1\t"a ""b""\nc"\n"d"\t2',
+      '| x   | y       |\n| --- | ------- |\n| 1   | a "b" c |\n| "d" | 2       |',
+    ],
+    [
+      "Markdown syntax, kept literally",
+      "x\t*y*\n1\t2",
+      "| x | \\*y\\* |\n| - | ----- |\n| 1 | 2     |",
+    ],
+  ])("becomes a table with %s", (_, content, markdown) => {
+    expect(outside(content)).toBe(markdown);
+  });
+
+  test.each<[string, PasteInput]>([
+    ["a single line", "x\ty"],
+    ["rows of different lengths", "x\ty\n1"],
+    ["indented lines", "\tx\n\ty"],
+    ["a bulleted list", "-\tx\n-\ty"],
+    ["a numbered list", "1.\tx\n2.\ty"],
+    ["a list from a word processor", "•\tx\n•\ty"],
+    ["a plain-text paste", { plainText: true, text: "x\ty\n1\t2" }],
+  ])("stays as it is for %s", (_, content) => {
+    expect(outside(content)).not.toMatch(/\|/u);
+  });
+
+  test("a Markdown table with tabs is read as Markdown", () => {
+    expect(outside("|\tx\t|\ty\t|\n|\t-\t|\t-\t|")).toBe(
+      "| x | y |\n| - | - |",
+    );
+  });
+
+  test.each<[string, PasteInput, string]>([
+    [
+      "rows",
+      "x\ty\n1\t2",
+      "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n|  1 | 2  |",
+    ],
+    ["a line", "x\ty", "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n| c1 | c2 |"],
+    [
+      "a plain-text paste",
+      { html: "<p>z</p>", plainText: true, text: "x\ty" },
+      "| a1 | a2 |\n| -: | -- |\n|  x | y  |\n| c1 | c2 |",
+    ],
+  ])("fills cells with %s", (_, content, markdown) => {
+    const editor = mount(doc, text("b1", 1));
+    editor.paste(content);
+
+    expect(tableMarkdown(editor)).toBe(markdown);
+  });
+
+  test("stays literal in inline code", () => {
+    const node = buildDoc(b.p(b.code("ab")));
+    const editor = mount(node, text("ab", 1));
+    editor.paste("x\ty\n1\t2");
+
+    expect(editor.doc.textContent).toContain("x\ty");
+    expect(pmu.serialize(editor.doc)).not.toMatch(/\|/u);
+  });
+});
+
 describe("a table from another application", () => {
   test("in a `div` fills cells", () => {
     const editor = mount(doc, text("b1"));
