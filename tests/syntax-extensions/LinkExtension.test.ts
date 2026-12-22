@@ -256,6 +256,16 @@ describe("LinkExtension", () => {
       );
     });
 
+    test("matches an inline link directly after a URL", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "www.a.test/[[x](https://b.test)",
+        (b) => [b.p("www.a.test/", b.link({ href: "https://b.test" }, "x"))],
+        "www.a.test/[x](https://b.test)",
+      );
+    });
+
     test("matches an inline link with a title", () => {
       expect(fx).toTransformInlineInput(
         '[[text](https://a.test "A title")',
