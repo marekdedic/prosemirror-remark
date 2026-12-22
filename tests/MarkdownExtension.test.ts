@@ -610,6 +610,9 @@ test.each([
   ["[![alt](i.png)](https://a.test)\n", 1],
   ["\\*a\\*![alt](i.png) b\n", 4],
   ["\\*\\*a\\*\\*![alt](i.png) b\n", 6],
+  ["\\`\\`\\`js![alt](i.png)\n", 6],
+  ["\\~~~js![alt](i.png)\n", 6],
+  ["\\---![alt](i.png)\n", 4],
 ])("`Enter` on the image in %j edits it", (markdown, pos) => {
   const editor = renderProseMirror(pmu.parse(markdown), {
     editorProps: { plugins: pmu.plugins() },

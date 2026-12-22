@@ -359,6 +359,22 @@ test("typing in a bare URL changes its URL", () => {
   expect(pmu.serialize(editor.doc)).toBe("see <https://a.texst> now\n");
 });
 
+test("`Enter` on an image in a table cell edits it", () => {
+  const editor = renderProseMirror(
+    pmu.parse("| ![alt](i.png) |\n| --- |\n| b |\n"),
+    { editorProps: { plugins: pmu.plugins() } },
+  );
+  let pos = -1;
+  editor.doc.descendants((node, nodePos) => {
+    if (node.type.name === "image") {
+      pos = nodePos;
+    }
+  });
+  enterImageUrl(editor, pos, "b.png");
+
+  expect(pmu.serialize(editor.doc)).toContain("![alt](b.png)");
+});
+
 test("`Enter` on an image in a task list item edits it", () => {
   const editor = renderProseMirror(pmu.parse("* [ ] a ![alt](i.png)\n"), {
     editorProps: { plugins: pmu.plugins() },

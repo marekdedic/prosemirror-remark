@@ -5,8 +5,13 @@ import type {
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
-import type { Command, Plugin } from "prosemirror-state";
-import type { NodeViewConstructor } from "prosemirror-view";
+import type {
+  Command,
+  EditorState,
+  Plugin,
+  Transaction,
+} from "prosemirror-state";
+import type { EditorView, NodeViewConstructor } from "prosemirror-view";
 
 import {
   createProseMirrorNode,
@@ -47,6 +52,10 @@ export class ImageExtension extends NodeExtension<Image> {
 
   public override dependencies(): Array<Extension> {
     return [new ParagraphExtension()];
+  }
+
+  public override proseMirrorKeymap(): Record<string, Command> {
+    return this.editor ? { Enter: editSelectedImage } : {};
   }
 
   public override proseMirrorNodeName(): string {
@@ -174,4 +183,20 @@ export function setImage(attrs: {
     }
     return true;
   };
+}
+
+// Applies even when the popover can't take the focus, as splitBlock would
+// delete the image
+function editSelectedImage(
+  state: EditorState,
+  dispatch?: (tr: Transaction) => void,
+  view?: EditorView,
+): boolean {
+  if (imageAtSelection(state).image === null || view?.editable === false) {
+    return false;
+  }
+  if (dispatch !== undefined && view !== undefined) {
+    ImageEditorView.forView(view)?.focus();
+  }
+  return true;
 }

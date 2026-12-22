@@ -749,6 +749,31 @@ describe("ImageEditorView", () => {
       expect(fx.markdown()).toBe("* a ![alt](i.png) b");
     });
 
+    test("`Enter` replayed after a DOM change focuses the URL field", () => {
+      const fx = render(selected, { node: 3 });
+      const event = new KeyboardEvent("keydown", { key: "Enter" });
+
+      expect(fx.view.someProp("handleKeyDown", (f) => f(fx.view, event))).toBe(
+        true,
+      );
+      expect(document.activeElement).toBe(srcInput(fx));
+      expect(fx.markdown()).toBe('a ![alt](https://a.test/i.png "T") b');
+    });
+
+    test("an app's `Enter` binding comes before the one for a selected image", () => {
+      const enter = vi.fn<() => boolean>(() => true);
+      const fx = renderNodeView(new ImageExtension(), selected, [], {
+        plugins: [keymap({ Enter: enter })],
+      });
+      fx.view.focus();
+      fx.editor.setSelection(NodeSelection.create(fx.view.state.doc, 3));
+
+      expect(pressKey(fx.view.dom, "Enter")).toBe(false);
+      expect(enter).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).not.toBe(srcInput(fx));
+      expect(fx.markdown()).toBe('a ![alt](https://a.test/i.png "T") b');
+    });
+
     test("leaves `Enter` on a selected image alone in a read-only editor", () => {
       const fx = render(selected, { node: 3 }, { editable: () => false });
 

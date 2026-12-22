@@ -124,7 +124,7 @@
     "prosemirror-tables": "^1.8.5",
     "prosemirror-test-builder": "^1.1.1",
     "prosemirror-transform": "^1.13.0",
-    "prosemirror-unified": "^1.2.0",
+    "prosemirror-unified": "^1.2.1",
     "prosemirror-view": "^1.43.0",
     "rimraf": "^6.0.1",
     "rollup-plugin-webpack-stats": "^4.0.3",
