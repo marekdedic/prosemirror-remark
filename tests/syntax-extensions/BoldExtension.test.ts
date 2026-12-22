@@ -184,6 +184,9 @@ describe("BoldExtension", () => {
       ['<p><span style="font-weight: bold">Hello</span></p>'],
       ['<p><span style="font-weight: bolder">Hello</span></p>'],
       ['<p><span style="font-weight: 700">Hello</span></p>'],
+      ['<p><b style="font-weight: 500">Hello</b></p>'],
+      ['<p><b style="font-weight: inherit">Hello</b></p>'],
+      ['<p><strong style="font-style: normal">Hello</strong></p>'],
     ])("bold: %s", (html) => {
       expect(fx).toParseDOM(html, (b) => [b.p(b.strong("Hello"))]);
     });
@@ -191,8 +194,29 @@ describe("BoldExtension", () => {
     test.each([
       ['<p><span style="font-weight: normal">Hello</span></p>'],
       ['<p><span style="font-weight: 400">Hello</span></p>'],
+      ['<p><b style="font-weight: normal">Hello</b></p>'],
+      ['<p><b style="font-weight: 400">Hello</b></p>'],
+      ['<p><strong style="font-weight: normal">Hello</strong></p>'],
+      ['<p><strong style="font-weight: 300">Hello</strong></p>'],
     ])("not bold: %s", (html) => {
       expect(fx).toParseDOM(html, (b) => [b.p("Hello")]);
+    });
+
+    test.each([
+      ['<p><b>a<span style="font-weight: normal">b</span></b></p>'],
+      ['<p><b>a<span style="font-weight: 400">b</span></b></p>'],
+      ['<p><b>a<span style="font-weight: 300">b</span></b></p>'],
+      ['<p><b>a<span style="font-weight: lighter">b</span></b></p>'],
+      ['<p><b>a<strong style="font-weight: normal">b</strong></b></p>'],
+    ])("not bold inside bold: %s", (html) => {
+      expect(fx).toParseDOM(html, (b) => [b.p(b.strong("a"), "b")]);
+    });
+
+    test("text copied from Google Docs", () => {
+      expect(fx).toParseDOM(
+        '<b style="font-weight:normal;" id="docs-internal-guid-0"><p><span style="font-weight:400">plain </span><span style="font-weight:700">bold</span></p></b>',
+        (b) => [b.p("plain ", b.strong("bold"))],
+      );
     });
   });
 

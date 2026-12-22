@@ -232,6 +232,20 @@ describe("ItalicExtension", () => {
         (b) => [b.p("Hello")],
       );
     });
+
+    test.each([
+      ['<p><i style="font-style: normal">Hello</i></p>'],
+      ['<p><em style="font-style: normal">Hello</em></p>'],
+    ])("not italic: %s", (html) => {
+      expect(fx).toParseDOM(html, (b) => [b.p("Hello")]);
+    });
+
+    test.each([
+      ['<p><em>a<span style="font-style: normal">b</span></em></p>'],
+      ['<p><em>a<i style="font-style: normal">b</i></em></p>'],
+    ])("not italic inside italic: %s", (html) => {
+      expect(fx).toParseDOM(html, (b) => [b.p(b.em("a"), "b")]);
+    });
   });
 
   test("renders DOM", () => {
