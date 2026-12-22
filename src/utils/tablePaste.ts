@@ -16,11 +16,11 @@ import { ensureEdgeParagraphs } from "./tableNormalize";
 import { tableDepth } from "./tableRole";
 import { inCell, textOutsideTables } from "./tableSelection";
 import {
+  codeText,
   containsTable,
   fitsCell,
   hasLineEnding,
   pasteGrid,
-  plainText,
   tableBetweenBlanks,
   textFromCell,
   toGrid,
@@ -128,9 +128,10 @@ function pasteIntoCode(view: EditorView, content: Fragment): boolean {
   if (!containsTable(content)) {
     return false;
   }
+  const { selection, tr } = view.state;
   dispatchPaste(
     view,
-    view.state.tr.insertText(content.content.map(plainText).join("\n")),
+    tr.insertText(codeText(content, selection.$from, selection.$to)),
   );
   return true;
 }

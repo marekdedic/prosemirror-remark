@@ -4,6 +4,7 @@ import type { Transaction } from "prosemirror-state";
 import {
   Fragment,
   type Node as ProseMirrorNode,
+  type ResolvedPos,
   type Schema,
   Slice,
 } from "prosemirror-model";
@@ -17,6 +18,23 @@ import { cellPos, type CellRect } from "./tableSelection";
 // What pasting into tables and dropping on them share
 
 export type Grid = Array<Array<TableCellSource>>;
+
+// The content as text for a code block. A selection over a table takes in the edges
+// of the paragraphs around it, which would add a blank line where the code already
+// has a line ending, but otherwise keep the table on its own lines.
+export function codeText(
+  content: Fragment,
+  $from: ResolvedPos,
+  $to: ResolvedPos,
+): string {
+  const text = content.content.map(plainText).join("\n");
+  const before = $from.parent.textContent.slice(0, $from.parentOffset);
+  const after = $to.parent.textContent.slice($to.parentOffset);
+  return text.slice(
+    /(?:^|\n)$/u.test(before) && text.startsWith("\n") ? 1 : 0,
+    /^(?:\n|$)/u.test(after) && text.endsWith("\n") ? -1 : undefined,
+  );
+}
 
 export function containsTable(content: Fragment): boolean {
   return content.content.some(
@@ -99,22 +117,6 @@ export function pasteGrid(
       cellPos(tr.doc, tablePos, areaBottom - 1, areaRight - 1),
     ),
   );
-}
-
-export function plainText(node: ProseMirrorNode): string {
-  if (isTable(node)) {
-    return node.children
-      .map((row) => row.children.map((cell) => cell.textContent).join("\t"))
-      .join("\n");
-  }
-  if (node.isTextblock) {
-    return node.textBetween(0, node.content.size, null, (leaf) =>
-      leaf.type.name === "hard_break" ? "\n" : leaf.textContent,
-    );
-  }
-  return node.isInline || node.isLeaf
-    ? node.textContent
-    : node.children.map(plainText).join("\n");
 }
 
 // A selection over a table takes in the edges of the paragraphs around it
@@ -216,4 +218,20 @@ function isBlankParagraph(node: ProseMirrorNode): boolean {
         (child.isText && !/\S/u.test(child.text ?? "")),
     )
   );
+}
+
+function plainText(node: ProseMirrorNode): string {
+  if (isTable(node)) {
+    return node.children
+      .map((row) => row.children.map((cell) => cell.textContent).join("\t"))
+      .join("\n");
+  }
+  if (node.isTextblock) {
+    return node.textBetween(0, node.content.size, null, (leaf) =>
+      leaf.type.name === "hard_break" ? "\n" : leaf.textContent,
+    );
+  }
+  return node.isInline || node.isLeaf
+    ? node.textContent
+    : node.children.map(plainText).join("\n");
 }

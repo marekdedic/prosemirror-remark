@@ -580,6 +580,28 @@ describe("a grid outside a table", () => {
     },
   );
 
+  test.each([
+    ["at the start", 0, "x1\tx2\ny1\ty2\nab\ncd"],
+    ["inside a line", 1, "a\nx1\tx2\ny1\ty2\nb\ncd"],
+    ["at the end of a line", 2, "ab\nx1\tx2\ny1\ty2\ncd"],
+    ["at the start of a line", 3, "ab\nx1\tx2\ny1\ty2\ncd"],
+    ["at the end", 5, "ab\ncd\nx1\tx2\ny1\ty2"],
+  ])(
+    "a table copied with the edges around it gets its own lines %s of code",
+    (_, offset, expected) => {
+      const editor = mount(buildDoc(b.code_block("ab\ncd"), b.p("e")), (node) =>
+        TextSelection.create(node, 1 + offset),
+      );
+      editor.paste({
+        html: "<p></p><table><tr><td>x1</td><td>x2</td></tr><tr><td>y1</td><td>y2</td></tr></table><p></p>",
+      });
+
+      expect(editor.doc).toEqualProseMirrorNode(
+        buildDoc(b.code_block(expected), b.p("e")),
+      );
+    },
+  );
+
   test("a table with a caption is pasted after it", () => {
     const editor = mount(buildDoc(b.p("ab"), b.p(), b.p("cd")), (node) =>
       TextSelection.create(node, 5),
