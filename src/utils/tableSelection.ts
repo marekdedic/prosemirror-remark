@@ -53,7 +53,9 @@ export function cellRect(state: EditorState): CellRect | null {
 // The cells the selection is in. Null for a table selected as a node, whose keys
 // are left to other handlers as for any selected node, and in a table that isn't
 // rectangular, which can't be edited until it's fixed.
-export function inCell({ selection }: EditorState): CellRect | null {
+export function inCell({
+  selection,
+}: Pick<EditorState, "selection">): CellRect | null {
   const anchor = cellAt(
     selection instanceof CellSelection
       ? selection.$anchorCell

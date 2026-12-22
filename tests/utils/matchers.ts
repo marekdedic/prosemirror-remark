@@ -29,7 +29,7 @@ import type {
   UnistLike,
 } from "./fixture";
 
-import { handleTextInput } from "./input";
+import { drop, type DropInput, handleTextInput } from "./input";
 
 export type EditorSelection =
   ((doc: ProseMirrorNode) => Selection) | TesterSelection;
@@ -531,6 +531,29 @@ expect.extend({
     );
   },
 
+  toTransformDrop(
+    this: MatcherState,
+    fx: ExtensionFixture<UnistLike>,
+    before: Build<Array<BuiltNode>>,
+    selection: EditorSelection,
+    input: DropInput,
+    after: Build<Array<BuiltNode>>,
+    markdownOutput: string,
+  ): SyncMatcherResult {
+    return runEditorInput(
+      fx,
+      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      selection,
+      (editor) => {
+        drop(editor, input);
+        return { message: () => "expected the drop to apply", pass: true };
+      },
+      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      markdownOutput,
+      this,
+    );
+  },
+
   toTransformInlineInput(
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
@@ -669,6 +692,33 @@ expect.extend({
     );
   },
 
+  toUndoDrop(
+    this: MatcherState,
+    fx: ExtensionFixture<UnistLike>,
+    before: Build<Array<BuiltNode>>,
+    selection: EditorSelection,
+    input: DropInput,
+    after: Build<Array<BuiltNode>>,
+    markdownOutput: string,
+  ): SyncMatcherResult {
+    return runEditorInput(
+      fx,
+      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      selection,
+      (editor) => {
+        drop(editor, input);
+        if (!editor.command(undo)) {
+          return { message: () => "expected undo to apply", pass: false };
+        }
+        return { message: () => "expected undo not to apply", pass: true };
+      },
+      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      markdownOutput,
+      this,
+      [history()],
+    );
+  },
+
   toUndoPaste(
     this: MatcherState,
     fx: ExtensionFixture<UnistLike>,
@@ -745,6 +795,13 @@ interface ExtensionMatchers<R> {
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): R;
+  toTransformDrop(
+    before: Build<Array<BuiltNode>>,
+    selection: EditorSelection,
+    input: DropInput,
+    after: Build<Array<BuiltNode>>,
+    markdownOutput: string,
+  ): R;
   toTransformInlineInput(
     editorInput: string,
     contents: Build<Array<BuiltNode>>,
@@ -768,6 +825,13 @@ interface ExtensionMatchers<R> {
     before: Build<Array<BuiltNode>>,
     selection: EditorSelection,
     text: string,
+    after: Build<Array<BuiltNode>>,
+    markdownOutput: string,
+  ): R;
+  toUndoDrop(
+    before: Build<Array<BuiltNode>>,
+    selection: EditorSelection,
+    input: DropInput,
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): R;

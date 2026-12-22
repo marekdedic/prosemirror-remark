@@ -301,7 +301,7 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
   - `table_row`, containing `table_cell`s.
   - Cells contain inline nodes in the `table_inline` group, which are `text`, `image` and `html_inline`. To allow your own inline node in cells, add the group to its spec: `group: "inline table_inline"`. When serialized, it has to stay on one line.
 - **HTML:** `<table class="prosemirror-remark-table">` with a `<tbody>`, the header in `<th>`s with an `align` attribute, and other cells in `<td>`s. With `pmu.plugins()`, these get the `align` of their column too. Styled by the default stylesheet, `prosemirror-remark/style.css`.
-- **Plugins:** `tableEditing()` from [`prosemirror-tables`](https://github.com/ProseMirror/prosemirror-tables) for cell selections, and the package's own, which handle keys and pasting in tables and keep every row as long as the header. They're part of `pmu.plugins()`, so don't add `tableEditing()` yourself.
+- **Plugins:** `tableEditing()` from [`prosemirror-tables`](https://github.com/ProseMirror/prosemirror-tables) for cell selections, and the package's own, which handle keys, pasting and dropping in tables and keep every row as long as the header. They're part of `pmu.plugins()`, so don't add `tableEditing()` yourself.
 - **Keyboard shortcuts:**
   - `Enter` in a cell moves to the cell below, adding a row after the last one. With a modifier, it does nothing.
   - `Tab` selects the content of the next cell, adding a row after the last one, and `Shift-Tab` that of the previous cell. In the first cell, `Shift-Tab` is left to the browser, so that the focus can leave the editor.
