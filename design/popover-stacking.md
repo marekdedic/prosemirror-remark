@@ -1,13 +1,13 @@
 # Design: stacking the popovers
 
-Status: accepted; implemented, except for showing the link popover on a linked image without `Mod-K` and the image popover's description
+Status: accepted; implemented
 
 ## Problem
 
-The link, image and table popovers (`design/link-editing.md`, `design/image-editing.md`, `design/tables.md`) are placed independently, so when several apply at once, they can cover each other ([#1299](https://github.com/marekdedic/prosemirror-remark/issues/1299)):
+Before this design, the link, image and table popovers (`design/link-editing.md`, `design/image-editing.md`, `design/tables.md`) were placed independently, so when several applied at once, they could cover each other ([#1299](https://github.com/marekdedic/prosemirror-remark/issues/1299)):
 
-- On a linked image, only the image popover shows. Nothing in it says that the image is linked, and the link can only be edited with `Mod-K`, which touch keyboards don't have.
-- For a link in a table's first row, the table popover covers the link popover, so its controls can't be clicked. In a narrow editor, where the table popover wraps, that also happens in the second row.
+- On a linked image, only the image popover showed. Nothing in it said that the image was linked, and the link could only be edited with `Mod-K`, which touch keyboards don't have.
+- For a link in a table's first row, the table popover covered the link popover, so its controls couldn't be clicked. In a narrow editor, where the table popover wraps, that also happened in the second row.
 
 ## Goals
 
@@ -55,7 +55,7 @@ The text is the popover's accessible name (`linkEditor`, `imageEditor`, `tableEd
 
 ### Accessibility
 
-`Enter` on a linked image goes to the image popover, so its `group` gets a description with the link's URL ("Linked to …", a new text). The link popover follows it in the `Tab` order. Nothing is announced when the popovers appear, as before.
+`Enter` on a linked image goes to the image popover, so its `group` gets a description with the link's URL ("Linked to: …", with the new text `imageLinkedTo`), unless the URL is empty. It doesn't depend on whether the link popover is on. The link popover follows it in the `Tab` order. Nothing is announced when the popovers appear, as before.
 
 ### Implementation
 

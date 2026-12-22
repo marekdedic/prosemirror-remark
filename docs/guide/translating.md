@@ -54,6 +54,7 @@ The `…AriaLabel` keys are used only for fields and groups without a visible la
 | `linkOpen`                     | "Open"             | The link editor's link to the URL                |
 | `linkRemove`                   | "Remove"           | The link editor's button that removes the link   |
 | `imageEditor`                  | "Image"            | The image editor's name                          |
+| `imageLinkedTo`                | "Linked to:"       | Read out before the URL of a linked image's link |
 | `imageURL`                     | "URL:"             | The image editor's URL field's label             |
 | `imageURLAriaLabel`            | "URL"              | Its accessible name without a label              |
 | `imageURLPlaceholder`          | "none"             | Its placeholder                                  |

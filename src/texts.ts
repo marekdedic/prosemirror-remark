@@ -16,6 +16,8 @@ export interface Texts {
   imageAltPlaceholder: string;
   /** The image editor's accessible name, shown while it's stacked */
   imageEditor: string;
+  /** Read out before the URL of a linked image's link */
+  imageLinkedTo: string;
   imageTitle: string;
   imageTitleAriaLabel: string;
   imageTitlePlaceholder: string;
@@ -77,6 +79,7 @@ const defaultTexts: Texts = {
   imageAltAriaLabel: "Alt text",
   imageAltPlaceholder: "none",
   imageEditor: "Image",
+  imageLinkedTo: "Linked to:",
   imageTitle: "Title:",
   imageTitleAriaLabel: "Title",
   imageTitlePlaceholder: "none",
