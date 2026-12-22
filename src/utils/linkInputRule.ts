@@ -115,8 +115,7 @@ export function linkInputRule(markType: MarkType): InputRule {
         link.contentEnd === null ||
         (input.text.startsWith("<", link.start) &&
           inUnfinishedLink(input.text, link.start)) ||
-        input.textblockStart + link.contentEnd > input.from ||
-        literalRunsInto(input.text, link)
+        input.textblockStart + link.contentEnd > input.from
       ) {
         return null;
       }
@@ -192,25 +191,6 @@ function isTextRun(
     text &&= !node.isInline || node.isText;
   });
   return text;
-}
-
-// Whether a GFM literal before the link runs into it, as in
-// www.example.com/[text](url), so that GFM doesn't read the link
-function literalRunsInto(text: string, link: ParsedLink): boolean {
-  const word =
-    text
-      .slice(0, link.start)
-      .split(/[\s\ufffc]/u)
-      .pop() ?? "";
-  if (!/w{3}\.|https?:\/\/|@/iu.test(word)) {
-    return false;
-  }
-  const gfmLink = parseLastLink(
-    markdownInlineAutolinkLiteralParser(),
-    text,
-    link.mark.type,
-  );
-  return gfmLink?.start !== link.start || gfmLink.end !== link.end;
 }
 
 // Whether the textblock allows the mark and no mark between from and to

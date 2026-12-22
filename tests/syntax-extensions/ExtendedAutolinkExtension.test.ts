@@ -187,13 +187,13 @@ describe("ExtendedAutolinkExtension", () => {
       );
     });
 
-    test("does not match an inline link that a literal runs into", () => {
+    test("lets an inline link follow a literal directly", () => {
       expect(fx).toTransformInput(
         (b) => [b.p("<cursor>")],
         "cursor",
         "www.a.test/[[x](https://b.test)",
-        (b) => [b.p("www.a.test/[x](https://b.test)")],
-        "www\\.a.test/\\[x]\\(https\\://b.test)",
+        (b) => [b.p("www.a.test/", b.link({ href: "https://b.test" }, "x"))],
+        "www\\.a.test/[x](https://b.test)",
       );
     });
 
