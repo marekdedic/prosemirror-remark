@@ -25,12 +25,15 @@ import {
 } from "../utils/imageEditorState";
 import { setImageTransaction } from "../utils/imageTransaction";
 import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
+import { linkAtSelection, linkAttrs } from "../utils/linkRange";
 import {
   normaliseHref,
   normaliseTitle,
   stripTypedHref,
 } from "../utils/linkTransaction";
 import { isLinkKey } from "../utils/modShortcut";
+import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
+import { uniqueId } from "../utils/uniqueId";
 import { ImageView } from "./ImageView";
 import { openLinkEditor } from "./LinkExtension";
 
@@ -51,6 +54,9 @@ export class ImageEditorView extends EditorPopover {
   // The image at the selection, as of the last render. Only kept up to date
   // while the editor or the popover has the focus.
   private image: ImageAtSelection = { applies: false, image: null };
+  // Where a linked image's link goes, as the popover's description
+  private readonly linkedTo: HTMLElement;
+  private readonly linkedToText: string;
   // Whether the plugin state holds an image this popover inserted while it
   // has had the focus
   private ownsInserted = false;
@@ -106,6 +112,19 @@ export class ImageEditorView extends EditorPopover {
       placeholder: texts.imageTitlePlaceholder,
     });
 
+    this.linkedToText = texts.imageLinkedTo;
+    this.linkedTo = doc.createElement("span");
+    this.linkedTo.setAttribute(
+      "class",
+      "prosemirror-remark-image-editor-linked-to",
+    );
+    this.linkedTo.setAttribute(
+      "id",
+      uniqueId("prosemirror-remark-image-editor-linked-to"),
+    );
+    this.linkedTo.hidden = true;
+
+    this.dom.appendChild(this.linkedTo);
     this.dom.appendChild(this.src.dom);
     this.dom.appendChild(this.alt.dom);
     this.dom.appendChild(this.title.dom);
@@ -208,7 +227,10 @@ export class ImageEditorView extends EditorPopover {
     );
   }
 
-  protected renderFields(): void {
+  protected renderFields(changed: boolean): void {
+    if (changed) {
+      this.renderLinkedTo();
+    }
     this.src.render();
     this.alt.render();
     this.title.render();
@@ -272,6 +294,22 @@ export class ImageEditorView extends EditorPopover {
     return this.ownsInserted
       ? presentPos(imageEditorKey.getState(this.view.state)?.inserted)
       : null;
+  }
+
+  private renderLinkedTo(): void {
+    const href =
+      this.image.image === null
+        ? null
+        : linkAttrs(linkAtSelection(this.view.state).range).href;
+    const linked = href !== null && href !== "";
+    this.linkedTo.textContent = linked
+      ? `${this.linkedToText} ${href}`.trim()
+      : "";
+    setOrRemoveAttribute(
+      this.dom,
+      "aria-describedby",
+      linked ? this.linkedTo.id : null,
+    );
   }
 
   private setImage(attrs: Partial<ImageAttrs>): boolean {

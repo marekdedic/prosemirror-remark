@@ -17,7 +17,11 @@ import {
   openImageEditor,
 } from "../../src/syntax-extensions/ImageExtension";
 import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
+import {
+  LinkExtension,
+  removeLink,
+  setLink,
+} from "../../src/syntax-extensions/LinkExtension";
 import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
@@ -45,6 +49,13 @@ function control<T extends HTMLElement>(
     throw new Error(`The popover has no ${selector}`);
   }
   return element;
+}
+
+function description(fx: NodeViewFixture): string | null {
+  const id = popover(fx).getAttribute("aria-describedby");
+  return id === null
+    ? null
+    : (document.getElementById(id)?.textContent ?? null);
 }
 
 function image(fx: NodeViewFixture): HTMLImageElement | null {
@@ -884,11 +895,67 @@ describe("ImageEditorView", () => {
   describe("linked images", () => {
     const linked = "[![alt](i.png)](https://a.test)\n";
 
-    test("shows only the image popover on a selected linked image", () => {
+    test("shows both popovers on a selected linked image", () => {
       const fx = render(linked, { node: 1 }, { others: [new LinkExtension()] });
 
       expect(popover(fx).hidden).toBe(false);
-      expect(linkPopover(fx)?.hidden).toBe(true);
+      expect(linkPopover(fx)?.hidden).toBe(false);
+      expect(fx.view.hasFocus()).toBe(true);
+    });
+
+    test("shows only the image popover with the link editor turned off", () => {
+      const fx = render(
+        linked,
+        { node: 1 },
+        { others: [new LinkExtension({ editor: false })] },
+      );
+
+      expect(popover(fx).hidden).toBe(false);
+      expect(linkPopover(fx)).toBeNull();
+      expect(description(fx)).toBe("Linked to: https://a.test");
+    });
+
+    test("describes the image popover by the link, following its changes", () => {
+      const fx = render(linked, { node: 1 }, { others: [new LinkExtension()] });
+
+      expect(description(fx)).toBe("Linked to: https://a.test");
+
+      fx.editor.command(setLink({ href: "https://b.test" }));
+
+      expect(description(fx)).toBe("Linked to: https://b.test");
+
+      fx.editor.command(removeLink());
+
+      expect(description(fx)).toBeNull();
+    });
+
+    test.each(["![alt](i.png)\n", "[![alt](i.png)](<>)\n"])(
+      "doesn't describe the image popover on %j",
+      (markdown) => {
+        const fx = render(
+          markdown,
+          { node: 1 },
+          { others: [new LinkExtension()] },
+        );
+
+        expect(popover(fx).hidden).toBe(false);
+        expect(description(fx)).toBeNull();
+      },
+    );
+
+    test("translates the description", () => {
+      const fx = render(
+        linked,
+        { node: 1 },
+        {
+          extension: new ImageExtension({
+            texts: { imageLinkedTo: "Odkazuje na:" },
+          }),
+          others: [new LinkExtension()],
+        },
+      );
+
+      expect(description(fx)).toBe("Odkazuje na: https://a.test");
     });
 
     test("shows the link popover on a selected linked image with the image editor turned off", () => {
@@ -901,7 +968,7 @@ describe("ImageEditorView", () => {
       expect(linkPopover(fx)?.hidden).toBe(false);
     });
 
-    test("`Mod-k` in the image popover opens the link popover next to it", () => {
+    test("`Mod-k` in the image popover focuses the link popover", () => {
       const fx = render(linked, { node: 1 }, { others: [new LinkExtension()] });
       fx.editor.command(openImageEditor());
       pressKey(srcInput(fx), "k", { ctrlKey: true });
