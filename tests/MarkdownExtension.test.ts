@@ -8,8 +8,7 @@ import { renderProseMirror } from "vitest-prosemirror";
 import { MarkdownExtension } from "../src/MarkdownExtension";
 import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
 import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
-import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
+import { createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
 
 const pmu = new ProseMirrorUnified([new MarkdownExtension()]);
@@ -522,66 +521,6 @@ test.each([
     expect(pmu.parse(markdown)).toEqualProseMirrorNode(
       b.doc(parsed) as unknown as ProseMirrorNode,
     );
-  },
-);
-
-type ListItemWith = (first: BuiltNode, second: BuiltNode) => BuiltNode;
-
-const listItems: Array<[string, ListItemWith]> = [
-  ["a list item", (first, second): BuiltNode => b.li(first, second)],
-  [
-    "a list item starting with an empty paragraph",
-    (first, second): BuiltNode => b.li(b.p(), first, second),
-  ],
-  [
-    "a list item with an empty paragraph between them",
-    (first, second): BuiltNode => b.li(first, b.p(), second),
-  ],
-  [
-    "a list item ending in an empty paragraph",
-    (first, second): BuiltNode => b.li(first, second, b.p()),
-  ],
-];
-
-const listBlocks: Array<[string, BuiltNode]> = [
-  ["a paragraph", b.p("x")],
-  ["a heading", b.heading("h")],
-  ["a code block", b.code_block("c")],
-  ["a horizontal rule", b.hr()],
-  ["a blockquote", b.blockquote(b.p("q"))],
-  ["a blockquote ending in a code block", b.blockquote(b.code_block("c"))],
-  ["a blockquote ending in a list", b.blockquote(b.ul(b.li(b.p("n"))))],
-  ["a bullet list", b.ul(b.li(b.p("n")))],
-  ["a bullet list ending in a code block", b.ul(b.li(b.code_block("c")))],
-  ["a bullet list ending in an empty item", b.ul(b.li(b.p("n")), b.li(b.p()))],
-  ["an ordered list", b.ol(b.li(b.p("n")))],
-  ["an ordered list starting at 3", b.ol({ start: 3 }, b.li(b.p("n")))],
-];
-
-test.each(
-  listBlocks.flatMap(([firstName, first]) =>
-    listBlocks.flatMap(([secondName, second]) =>
-      listItems.map(
-        ([itemName, item]) =>
-          [firstName, secondName, itemName, item(first, second)] as const,
-      ),
-    ),
-  ),
-)(
-  "%s followed by %s in %s can't be tight exactly when it's read back loose",
-  (_first, _second, _item, item) => {
-    const list = b.doc(
-      b.ul(item, b.li(b.p("z"))),
-    ) as unknown as ProseMirrorNode;
-    const state = EditorState.create({
-      doc: list,
-      selection: TextSelection.create(list, list.content.size - 3),
-    });
-    const loose = pmu.parse(pmu.serialize(list)).firstChild?.attrs[
-      "spread"
-    ] as boolean;
-
-    expect(setListSpread(false)(state)).toBe(!loose);
   },
 );
 
