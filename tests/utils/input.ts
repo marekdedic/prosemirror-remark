@@ -6,13 +6,14 @@ export interface DropInput {
   at: FindPosition;
   copy?: boolean;
   dragged?: string;
+  external?: Record<string, string>;
 }
 
 type FindPosition = (doc: ProseMirrorNode) => number;
 
 export function drop(
   editor: ProseMirrorEditor,
-  { at, copy = false, dragged }: DropInput,
+  { at, copy = false, dragged, external }: DropInput,
 ): void {
   editor.command((state, _dispatch, view) => {
     if (view === undefined) {
@@ -26,7 +27,7 @@ export function drop(
       });
     };
     const fire = (type: string, target: Element): void => {
-      const data = new Map<string, string>();
+      const data = new Map(Object.entries(external ?? {}));
       target.dispatchEvent(
         Object.assign(
           new MouseEvent(type, {
@@ -49,11 +50,13 @@ export function drop(
         ),
       );
     };
-    pointAt(dragged === undefined ? state.selection.from : -1);
-    fire(
-      "dragstart",
-      dragged === undefined ? view.dom : editor.element(dragged),
-    );
+    if (external === undefined) {
+      pointAt(dragged === undefined ? state.selection.from : -1);
+      fire(
+        "dragstart",
+        dragged === undefined ? view.dom : editor.element(dragged),
+      );
+    }
     pointAt(at(state.doc));
     fire("drop", view.dom);
     return true;
