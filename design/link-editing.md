@@ -95,7 +95,7 @@ The default stylesheet makes the popover `position: absolute` without any offset
 
 #### When it shows
 
-How it shares space and focus with the image and table popovers will change with `design/popover-stacking.md`, which isn't implemented yet.
+How it shares space and focus with the image and table popovers is described in `design/popover-stacking.md`.
 
 - **Shown, unfocused,** whenever the editor has focus and the selection is in a link. Focus stays in the editor, so typing, arrow keys and shortcuts work as usual. It follows the caret from link to link and hides when the caret leaves.
 - **Focused,** after `Mod-K`, or when the user clicks or tabs into it. `Mod-K` focuses the URL field with its text selected. It also works with a selection that isn't in a link, or an empty caret outside one, to add a link: the popover then shows at the selection with empty fields. It stays visible while focus is anywhere inside it.

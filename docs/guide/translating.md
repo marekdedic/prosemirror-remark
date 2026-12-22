@@ -44,7 +44,7 @@ The `…AriaLabel` keys are used only for fields and groups without a visible la
 | `codeBlockMeta`                | "Meta:"            | The code block `meta` field's label              |
 | `codeBlockMetaAriaLabel`       | "Meta"             | Its accessible name without a label              |
 | `codeBlockMetaPlaceholder`     | "none"             | Its placeholder                                  |
-| `linkEditor`                   | "Link"             | The link editor's accessible name                |
+| `linkEditor`                   | "Link"             | The link editor's name                           |
 | `linkURL`                      | "URL:"             | The link editor's URL field's label              |
 | `linkURLAriaLabel`             | "URL"              | Its accessible name without a label              |
 | `linkURLPlaceholder`           | "none"             | Its placeholder                                  |
@@ -53,7 +53,7 @@ The `…AriaLabel` keys are used only for fields and groups without a visible la
 | `linkTitlePlaceholder`         | "none"             | Its placeholder                                  |
 | `linkOpen`                     | "Open"             | The link editor's link to the URL                |
 | `linkRemove`                   | "Remove"           | The link editor's button that removes the link   |
-| `imageEditor`                  | "Image"            | The image editor's accessible name               |
+| `imageEditor`                  | "Image"            | The image editor's name                          |
 | `imageURL`                     | "URL:"             | The image editor's URL field's label             |
 | `imageURLAriaLabel`            | "URL"              | Its accessible name without a label              |
 | `imageURLPlaceholder`          | "none"             | Its placeholder                                  |
@@ -63,7 +63,7 @@ The `…AriaLabel` keys are used only for fields and groups without a visible la
 | `imageTitle`                   | "Title:"           | The image editor's title field's label           |
 | `imageTitleAriaLabel`          | "Title"            | Its accessible name without a label              |
 | `imageTitlePlaceholder`        | "none"             | Its placeholder                                  |
-| `tableEditor`                  | "Table"            | The table editor's accessible name               |
+| `tableEditor`                  | "Table"            | The table editor's name                          |
 | `tableRow`                     | "Row:"             | The table editor's row buttons' label            |
 | `tableRowAriaLabel`            | "Row"              | Its accessible name without a label              |
 | `tableRowAddAbove`             | "Add above"        | The button that adds a row above                 |

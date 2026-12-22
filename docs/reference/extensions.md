@@ -183,7 +183,7 @@ Inline links (`[text](https://example.com "title")`) and autolinks (`<https://ex
   - With a selection that isn't a link, `Mod-k` opens the popover with empty fields, and typing a URL adds a link over the selection. Editing the URL never changes the link's text, except at an empty caret: there, typing a URL inserts it as a link, and further edits change the inserted text along with it until the popover is closed. The title field is disabled until there's a link.
   - "Open" links to the URL in a new tab, only for `http:`, `https:` and `mailto:` URLs and relative ones. For any other URL, such as `javascript:`, it has no `href` and `aria-disabled="true"`. "Remove" removes the link, or, as `removeLink()` does, the links within a selection.
   - `Mod-k` focuses the URL field. In the popover, `Enter`, `Escape` and `Mod-k` return to the text, `ArrowDown` moves from the URL to the title and `ArrowUp` back, and undo and redo use the editor's history.
-  - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor.
+  - The popover is hidden while neither the editor nor any of its popovers has the focus, and in a read-only editor. Where it would overlap another of the popovers, they're [stacked](#stacked-popovers).
   - The text shown above is the English default, and can be [translated](/guide/translating). A label translated to `""` is left out with its `<span>`, and the field's `<input>` gets an `aria-label` instead.
   - The default stylesheet, `prosemirror-remark/style.css`, places it above the link with margins from where it's inserted, which the popover sets as `--prosemirror-remark-link-editor-x` and `--prosemirror-remark-link-editor-y`, and keeps it within the editor's width. Without it, the popover is a plain block below the editor.
   - Turn it off with `new LinkExtension({ editor: false })`, for example to build your own link UI with the commands below. With a bundle, pass the option to it instead: `new GFMExtension({ link: { editor: false } })`. See [Bundle options](/reference/bundles#options).
@@ -242,8 +242,8 @@ Images (`![alt](image.png "title")`). Includes `ParagraphExtension`.
   - At an empty caret, `openImageEditor()` opens the popover with empty fields, and typing a URL inserts an image and selects it. Clearing the URL again removes that image. The alt text and title fields are disabled until there's an image.
   - There's no "Remove": `Backspace` or `Delete` removes the selected image.
   - `Enter` on a selected image focuses the URL field. In the popover, `Enter` and `Escape` return to the editor with the image selected, `ArrowDown` and `ArrowUp` move between the fields, and undo and redo use the editor's history.
-  - On an image inside a link, only the image editor shows. `Mod-k`, in the editor or in the image editor, opens the link editor.
-  - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor. The default stylesheet places it as it places the link editor, with `--prosemirror-remark-image-editor-x` and `--prosemirror-remark-image-editor-y`.
+  - On an image inside a link, only the image editor shows until `Mod-k`, in the editor or in the image editor, opens the link editor next to it.
+  - The popover is hidden while neither the editor nor any of its popovers has the focus, and in a read-only editor. Where it would overlap another of the popovers, they're [stacked](#stacked-popovers). The default stylesheet places it as it places the link editor, with `--prosemirror-remark-image-editor-x` and `--prosemirror-remark-image-editor-y`.
   - The text shown above is the English default, and can be [translated](/guide/translating). A label translated to `""` is left out with its `<span>`, and the field's `<input>` gets an `aria-label` instead.
   - Turn it off with `new ImageExtension({ editor: false })`, or `{ image: { editor: false } }` with a bundle.
 - **Pasting and dropping image files** isn't handled, as files need to be uploaded somewhere first. Handle it in your app, with `handlePaste` or `handleDrop` uploading the file and running `setImage({ src })` with its URL.
@@ -338,8 +338,8 @@ Tables. Includes `ParagraphExtension`, and `TableHeaderRowExtension`, `TableRowE
   - The buttons are in labelled groups, for rows, columns and alignment. Each button's visible text is short, and its `aria-label` is its full name, such as "Add row above", since the same short text is in several groups.
   - The alignment buttons are toggle buttons: the one for the alignment of the selected columns is pressed, and none is pressed when they differ.
   - Clicking a button leaves the focus in the editor. A button focused from the keyboard keeps the focus, unless it becomes disabled: then the focus moves to the next enabled button. After "Delete table", the focus returns to the editor. `Tab` and `Shift-Tab` move between the buttons, `Escape` returns to the editor, and undo and redo use the editor's history.
-  - In a cell with a link or an image, its editor shows too. The table editor stays above the table, so that the two overlap only for a link or an image in the header row.
-  - The popover is hidden while neither the editor nor the popover has the focus, and in a read-only editor. The default stylesheet places it as it places the link editor, with `--prosemirror-remark-table-editor-x` and `--prosemirror-remark-table-editor-y`, but below the whole table where there's no room above it, and at the top of the visible area, over the table, where the table's bottom is out of sight too. There, it moves below the line being edited rather than cover it.
+  - In a cell with a link or an image, its editor shows too.
+  - The popover is hidden while neither the editor nor any of its popovers has the focus, and in a read-only editor. Where it would overlap another of the popovers, they're [stacked](#stacked-popovers). The default stylesheet places it as it places the link editor, with `--prosemirror-remark-table-editor-x` and `--prosemirror-remark-table-editor-y`, but below the whole table where there's no room above it, and at the top of the visible area, over the table, where the table's bottom is out of sight too. There, it moves below the line being edited rather than cover it.
   - The text shown above is the English default, and can be [translated](/guide/translating). A group label translated to `""` is left out with its `<span>`, and the group gets an `aria-label` instead.
   - Turn it off with `new TableExtension({ editor: false })`, or `{ table: { editor: false } }` with `GFMExtension`.
 - **Input rules:** `Enter` at the end of a paragraph that is a single line starting and ending with `|`, such as `| a | b |`, replaces it with a table with those header cells and an empty row, with the cursor in its first cell. A `|` in inline code doesn't separate cells.
@@ -377,3 +377,13 @@ Links written without angle brackets (`www.example.com`, `https://example.com`, 
 These become ordinary `link` marks, so there's no ProseMirror mark of its own. They come back out as inline links, see [Markdown output](/guide/markdown-output#output-style).
 
 - **Input rules:** typing a space or `Enter` after such a link turns it into one. Punctuation that GFM leaves out of the link, such as a final `.` or a closing `)`, stays text. It doesn't apply to inline code or text that's already a link.
+
+## Stacked popovers
+
+The link, image and table editors that would overlap, as for a link in a table's header row, are stacked instead, as are the image and link editors whenever both show: the table editor first, then the image editor and the link editor, above the image or the link, or below it where there's no room for them above. The same order is used in the page, so `Tab` follows it.
+
+While it's stacked, each popover starts with its name, which is its accessible name. Otherwise, that element is `hidden`:
+
+```html
+<span class="prosemirror-remark-link-editor-heading" aria-hidden="true">Link</span>
+```

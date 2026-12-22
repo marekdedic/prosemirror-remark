@@ -1,6 +1,6 @@
 # Design: stacking the popovers
 
-Status: accepted; not implemented yet
+Status: accepted; implemented, except for showing the link popover on a linked image without `Mod-K` and the image popover's description
 
 ## Problem
 
@@ -33,7 +33,7 @@ The link, image and table popovers (`design/link-editing.md`, `design/image-edit
 Popovers stack only when they would overlap. Otherwise each stays where its own design puts it, such as the table popover above the table and the link popover above a link further down.
 
 - Overlap is decided from where each popover would be on its own, without its heading, so that stacking can't change the decision.
-- The image and link popovers of a linked image always stack, also when the link starts on an earlier line.
+- The image and link popovers always stack when both show, also when the link starts on an earlier line than the image, or out of sight.
 - A stack that would overlap another popover takes it in too.
 
 ### Placement

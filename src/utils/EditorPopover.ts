@@ -4,20 +4,25 @@ import type { EditorView } from "prosemirror-view";
 import { isCompositionKey } from "./ControlField";
 import { isHistoryKey } from "./modShortcut";
 import { focusControlInput } from "./nodeViewControl";
-import { type PopoverBlock, positionPopover } from "./popoverPosition";
+import {
+  type MeasuredPopover,
+  measurePopover,
+  type PopoverBlock,
+} from "./popoverPosition";
+import { PopoverStack } from "./PopoverStack";
 
 // A popover for editing what's at the selection, drawn by a plugin view right
-// after the editor. It shows while the editor or the popover has the focus and
-// there's something to edit, and follows the selection.
-export abstract class EditorPopover implements EventListenerObject, PluginView {
+// after the editor. It shows while the editor or any of its popovers has the
+// focus and there's something to edit, and follows the selection.
+export abstract class EditorPopover implements PluginView {
+  public readonly className: string;
+  public readonly dom: HTMLElement;
+  // The popover's name, shown while it's stacked with others
+  public readonly heading: HTMLElement;
+  public popoverFocused = false;
   protected destroyed = false;
-  protected readonly dom: HTMLElement;
-  // Whether the editor or the popover has the focus. Tracked from focus
-  // events, since while focus moves between them, neither has it.
-  protected editorFocused: boolean;
-  protected popoverFocused = false;
   protected readonly view: EditorView;
-  private readonly className: string;
+  private readonly stack: PopoverStack;
   // The state the target was found in, to find it only when the document or
   // the selection changes
   private targetState: EditorState | null = null;
@@ -25,7 +30,6 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
   protected constructor(view: EditorView, className: string, label: string) {
     this.view = view;
     this.className = className;
-    this.editorFocused = view.hasFocus();
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
@@ -34,6 +38,13 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     this.dom.setAttribute("role", "group");
     this.dom.setAttribute("aria-label", label);
     this.dom.hidden = true;
+    this.heading = doc.createElement("span");
+    this.heading.setAttribute("class", `${className}-heading`);
+    // The group's label already names it
+    this.heading.setAttribute("aria-hidden", "true");
+    this.heading.textContent = label;
+    this.heading.hidden = true;
+    this.dom.appendChild(this.heading);
     // Clicking a button or a link doesn't take the focus from the editor,
     // which would hide the popover before the click, as Safari doesn't focus
     // buttons
@@ -48,7 +59,7 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     });
     this.dom.addEventListener("focusin", () => {
       this.popoverFocused = true;
-      this.render();
+      this.stack.render();
     });
     this.dom.addEventListener("focusout", (e) => {
       // Switching to another window changes nothing, as the browser gives
@@ -57,30 +68,27 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
         !this.dom.contains(e.relatedTarget as Node | null) &&
         doc.hasFocus()
       ) {
-        this.popoverFocused = false;
-        this.forget();
-        this.render();
+        this.endEditing();
+        this.stack.focusMovesTo(e.relatedTarget as Node | null);
+        this.stack.render();
       }
     });
 
-    // The class handles these events itself, see handleEvent
-    view.dom.addEventListener("focus", this);
-    view.dom.addEventListener("blur", this);
-    doc.defaultView?.addEventListener("resize", this);
-    doc.defaultView?.addEventListener("focus", this);
-    // Scrolling any container, which doesn't bubble
-    doc.addEventListener("scroll", this, { capture: true, passive: true });
+    this.stack = PopoverStack.forView(view);
+    this.stack.add(this);
   }
 
   public destroy(): void {
-    const doc = this.view.dom.ownerDocument;
-    this.view.dom.removeEventListener("focus", this);
-    this.view.dom.removeEventListener("blur", this);
-    doc.defaultView?.removeEventListener("resize", this);
-    doc.defaultView?.removeEventListener("focus", this);
-    doc.removeEventListener("scroll", this, true);
     this.destroyed = true;
     this.dom.remove();
+    this.stack.remove(this);
+    this.stack.place();
+  }
+
+  // Once the popover doesn't have the focus
+  public endEditing(): void {
+    this.popoverFocused = false;
+    this.forget();
   }
 
   // Focuses the first control, with a field's text selected. Returns false if
@@ -107,47 +115,34 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     return true;
   }
 
-  // The editor's focus and blur, the window's focus and resize, and scrolling
-  // in the document
-  public handleEvent(e: Event): void {
-    switch (e.type) {
-      case "blur":
-        this.editorFocused = false;
-        // Focus moving into the popover mustn't hide it on the way
-        if (this.dom.contains((e as FocusEvent).relatedTarget as Node | null)) {
-          this.popoverFocused = true;
-        }
-        this.render();
-        break;
-      case "focus":
-        if (e.currentTarget === this.view.dom) {
-          this.editorFocused = true;
-          if (!this.popoverFocused) {
-            this.forget();
-          }
-          this.render();
-        } else if (
-          // Back from another window, or from the page around an editor in an
-          // iframe, a popover that no longer has the focus has lost it for
-          // good
-          this.popoverFocused &&
-          !this.dom.contains(this.view.root.activeElement)
-        ) {
-          this.popoverFocused = false;
-          this.forget();
-          this.render();
-        }
-        break;
-      case "resize":
-        this.render();
-        break;
-      // Also while a target scrolled out of sight hides the popover
-      case "scroll":
-        if (this.dom.hidden === false || this.showsUnfocused()) {
-          this.render();
-        }
-        break;
-      default:
+  public followsScroll(): boolean {
+    return this.dom.hidden === false || this.showsUnfocused();
+  }
+
+  // Whether the target is the one at the current selection
+  public isCurrent(): boolean {
+    const { state } = this.view;
+    return (
+      this.targetState?.doc === state.doc &&
+      this.targetState.selection.eq(state.selection)
+    );
+  }
+
+  public measure(): MeasuredPopover {
+    return measurePopover(
+      this.view,
+      this.dom,
+      this.anchor(this.view.state),
+      this.className,
+      this.block(),
+    );
+  }
+
+  public render(): void {
+    const wasHidden = this.dom.hidden;
+    this.renderControls();
+    if (wasHidden === false || this.dom.hidden === false) {
+      this.stack.place();
     }
   }
 
@@ -160,7 +155,7 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
   // Whether there's anything the popover can edit or add at the selection
   protected abstract applies(): boolean;
 
-  // The block whose top edge the anchor is, if any, see positionPopover
+  // The block whose top edge the anchor is, if any, see measurePopover
   protected abstract block(): PopoverBlock | undefined;
 
   protected abstract clearTarget(): void;
@@ -192,13 +187,42 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
     );
   }
 
-  protected render(): void {
+  // With changed, the target at the selection may be another one, so the
+  // controls that depend only on it are rendered too
+  protected abstract renderFields(changed: boolean): void;
+
+  protected returnFocus(): void {
+    this.view.focus();
+  }
+
+  protected abstract showsUnfocused(): boolean;
+
+  private handlePopoverKeyDown(e: KeyboardEvent): void {
+    if (isCompositionKey(e)) {
+      return;
+    }
+    if (this.handleShortcut(e)) {
+      e.preventDefault();
+    } else if (
+      // Undo and redo go to the editor's history, not the field's own
+      isHistoryKey(e) &&
+      this.view.someProp("handleKeyDown", (f) => f(this.view, e)) === true
+    ) {
+      e.preventDefault();
+    } else if (e.key === "Escape" && !e.defaultPrevented) {
+      // On the buttons, which the fields' own handling doesn't cover
+      e.preventDefault();
+      this.returnFocus();
+    }
+  }
+
+  private renderControls(): void {
     if (this.destroyed) {
       return;
     }
-    this.attach();
+    this.stack.attach();
     const { state } = this.view;
-    if (!this.view.editable || (!this.popoverFocused && !this.editorFocused)) {
+    if (!this.view.editable || !this.stack.hasFocus()) {
       // A hidden field can't keep the focus, as when the editor is made
       // read-only while one has it
       const active = this.view.root.activeElement as HTMLElement | null;
@@ -210,9 +234,7 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
       this.dom.hidden = true;
       return;
     }
-    const changed =
-      this.targetState?.doc !== state.doc ||
-      !this.targetState.selection.eq(state.selection);
+    const changed = !this.isCurrent();
     if (changed) {
       this.findTarget(state);
       this.targetState = state;
@@ -257,56 +279,5 @@ export abstract class EditorPopover implements EventListenerObject, PluginView {
       return;
     }
     this.renderFields(changed);
-    // A target scrolled out of sight takes its popover with it, unless the
-    // popover has the focus, which hiding it would drop
-    if (
-      !positionPopover(
-        this.view,
-        this.dom,
-        this.anchor(state),
-        this.className,
-        this.block(),
-      ) &&
-      !this.popoverFocused
-    ) {
-      this.dom.hidden = true;
-    }
-  }
-
-  // With changed, the target at the selection may be another one, so the
-  // controls that depend only on it are rendered too
-  protected abstract renderFields(changed: boolean): void;
-
-  protected returnFocus(): void {
-    this.view.focus();
-  }
-
-  protected abstract showsUnfocused(): boolean;
-
-  // The editor may be put in the page after it's created
-  private attach(): void {
-    const parent = this.view.dom.parentNode;
-    if (!this.destroyed && parent !== null && this.dom.parentNode !== parent) {
-      parent.insertBefore(this.dom, this.view.dom.nextSibling);
-    }
-  }
-
-  private handlePopoverKeyDown(e: KeyboardEvent): void {
-    if (isCompositionKey(e)) {
-      return;
-    }
-    if (this.handleShortcut(e)) {
-      e.preventDefault();
-    } else if (
-      // Undo and redo go to the editor's history, not the field's own
-      isHistoryKey(e) &&
-      this.view.someProp("handleKeyDown", (f) => f(this.view, e)) === true
-    ) {
-      e.preventDefault();
-    } else if (e.key === "Escape" && !e.defaultPrevented) {
-      // On the buttons, which the fields' own handling doesn't cover
-      e.preventDefault();
-      this.returnFocus();
-    }
   }
 }

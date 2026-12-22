@@ -14,7 +14,7 @@ export interface Texts {
   imageAlt: string;
   imageAltAriaLabel: string;
   imageAltPlaceholder: string;
-  /** The image editor's accessible name */
+  /** The image editor's accessible name, shown while it's stacked */
   imageEditor: string;
   imageTitle: string;
   imageTitleAriaLabel: string;
@@ -22,7 +22,7 @@ export interface Texts {
   imageURL: string;
   imageURLAriaLabel: string;
   imageURLPlaceholder: string;
-  /** The link editor's accessible name */
+  /** The link editor's accessible name, shown while it's stacked */
   linkEditor: string;
   linkOpen: string;
   linkRemove: string;
@@ -53,7 +53,7 @@ export interface Texts {
   tableColumnDelete: string;
   tableColumnDeleteAriaLabel: string;
   tableDelete: string;
-  /** The table editor's accessible name */
+  /** The table editor's accessible name, shown while it's stacked */
   tableEditor: string;
   /** The table editor's row buttons' label */
   tableRow: string;

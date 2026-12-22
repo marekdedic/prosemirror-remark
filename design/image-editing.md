@@ -117,12 +117,12 @@ This is display only: the document, the Markdown and the clipboard (which use `t
 
 #### Linked images
 
-**To be replaced by `design/popover-stacking.md`,** which isn't implemented yet: both popovers will show, stacked. Until then:
+**To be replaced by `design/popover-stacking.md`,** where both popovers show, stacked. That isn't implemented yet. Until then:
 
 An image can be inside a link (`[![alt](src)](href)`). When it's selected, the selection is both on an image and in a link, as `linkAtSelection` sees it. Two unfocused popovers at the same place would cover each other, so:
 
 - Only the image popover shows unfocused: the link popover doesn't show unfocused on a selected image while the image popover is on. With the image popover turned off, the link popover shows as for any selection in a link.
-- `Mod-K` opens the link popover as usual, on the selected image as on any selection in a link. The image popover then hides, since neither the editor nor the image popover has the focus.
+- `Mod-K` opens the link popover as usual, on the selected image as on any selection in a link. The image popover stays, and the two are stacked.
 - `Mod-K` in the image popover returns the focus to the editor and opens the link popover, so the link can be edited from there without a detour.
 
 #### Keys

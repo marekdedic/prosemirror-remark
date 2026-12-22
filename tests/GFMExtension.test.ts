@@ -439,7 +439,7 @@ test("passes the texts to the extensions", () => {
   expect(
     editor.element(".prosemirror-remark-code-block-language-label").textContent,
   ).toBe("Jazyk:");
-  expect(popovers).toStrictEqual(["Odkaz", "Tabulka", "Obrázek"]);
+  expect(popovers).toStrictEqual(["Tabulka", "Obrázek", "Odkaz"]);
 });
 
 test.each([
