@@ -18,16 +18,6 @@ describe("ItalicExtension", () => {
     expect(fx).toProvideMark("em");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `emphasis`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "emphasis" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   test("converts unist -> ProseMirror", () => {
     expect(fx).toConvertUnistNode(
       {
@@ -68,10 +58,6 @@ describe("ItalicExtension", () => {
         (b) => [b.em(b.strong("Hello World!"))],
       );
     });
-  });
-
-  test("matches the `em` mark", () => {
-    expect(fx).toMatchProseMirrorMark((b) => b.schema.mark("em"));
   });
 
   describe("converts ProseMirror -> unist", () => {

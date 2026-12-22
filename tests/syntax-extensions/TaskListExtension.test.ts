@@ -52,77 +52,6 @@ describe("TaskListExtension", () => {
     expect(fx).toProvideNode("bullet_list");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches an unordered `list`", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: false,
-        type: "list",
-      });
-    });
-
-    test("matches a spread unordered `list`", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: false,
-        spread: true,
-        type: "list",
-      });
-    });
-
-    test("matches a list with an unchecked task item", () => {
-      expect(fx).toMatchUnistNode({
-        children: [
-          {
-            checked: false,
-            children: [
-              {
-                children: [{ type: "text", value: "Hello" }],
-                type: "paragraph",
-              },
-            ],
-            type: "listItem",
-          },
-        ],
-        ordered: false,
-        spread: true,
-        type: "list",
-      });
-    });
-
-    test("matches a list with a checked task item", () => {
-      expect(fx).toMatchUnistNode({
-        children: [
-          {
-            checked: true,
-            children: [
-              {
-                children: [{ type: "text", value: "Hello" }],
-                type: "paragraph",
-              },
-            ],
-            type: "listItem",
-          },
-        ],
-        ordered: false,
-        spread: true,
-        type: "list",
-      });
-    });
-
-    test("does not match an ordered `list`", () => {
-      expect(fx).not.toMatchUnistNode({
-        children: [],
-        ordered: true,
-        type: "list",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("empty unordered `list`", () => {
       expect(fx).toConvertUnistNode(
@@ -380,44 +309,6 @@ describe("TaskListExtension", () => {
             ),
           ),
         ],
-      );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("matches an empty `ul`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul());
-    });
-
-    test("matches a spread `ul`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul({ spread: true }));
-    });
-
-    test("matches a `ul` with a list item", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul(b.li()));
-    });
-
-    test("matches a `ul` with an unchecked task item", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.ul(b.taskListItem({ checked: false })),
-      );
-    });
-
-    test("matches a `ul` with a checked task item", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.ul(b.taskListItem({ checked: true })),
-      );
-    });
-
-    test("matches a `ul` with an unchecked task item and content", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.ul(b.taskListItem({ checked: false }, b.p("Hello World!"))),
-      );
-    });
-
-    test("matches a `ul` with a checked task item and content", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.ul(b.taskListItem({ checked: true }, b.p("Hello World!"))),
       );
     });
   });

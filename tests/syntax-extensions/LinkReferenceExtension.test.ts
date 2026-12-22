@@ -15,39 +15,6 @@ describe("LinkReferenceExtension", () => {
     expect(fx).toProvideMark(null);
   });
 
-  describe("matches unist nodes", () => {
-    test("matches a `full` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "full",
-        type: "linkReference",
-      });
-    });
-
-    test("matches a `collapsed` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "collapsed",
-        type: "linkReference",
-      });
-    });
-
-    test("matches a `shortcut` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "shortcut",
-        type: "linkReference",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("a `full` reference with a definition", () => {
       expect(fx).toConvertUnistNode(

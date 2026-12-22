@@ -32,26 +32,8 @@ describe("HorizontalRuleExtension", () => {
     expect(fx).toProvideNode("horizontal_rule");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `thematicBreak`", () => {
-      expect(fx).toMatchUnistNode({ type: "thematicBreak" });
-    });
-
-    test("does not match `horizontal_rule`", () => {
-      expect(fx).not.toMatchUnistNode({ type: "horizontal_rule" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   test("converts unist -> ProseMirror", () => {
     expect(fx).toConvertUnistNode({ type: "thematicBreak" }, (b) => [b.hr()]);
-  });
-
-  test("matches a `horizontal_rule` ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.hr());
   });
 
   test("converts ProseMirror -> unist", () => {

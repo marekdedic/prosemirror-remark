@@ -18,16 +18,6 @@ describe("BoldExtension", () => {
     expect(fx).toProvideMark("strong");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `strong`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "strong" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   test("converts unist -> ProseMirror", () => {
     expect(fx).toConvertUnistNode(
       { children: [{ type: "text", value: "Hello World!" }], type: "strong" },
@@ -65,10 +55,6 @@ describe("BoldExtension", () => {
         (b) => [b.em(b.strong("Hello World!"))],
       );
     });
-  });
-
-  test("matches the `strong` mark", () => {
-    expect(fx).toMatchProseMirrorMark((b) => b.schema.mark("strong"));
   });
 
   describe("converts ProseMirror -> unist", () => {

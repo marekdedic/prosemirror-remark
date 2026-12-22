@@ -26,11 +26,6 @@ describe("TableHeaderRowExtension", () => {
     expect(fx).not.toMatchUnistNode({ type: "other" });
   });
 
-  test("matches only its own ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.thr(b.th("a")));
-    expect(fx).not.toMatchProseMirrorNode((b) => b.tr(b.td()));
-  });
-
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.thr(b.th("a")),

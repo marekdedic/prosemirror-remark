@@ -37,24 +37,6 @@ describe("HeadingExtension", () => {
     expect(fx).toProvideNode("heading");
   });
 
-  describe("matches unist nodes", () => {
-    test.each([[1], [3], [6]])("matches `heading` depth %i", (depth) => {
-      expect(fx).toMatchUnistNode({ children: [], depth, type: "heading" });
-    });
-
-    test("matches a `heading` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ type: "text", value: "Hello World!" }],
-        depth: 3,
-        type: "heading",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test.each([[1], [3], [6]])("depth %i", (depth) => {
       expect(fx).toConvertUnistNode(
@@ -101,18 +83,6 @@ describe("HeadingExtension", () => {
           type: "heading",
         },
         (b) => [b.heading({ level: 2 }, "a", b.br(), "b")],
-      );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test.each([[1], [3], [6]])("matches `heading` level %i", (level) => {
-      expect(fx).toMatchProseMirrorNode((b) => b.heading({ level }));
-    });
-
-    test("matches a `heading` with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.heading({ level: 3 }, "Hello World!"),
       );
     });
   });

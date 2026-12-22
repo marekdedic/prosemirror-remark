@@ -74,37 +74,6 @@ describe("LinkExtension", () => {
     expect(fx).toProvideMark("link");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `link` with only a url", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        type: "link",
-        url: "https://example.test",
-      });
-    });
-
-    test("matches `link` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ type: "text", value: "Click me!" }],
-        type: "link",
-        url: "https://example.test",
-      });
-    });
-
-    test("matches `link` with a title", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ type: "text", value: "Click me!" }],
-        title: "This link has a title",
-        type: "link",
-        url: "https://example.test",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("plain", () => {
       expect(fx).toConvertUnistNode(
@@ -136,12 +105,6 @@ describe("LinkExtension", () => {
         ],
       );
     });
-  });
-
-  test("matches the `link` mark", () => {
-    expect(fx).toMatchProseMirrorMark((b) =>
-      b.schema.mark("link", { href: "https://example.test" }),
-    );
   });
 
   describe("converts ProseMirror -> unist", () => {

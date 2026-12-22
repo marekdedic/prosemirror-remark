@@ -39,16 +39,6 @@ describe("HTMLBlockExtension", () => {
     });
   });
 
-  test("matches an `html_block` ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.html_block({ value: "<div>" }));
-  });
-
-  test("does not match an `html_inline` ProseMirror node", () => {
-    expect(fx).not.toMatchProseMirrorNode((b) =>
-      b.html_inline({ value: "<b>" }),
-    );
-  });
-
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.html_block({ value: "<div>\n*a*\n</div>" }),

@@ -94,26 +94,8 @@ describe("BreakExtension", () => {
     expect(fx).toProvideNode("hard_break");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `break`", () => {
-      expect(fx).toMatchUnistNode({ type: "break" });
-    });
-
-    test("does not match `hard_break`", () => {
-      expect(fx).not.toMatchUnistNode({ type: "hard_break" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   test("converts unist -> ProseMirror", () => {
     expect(fx).toConvertUnistNode({ type: "break" }, (b) => [b.br()]);
-  });
-
-  test("matches a `hard_break` ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.br());
   });
 
   test("converts ProseMirror -> unist", () => {

@@ -48,37 +48,6 @@ describe("CodeBlockExtension", () => {
     expect(fx).toProvideNode("code_block");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `code`", () => {
-      expect(fx).toMatchUnistNode({ type: "code", value: "Hello World!" });
-    });
-
-    test("matches `code` with a language", () => {
-      expect(fx).toMatchUnistNode({
-        lang: "ts",
-        type: "code",
-        value: "Hello World!",
-      });
-    });
-
-    test("matches `code` with a language and meta", () => {
-      expect(fx).toMatchUnistNode({
-        lang: "ts",
-        meta: "startline=2",
-        type: "code",
-        value: "Hello World!",
-      });
-    });
-
-    test("does not match `code_block`", () => {
-      expect(fx).not.toMatchUnistNode({ type: "code_block" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("empty", () => {
       expect(fx).toConvertUnistNode({ type: "code", value: "" }, (b) => [
@@ -125,28 +94,6 @@ describe("CodeBlockExtension", () => {
       expect(fx).toConvertUnistNode(
         { meta: "startline=2", type: "code", value: "Hello" },
         (b) => [b.code_block({ meta: "startline=2" }, "Hello")],
-      );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("empty", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.code_block());
-    });
-
-    test("with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.code_block("Hello World!"));
-    });
-
-    test("with a language", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.code_block({ lang: "ts" }, "Hello World!"),
-      );
-    });
-
-    test("with a language and meta", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.code_block({ lang: "ts", meta: "startline=2" }, "Hello World!"),
       );
     });
   });

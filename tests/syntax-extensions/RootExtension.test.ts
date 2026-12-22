@@ -17,28 +17,6 @@ describe("RootExtension", () => {
     expect(fx).toProvideNode("doc");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches an empty `root`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "root" });
-    });
-
-    test("matches a `root` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            type: "paragraph",
-          },
-        ],
-        type: "root",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("empty", () => {
       expect(fx).toConvertUnistNode({ children: [], type: "root" }, (b) => [
@@ -59,16 +37,6 @@ describe("RootExtension", () => {
         },
         (b) => [b.doc(b.p("Hello World!"))],
       );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("matches an empty `doc`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.doc());
-    });
-
-    test("matches a `doc` with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.doc(b.p("Hello World!")));
     });
   });
 

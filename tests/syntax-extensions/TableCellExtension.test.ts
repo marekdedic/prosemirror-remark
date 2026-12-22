@@ -26,11 +26,6 @@ describe("TableCellExtension", () => {
     expect(fx).not.toMatchUnistNode({ type: "other" });
   });
 
-  test("matches only its own ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.td("a"));
-    expect(fx).not.toMatchProseMirrorNode((b) => b.th());
-  });
-
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.td("a"),

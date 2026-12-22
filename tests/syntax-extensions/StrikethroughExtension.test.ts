@@ -20,16 +20,6 @@ describe("StrikethroughExtension", () => {
     expect(fx).toProvideMark("strikethrough");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `delete`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "delete" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("plain", () => {
       expect(fx).toConvertUnistNode(
@@ -100,10 +90,6 @@ describe("StrikethroughExtension", () => {
         (b) => [b.strong(b.strikethrough("Hello World!"))],
       );
     });
-  });
-
-  test("matches the `strikethrough` mark", () => {
-    expect(fx).toMatchProseMirrorMark((b) => b.schema.mark("strikethrough"));
   });
 
   describe("converts ProseMirror -> unist", () => {

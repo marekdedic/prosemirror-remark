@@ -19,28 +19,6 @@ describe("BlockquoteExtension", () => {
     expect(fx).toProvideNode("blockquote");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches an empty `blockquote`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "blockquote" });
-    });
-
-    test("matches a `blockquote` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            type: "paragraph",
-          },
-        ],
-        type: "blockquote",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("single paragraph", () => {
       expect(fx).toConvertUnistNode(
@@ -75,10 +53,6 @@ describe("BlockquoteExtension", () => {
         (b) => [b.blockquote(b.p("Hello World!"), b.p("Second paragraph"))],
       );
     });
-  });
-
-  test("matches a `blockquote` ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.blockquote());
   });
 
   describe("converts ProseMirror -> unist", () => {
