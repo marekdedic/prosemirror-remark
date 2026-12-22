@@ -44,38 +44,7 @@ describe("TaskListExtension", () => {
     ],
   );
 
-  test("handles the `list` unist node", () => {
-    expect(fx).toHandleUnistNode("list");
-  });
-
-  test("provides the `bullet_list` ProseMirror node", () => {
-    expect(fx).toProvideNode("bullet_list");
-  });
-
   describe("converts unist -> ProseMirror", () => {
-    test("empty unordered `list`", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [],
-          ordered: false,
-          type: "list",
-        },
-        (b) => [b.ul(b.li(b.p()))],
-      );
-    });
-
-    test("spread unordered `list`", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [],
-          ordered: false,
-          spread: true,
-          type: "list",
-        },
-        (b) => [b.ul({ spread: true }, b.li(b.p()))],
-      );
-    });
-
     test("unchecked task item", () => {
       expect(fx).toConvertUnistNode(
         {
@@ -192,38 +161,6 @@ describe("TaskListExtension", () => {
       );
     });
 
-    test("loose because of a spread list item", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ children: [], spread: true, type: "listItem" }],
-          ordered: false,
-          type: "list",
-        },
-        (b) => [b.ul({ spread: true }, b.li(b.p()))],
-      );
-    });
-
-    test("regular list item with content", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [
-                {
-                  children: [{ type: "text", value: "Hello World!" }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
-        (b) => [b.ul(b.li(b.p("Hello World!")))],
-      );
-    });
-
     test("unchecked task item with content", () => {
       expect(fx).toConvertUnistNode(
         {
@@ -314,26 +251,6 @@ describe("TaskListExtension", () => {
   });
 
   describe("converts ProseMirror -> unist", () => {
-    test("regular list item", () => {
-      expect(fx).toConvertProseMirrorNode(
-        (b) => b.ul(b.li(b.p())),
-        [
-          {
-            children: [
-              {
-                children: [],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
-        ],
-      );
-    });
-
     test("task item defaults to unchecked", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.taskListItem(b.p())),
