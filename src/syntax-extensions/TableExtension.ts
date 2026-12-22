@@ -24,6 +24,7 @@ import { keepCutCells } from "../utils/tableCut";
 import { tableParseRules } from "../utils/tableDOM";
 import { tableDOMChangePlugin } from "../utils/tableDOMChange";
 import { tableDragPlugin } from "../utils/tableDrag";
+import { handleTableDrop } from "../utils/tableDrop";
 import { unescapeTablePipes } from "../utils/tableEscapes";
 import { markTableHeaders } from "../utils/tableHeader";
 import { tableInputRule } from "../utils/tableInput";
@@ -141,7 +142,11 @@ export class TableExtension extends NodeExtension<Table> {
       tableDOMChangePlugin(proseMirrorSchema),
       new Plugin({
         appendTransaction: keepCutCells,
-        props: { handleKeyDown: handleTableKey, handlePaste: handleTablePaste },
+        props: {
+          handleDrop: handleTableDrop,
+          handleKeyDown: handleTableKey,
+          handlePaste: handleTablePaste,
+        },
       }),
       tableAlignPlugin(),
       tableEditing({ allowTableNodeSelection: true }),

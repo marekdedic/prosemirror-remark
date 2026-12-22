@@ -1,0 +1,279 @@
+import type { EditorView } from "prosemirror-view";
+
+import {
+  Fragment,
+  type Node as ProseMirrorNode,
+  type ResolvedPos,
+  type Schema,
+  Slice,
+} from "prosemirror-model";
+import {
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
+import { dropPoint } from "prosemirror-transform";
+
+import { buildTable, toCellContent } from "./buildTable";
+import { isTable, tableDepth } from "./tableRole";
+import { inCell } from "./tableSelection";
+import {
+  codeText,
+  containsTable,
+  fitsCell,
+  type Grid,
+  hasLineEnding,
+  pasteGrid,
+  tableBetweenBlanks,
+  textFromCell,
+  toGrid,
+  unwrap,
+} from "./tableSlice";
+
+// Inserts what was dropped at a position, after a moved source is deleted.
+// Returns false when there's nothing to insert or no place for it.
+type Insert = (tr: Transaction, pos: number) => boolean;
+
+// ProseMirror would insert dropped cells between those of the table, for
+// normalisation to cut the ones sticking out, and split the table around content
+// that doesn't fit in a cell. Whole nodes are left to it, as it drops them beside
+// the table, and so is, for now, anything dragged from outside the editor.
+export function handleTableDrop(
+  view: EditorView,
+  event: DragEvent,
+  slice: Slice,
+  moved: boolean,
+): boolean {
+  // The node isn't in the types. It's set when it's not the selection that's
+  // dragged.
+  const dragging = view.dragging as { node?: NodeSelection } | null;
+  const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (dragging === null || coords === null) {
+    return false;
+  }
+  const $drop = view.state.doc.resolve(coords.pos);
+  const $pos = nearestCellText($drop);
+  const source = dragging.node ?? view.state.selection;
+  const inTable = tableDepth($pos) !== null;
+  if (
+    moved &&
+    (inTable || containsTable(slice.content)) &&
+    source.ranges.some(
+      ({ $from, $to }) => $pos.pos >= $from.pos && $pos.pos <= $to.pos,
+    )
+  ) {
+    return true;
+  }
+  const insert = inTable
+    ? intoCell(slice, view.state.schema, $pos === $drop)
+    : outsideTables(slice, $pos);
+  if (insert === null) {
+    return false;
+  }
+  const { tr } = view.state;
+  if (moved) {
+    source.replace(tr);
+  }
+  if (insert(tr, tr.mapping.map($pos.pos))) {
+    view.focus();
+    view.dispatch(tr.setMeta("uiEvent", "drop"));
+  }
+  return true;
+}
+
+// Where whole blocks fit: beside the table or the textblock that the position is
+// in, or at the position when it's between blocks
+function besideBlock(slice: Slice): Insert {
+  const { content, openEnd, openStart } = tableBetweenBlanks(slice) ?? slice;
+  // ProseMirror would take an open start out of its list or quote
+  const blocks = new Slice(
+    closeEdge(closeEdge(content, openStart, "start"), openEnd, "end"),
+    0,
+    0,
+  );
+  return (tr, pos) => {
+    const beside = dropPoint(tr.doc, pos, blocks);
+    return beside !== null && insertSlice(tr, beside, blocks);
+  };
+}
+
+// Leaves out what is empty because the selection only touched it
+function closeEdge(
+  content: Fragment,
+  open: number,
+  edge: "end" | "start",
+): Fragment {
+  const index = edge === "start" ? 0 : content.childCount - 1;
+  const node = content.maybeChild(index);
+  if (open === 0 || node === null || isTable(node)) {
+    return content;
+  }
+  const closed = node.isTextblock
+    ? node.content
+    : closeEdge(node.content, open - 1, edge);
+  if (closed.size === 0) {
+    return Fragment.from(content.content.filter((_child, at) => at !== index));
+  }
+  // A task list item cut in a list inside it is left without its paragraph
+  const missing = node.type.contentMatch.fillBefore(closed);
+  return content.replaceChild(
+    index,
+    node.copy(missing?.append(closed) ?? closed),
+  );
+}
+
+function hasLeaf(
+  content: Fragment,
+  test: (node: ProseMirrorNode) => boolean,
+): boolean {
+  return content.content.some((node) =>
+    node.isLeaf ? test(node) : hasLeaf(node.content, test),
+  );
+}
+
+function insertSlice(tr: Transaction, at: number, slice: Slice): boolean {
+  const steps = tr.steps.length;
+  // Content that doesn't fit at the position can go in beside it
+  tr.replaceRange(at, at, slice);
+  if (tr.steps.length === steps) {
+    return false;
+  }
+  let [pos, end] = [at, at];
+  tr.mapping.maps[tr.steps.length - 1].forEach((_from, _to, from, to) => {
+    [pos, end] = [from, to];
+  });
+  const { firstChild } = slice.content;
+  const isSingleTable =
+    slice.content.childCount === 1 &&
+    firstChild !== null &&
+    isTable(firstChild);
+  // As ProseMirror does for a table dropped as a node
+  tr.setSelection(
+    isSingleTable
+      ? NodeSelection.create(tr.doc, pos)
+      : TextSelection.between(tr.doc.resolve(pos), tr.doc.resolve(end)),
+  );
+  return true;
+}
+
+// Null when ProseMirror's own handling is right. It's given the position the
+// drop was at, so not when that was moved into a cell.
+function intoCell(
+  slice: Slice,
+  schema: Schema,
+  isExact: boolean,
+): Insert | null {
+  const isClosed = isWholeNodes(slice);
+  // Text from a cell comes wrapped in everything around its table
+  const content = isClosed
+    ? slice.content
+    : (textFromCell(slice)?.content ?? unwrap(slice));
+  if (isClosed && !fitsCell(schema, content)) {
+    return null;
+  }
+  if (
+    containsTable(content) ||
+    // Block HTML has text, but would be escaped in a cell
+    hasLeaf(
+      content,
+      (node) =>
+        !fitsCell(schema, Fragment.from(node)) &&
+        (node.isBlock || isTextless(node)),
+    )
+  ) {
+    return besideBlock(slice);
+  }
+  if (isExact && fitsCell(schema, unwrap(slice)) && !hasLineEnding(content)) {
+    return null;
+  }
+  const grid = toGrid(content);
+  if (grid !== null) {
+    return (tr, pos): boolean => {
+      const rect = inCell(tr.setSelection(TextSelection.create(tr.doc, pos)));
+      if (rect === null) {
+        return false;
+      }
+      pasteGrid(tr, rect, grid);
+      return true;
+    };
+  }
+  const flat = new Slice(toCellContent(schema, content), 0, 0);
+  return (tr, pos) => insertSlice(tr, pos, flat);
+}
+
+function intoCode(slice: Slice, schema: Schema): Insert {
+  if (hasLeaf(slice.content, isTextless)) {
+    return besideBlock(slice);
+  }
+  return (tr, pos) => {
+    const $pos = tr.doc.resolve(pos);
+    const text = codeText(slice.content, $pos, $pos);
+    return (
+      text !== "" &&
+      insertSlice(tr, pos, new Slice(Fragment.from(schema.text(text)), 0, 0))
+    );
+  };
+}
+
+function isSingleCell(grid: Grid): boolean {
+  return grid.length === 1 && grid[0].length === 1;
+}
+
+// Something, such as an image or a horizontal rule, that turning it into text
+// would lose. A hard break only separates text.
+function isTextless(node: ProseMirrorNode): boolean {
+  return node.textContent === "" && node.type.name !== "hard_break";
+}
+
+function isWholeNodes({ openEnd, openStart }: Slice): boolean {
+  return openStart === 0 && openEnd === 0;
+}
+
+// Between the cells or rows of a table, the text of the cell after the position,
+// or of the last one before it
+function nearestCellText($pos: ResolvedPos): ResolvedPos {
+  return tableDepth($pos) === null || $pos.parent.inlineContent
+    ? $pos
+    : Selection.near($pos, $pos.nodeAfter === null ? -1 : 1).$head;
+}
+
+// Null when ProseMirror's own handling is right
+function outsideTables(slice: Slice, $pos: ResolvedPos): Insert | null {
+  if (isWholeNodes(slice)) {
+    return null;
+  }
+  const { schema } = $pos.doc.type;
+  const grid = toGrid(unwrap(slice));
+  const inline =
+    grid !== null && isSingleCell(grid)
+      ? grid[0][0].content
+      : textFromCell(slice)?.content;
+  const isCode = $pos.parent.type.spec.code === true;
+  if (inline !== undefined) {
+    // Text from a cell is wrapped in the table, which ProseMirror would keep
+    // between blocks, and around an image in code
+    const paragraph = Fragment.from(
+      schema.nodes["paragraph"].create(null, toCellContent(schema, inline)),
+    );
+    if (isCode) {
+      return intoCode(new Slice(paragraph, 0, 0), schema);
+    }
+    return grid === null && $pos.parent.inlineContent
+      ? null
+      : (tr, pos): boolean =>
+          paragraph.size > 2 &&
+          insertSlice(tr, pos, new Slice(paragraph, 1, 1));
+  }
+  if (grid !== null) {
+    const table = new Slice(
+      Fragment.from(buildTable(schema, grid, grid[0].length)),
+      0,
+      0,
+    );
+    return isCode ? intoCode(table, schema) : besideBlock(table);
+  }
+  return isCode && containsTable(slice.content)
+    ? intoCode(slice, schema)
+    : null;
+}

@@ -28,7 +28,7 @@ GFM tables are much narrower than HTML tables:
 - Block content in cells.
 - Normalising pasted HTML beyond what [Parsing HTML](#parsing-html) does (splitting `rowspan`, block content, tables without a header row), and turning pasted tab-separated text into a table ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328)).
 - Moving rows and columns, and sorting.
-- For now, and tracked as a follow-up: our own handling of drops ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
+- For now, and tracked as a follow-up: our own handling of content dropped from outside the editor ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328)).
 - Changing or removing the header row. Rows can't be added above it, and it can't be deleted except with the whole table.
 
 ## Principles
@@ -242,7 +242,7 @@ Input that no key event reports changes the DOM, which ProseMirror reads back: a
 
 ### Paste
 
-The table's plugin, listed before `tableEditing`, handles paste in two steps. Drops are left to ProseMirror, which drops a slice where it fits, with normalisation keeping tables rectangular ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
+The table's plugin, listed before `tableEditing`, handles paste in two steps.
 
 **Classify the slice,** as upstream's `pastedCells` does: while the slice is open on both sides, a single top-level table is unwrapped, then a single row, then a single cell, and a single paragraph (only a paragraph) is unwrapped to its inline content. When the target is in a table, blank paragraphs around a single table are dropped first, since a selection over a table takes in the edges of the paragraphs around it. If rows or cells remain, it's a **grid**, padded to a rectangle; a closed table is a grid too, however it was copied. ProseMirror opens every pasted slice except at isolating nodes, so plain text such as `**bold**` or a URL arrives as an open paragraph and unwraps to inline content, `# Title` stays an open heading, and a Markdown table stays a closed table. Text copied from inside one cell unwraps to inline content, so it's not a grid, while a cell copied from a one-cell `CellSelection` is closed and stays a 1×1 grid.
 
@@ -262,6 +262,34 @@ The table's plugin, listed before `tableEditing`, handles paste in two steps. Dr
 | anything else | outside any table, or a table selected as a node | left to ProseMirror |
 
 **Cut** is left to ProseMirror, which empties the selected cells but leaves a caret in the last selected one. The plugin's `appendTransaction` (`src/utils/tableCut.ts`) selects the cells again, as `Backspace` leaves them, so that pasting them straight back restores the table.
+
+### Drops
+
+Left to itself, ProseMirror inserts dropped cells between those of the table, where normalisation cuts the ones sticking out, and splits the table around content that doesn't fit in a cell, losing text either way. The table plugin's `handleDrop` (`src/utils/tableDrop.ts`) handles content dragged within the editor. It classifies the slice as for paste and acts by where it's dropped ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)):
+
+| Slice | Dropped on | Result |
+|---|---|---|
+| moved | itself, when a table is involved | nothing |
+| a whole node (a table, a heading, an image) | anywhere | left to ProseMirror, which drops it at the nearest place it fits: a block beside the table, an image in the cell |
+| anything with a table in it | a cell | inserted beside the table, on the side nearer to the drop, since flattening a table would lose its structure |
+| fits `table_inline*` with no line ending in its text | a cell | left to ProseMirror, except text from a cell of a table in a quote or a list, which comes wrapped in them and is inserted as inline content |
+| grid | a cell | pasted from that cell on, as with paste |
+| anything else | a cell | flattened with `toCellContent` at the drop position |
+| a single cell | outside any table | its text, unlike paste, which makes a table, placed as ProseMirror places other text: above or below a list at its ends, splitting it between items |
+| grid | a textblock or between blocks | a new table beside the textblock, as a table dropped as a node, while paste splits it |
+| anything with a table in it, or a grid | a code block | text, as with paste |
+| anything from a table with something that text would lose, such as an image or a horizontal rule | a code block | inserted beside the code block: cells as a table, a single cell or text from inside one as a paragraph, anything else as it is |
+| blocks with something that a cell would lose, such as a horizontal rule or block HTML | a cell | inserted beside the table |
+| text from inside one cell | between blocks | a paragraph |
+| anything else | outside any table | left to ProseMirror |
+
+A drop between the cells or rows of a table is taken as one at the start of the next cell, or at the end of the last cell when it's at a row's or the table's end. ProseMirror would still use the original position, so inline content is then inserted here too.
+
+Content inserted beside the target keeps the lists and quotes its start was in, with the paragraph a task list item needs added when the selection started in a list inside it. ProseMirror would take the first block out of them. Blocks at the ends that the selection only touched, without any of their content, are left out.
+
+A move deletes its source in the same transaction, which leaves cells empty, as cut does. When there's nothing to insert or no place for it, nothing is deleted either. The source is the selection, or `view.dragging.node` for a node dragged without being selected, which ProseMirror's types leave out.
+
+**Content from outside the editor** (`view.dragging` is null) is left to ProseMirror, and can still split a table ([#1328](https://github.com/marekdedic/prosemirror-remark/issues/1328)).
 
 ### Commands
 
@@ -363,6 +391,7 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 - **Keys:** every row of the keys table, including synthetic `Enter` and `Backspace` as ProseMirror sends them on mobile; nothing acts in a read-only editor, during composition or with the table selected as a node; none of this package's keymaps acts on `Enter`, `Backspace` or `Delete` in a cell; an app keymap before `pmu.plugins()` gets `Mod-Enter` in a cell; `Backspace` after a table; `Delete` before a one-cell table in a quote or list; list `Tab` and `Shift-Tab` in a table; block input rules in a cell. Vertical arrow keys in Chromium, since jsdom can't compute `endOfTextblock`.
 - **DOM changes:** made to the cells' DOM and read by ProseMirror's own observer, outside and during a composition: merging two cells at the caret and away from it, merging and deleting a word, deleting and replacing text in two cells, splitting a cell, deleting text in two rows and across each of the table's edges, all ignored with the DOM redrawn; a change within one cell, emptying a cell, a change outside the table and deleting a whole table and either of two adjacent tables, all applied. A selection kept when an ignored change rewrites its text with the same value; a change in an inline node with its own content in a cell applied; the innermost of nested editors found; a real key pressed right after an ignored change handled; a cell that Safari replaces with a `br` when deleting its last character read as emptied, which ProseMirror's parser does by making room for the ignored `br`. In an Android user agent, which runs ProseMirror's Android code: a block added in a cell taken for `Enter`; a merge, a split cell and a cell added with text in two cells ignored, without moving the caret.
 - **Paste:** every row of the paste table, including a word copied from a cell pasted mid-text in another cell, a one-cell `CellSelection` copied, a URL over text in a cell, an image node-selected in a cell, plain text `**bold**`, two lines of text into a cell, a grid pasted into a code block, with and without plain text in the clipboard, a table with the edges of the paragraphs around it pasted at every kind of position in a code block, `# Title`, `---` and a Markdown table into a cell, `Ctrl-Shift-V` and a paste inside inline code in a cell, a whole table as HTML with and without slice context and as a node, rows outside a table, a table pasted over a table selected as a node (replacing it), a grid growing the table or repeated over a larger `CellSelection`, and cells cut and pasted back, selected in either direction.
+- **Drops:** every row of the drops table, as a move and as a copy; a grid growing the table by rows and columns; header cells onto body cells; into another table; between top-level blocks and at the document's edges; onto a task list item; between rows and at the ends of a row and of the table, for text, an image, a block and cells; text from a cell of a table in a quote; an image and a horizontal rule from a table onto a code block, and in blocks onto a cell; block HTML onto a cell; blocks starting in a list or a quote, beside a table and a code block; blocks at the ends only touched by the selection; a table with the edges of the paragraphs around it at every kind of position in a code block; a single cell at the start and end of a list and between its items; an empty cell; an unselected image; undo.
 - **Input rule:** matches; no leading or trailing pipe; `|` alone; `||`; pipes in inline code; a leading or trailing pipe in inline code; a hard break; `Enter` mid-line; in a cell.
 - **Commands:** each in the header row, in body rows, with a `CellSelection`, with a node-selected table, in a header-only table and outside a table, with and without `dispatch`; `insertTable` with `0`, negative and fractional sizes.
 - **Popover:** placed above the table, not overlapping the link popover for a link in a body row (in Chromium); showing and hiding, disabled buttons and the focus moving off them, `aria-pressed`, each button, a right-to-left table, a node-selected table, `Escape`, "Delete table", `editor: false`.
@@ -374,11 +403,11 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 2. **The schema enforces the header row** with a separate row type. Upstream commands that would restructure it are wrapped, not trusted.
 3. **Alignment is stored only on header cells,** with decorations on body cells.
 4. **Cells are `table_inline*` textblocks,** without hard breaks.
-5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, the DOM parser, and `cellRect`. Drops are left to ProseMirror for now ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)).
+5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, the DOM parser, and `cellRect`. Paste and drops share the classification of a slice and the filling of cells (`src/utils/tableSlice.ts`).
 6. **A transformer marks the header** when loading Markdown, as for HTML blocks.
 7. **Tables are written aligned,** with our own `displayWidth` on `get-east-asian-width`, since `string-width` doesn't run in the whole browser target.
 8. **The header row is fixed.**
-9. **Paste replaces cell content, not cells.**
+9. **Paste and drops replace cell content, not cells.** Unlike paste, a drop puts whole blocks beside the table rather than flattening them, as dragging a block is moving it.
 10. **`Enter` moves to the cell below, and `Tab` in the last cell adds a row.** No `Mod-Enter`. `Backspace` at the start of the first cell selects the table.
 11. **An empty paragraph is kept before and after tables at the document's edges,** so selections and arrow keys can always leave a table; it writes nothing in Markdown.
 12. **Inline code that GFM can't hold in a cell is written as text,** losing the code mark. Inline HTML is written with `&#124;` and spaces, keeping its meaning but not its exact source.
