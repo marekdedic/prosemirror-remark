@@ -1002,6 +1002,20 @@ describe("TableExtension", () => {
         (b): BuiltNode => b.table(b.thr(b.th(b.em("a "), b.em(b.strong("b"))))),
       ],
       [
+        "no bold from around a table copied from Google Docs",
+        '<b style="font-weight:normal;" id="docs-internal-guid-0"><div><table><tr><td><p><span style="font-weight:700">a</span><span style="font-weight:400"> b</span></p></td></tr><tr><td><p><span style="font-weight:400">c </span><span style="font-weight:700">d</span></p></td></tr></table></div></b>',
+        (b): BuiltNode =>
+          b.table(
+            b.thr(b.th(b.strong("a"), " b")),
+            b.tr(b.td("c ", b.strong("d"))),
+          ),
+      ],
+      [
+        "no marks from around the table that their style turns off",
+        '<b><i><table><tr><td></td></tr><tr><td style="font-weight:normal;font-style:normal">a</td></tr></table></i></b>',
+        (b): BuiltNode => b.table(b.thr(b.th()), b.tr(b.td("a"))),
+      ],
+      [
         "no whitespace from a style",
         '<table style="white-space:pre"><tr><th style="white-space:pre"> a  b </th></tr></table>',
         (b): BuiltNode => b.table(b.thr(b.th("a b"))),

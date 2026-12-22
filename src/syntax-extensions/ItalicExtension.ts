@@ -54,8 +54,15 @@ export class ItalicExtension extends MarkExtension<Emphasis> {
   public override proseMirrorMarkSpec(): MarkSpec {
     return {
       parseDOM: [
-        { tag: "i" },
-        { tag: "em" },
+        // ProseMirror applies `clearMark` before the mark of the tag itself
+        {
+          getAttrs: (dom) => dom.style.fontStyle !== "normal" && null,
+          tag: "i, em",
+        },
+        {
+          clearMark: (mark) => mark.type.name === this.proseMirrorMarkName(),
+          style: "font-style=normal",
+        },
         {
           getAttrs: (value) => value === "italic" && null,
           style: "font-style",

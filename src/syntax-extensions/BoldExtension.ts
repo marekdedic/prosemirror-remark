@@ -13,6 +13,8 @@ import { MarkExtension, MarkInputRule } from "prosemirror-unified";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
 
+const normalWeight = /^(?:normal|lighter|[1-4]\d{2})$/u;
+
 export class BoldExtension extends MarkExtension<Strong> {
   public override processConvertedUnistNodes(
     convertedNodes: Array<PhrasingContent>,
@@ -54,8 +56,17 @@ export class BoldExtension extends MarkExtension<Strong> {
   public override proseMirrorMarkSpec(): MarkSpec {
     return {
       parseDOM: [
-        { tag: "b" },
-        { tag: "strong" },
+        // ProseMirror applies `clearMark` before the mark of the tag itself.
+        // Google Docs wraps everything it copies in a `b` with a normal weight.
+        {
+          getAttrs: (dom) => !normalWeight.test(dom.style.fontWeight) && null,
+          tag: "b, strong",
+        },
+        {
+          clearMark: (mark) => mark.type.name === this.proseMirrorMarkName(),
+          getAttrs: (value) => normalWeight.test(value) && null,
+          style: "font-weight",
+        },
         {
           getAttrs: (value) =>
             /^(?:bold(?:er)?|[5-9]\d{2,})$/u.test(value) && null,
