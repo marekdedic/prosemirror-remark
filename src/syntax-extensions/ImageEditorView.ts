@@ -10,7 +10,7 @@ import {
 
 import type { Texts } from "../texts";
 
-import { ControlField, isCompositionKey } from "../utils/ControlField";
+import { ControlField } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
 import {
   type ImageAtSelection,
@@ -387,32 +387,6 @@ export class ImageEditorView extends EditorPopover {
 export function imageEditorPlugin(texts: Texts): Plugin<ImageEditorState> {
   return new Plugin<ImageEditorState>({
     key: imageEditorKey,
-    props: {
-      // Enter on a selected image would replace it, as splitBlock deletes the
-      // selection, and so may an input rule run on Enter. A keydown handler
-      // runs before every plugin's handleKeyDown, which keymaps and input
-      // rules use, whatever the order of the plugins. In an editable editor,
-      // Enter is taken even when the popover can't take the focus.
-      handleDOMEvents: {
-        keydown: (view, event): boolean => {
-          if (
-            event.key !== "Enter" ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey ||
-            isCompositionKey(event) ||
-            !view.editable ||
-            imageAtSelection(view.state).image === null
-          ) {
-            return false;
-          }
-          event.preventDefault();
-          ImageEditorView.forView(view)?.focus();
-          return true;
-        },
-      },
-    },
     state: {
       apply: (tr, value): ImageEditorState => {
         const meta = tr.getMeta(imageEditorKey) as ImageEditorMeta | undefined;

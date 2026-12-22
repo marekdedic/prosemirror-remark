@@ -29,7 +29,7 @@ export function listItemKeymap(
   return {
     Enter: (state, dispatch): boolean =>
       exitLoneEmptyListItem(state, dispatch) ||
-      split(state, dispatch) ||
+      (!isInlineNodeSelected(state.selection) && split(state, dispatch)) ||
       (isInEmptyNestedListItem(state.selection) && lift(state, dispatch)),
     "Shift-Tab": outsideTables(lift),
     Tab: outsideTables(sinkListItem(itemTypes)),
@@ -90,6 +90,12 @@ function isInEmptyNestedListItem({
     isListItem($from.node(-3).type) &&
     $from.indexAfter(-2) === $from.node(-2).childCount
   );
+}
+
+// Left to the node's own extension, whichever comes first, as splitting the item
+// would delete the node
+function isInlineNodeSelected(selection: EditorState["selection"]): boolean {
+  return selection instanceof NodeSelection && selection.node.isInline;
 }
 
 // In a table, the keys are for its cells, not for the item the table is in
