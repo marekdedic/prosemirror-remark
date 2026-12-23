@@ -13,7 +13,7 @@ import {
 import { EnterInputRule } from "prosemirror-unified";
 
 import { buildTable } from "./buildTable";
-import { isCodeMarkType } from "./hasCodeMark";
+import { includesCodeMark } from "./hasCodeMark";
 import { isAtEndOfTextblock } from "./isAtEndOfTextblock";
 import { ensureEdgeParagraphs } from "./tableNormalize";
 
@@ -64,7 +64,7 @@ function headerCells(paragraph: ProseMirrorNode): Array<Fragment> | null {
 }
 
 function isCode(node: ProseMirrorNode): boolean {
-  return node.marks.some((mark) => isCodeMarkType(mark.type));
+  return includesCodeMark(node.marks);
 }
 
 // Whitespace in inline code is content, not space around the line
