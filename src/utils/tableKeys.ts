@@ -302,8 +302,6 @@ function isMacDeleteWord(event: KeyboardEvent): boolean {
   );
 }
 
-// The first `Backspace` at the start of the table selects it, the second
-// deletes it
 // ProseMirror creates the keys it takes DOM changes for as plain events. Checked
 // without `instanceof`, which fails for an editor in another window.
 function isSyntheticKey(event: KeyboardEvent): boolean {
@@ -447,6 +445,8 @@ function selectCells(
   return true;
 }
 
+// The first `Backspace` at the start of the table selects it, the second
+// deletes it
 function selectTableFromFirstCell(
   view: EditorView,
   event: KeyboardEvent,
