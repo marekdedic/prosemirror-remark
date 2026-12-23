@@ -79,13 +79,13 @@ export function removeLinkTransaction(
 }
 
 // Changes the link on text that was inserted as its href, found by
-// insertedLinkRange, so that only that text changes. Null when the new href
+// insertedLinkRange, so that only that text changes. A new href's text is
+// selected, as with selectText in setLinkTransaction. Null when the new href
 // is null.
 export function setInsertedLinkTransaction(
   state: EditorState,
   inserted: LinkRange,
   attrs: LinkAttrs,
-  selectText: boolean,
 ): LinkTransaction | null {
   if (attrs.href === null) {
     return null;
@@ -100,7 +100,7 @@ export function setInsertedLinkTransaction(
     };
   }
   return {
-    tr: writeHref(tr, from, to, mark, selectText),
+    tr: writeHref(tr, from, to, mark, true),
     writesText: true,
   };
 }

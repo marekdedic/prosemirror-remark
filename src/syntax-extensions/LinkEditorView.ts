@@ -337,7 +337,7 @@ export class LinkEditorView extends EditorPopover {
     const own = this.ownInserted();
     const inserted = own === null ? null : insertedLinkRange(state, own);
     if (inserted !== null) {
-      const set = setInsertedLinkTransaction(state, inserted, attrs, true);
+      const set = setInsertedLinkTransaction(state, inserted, attrs);
       if (set !== null) {
         this.dispatchLink(set.tr, set.writesText, false);
         return true;
