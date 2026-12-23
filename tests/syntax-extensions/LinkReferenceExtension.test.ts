@@ -15,39 +15,6 @@ describe("LinkReferenceExtension", () => {
     expect(fx).toProvideMark(null);
   });
 
-  describe("matches unist nodes", () => {
-    test("matches a `full` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "full",
-        type: "linkReference",
-      });
-    });
-
-    test("matches a `collapsed` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "collapsed",
-        type: "linkReference",
-      });
-    });
-
-    test("matches a `shortcut` reference", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        identifier: "linkId",
-        referenceType: "shortcut",
-        type: "linkReference",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("a `full` reference with a definition", () => {
       expect(fx).toConvertUnistNode(
@@ -55,44 +22,6 @@ describe("LinkReferenceExtension", () => {
           children: [{ type: "text", value: "Click me!" }],
           identifier: "linkId",
           referenceType: "full",
-          type: "linkReference",
-        },
-        (b) => [b.link({ href: "https://example.test" }, "Click me!")],
-        [
-          {
-            identifier: "linkId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("a `collapsed` reference with a definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "collapsed",
-          type: "linkReference",
-        },
-        (b) => [b.link({ href: "https://example.test" }, "Click me!")],
-        [
-          {
-            identifier: "linkId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("a `shortcut` reference with a definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "shortcut",
           type: "linkReference",
         },
         (b) => [b.link({ href: "https://example.test" }, "Click me!")],

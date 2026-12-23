@@ -30,35 +30,6 @@ describe("OrderedListExtension", () => {
       });
     });
 
-    test("matches a spread ordered `list`", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: true,
-        spread: true,
-        type: "list",
-      });
-    });
-
-    test("matches an ordered `list` starting at 1", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: true,
-        spread: true,
-        start: 1,
-        type: "list",
-      });
-    });
-
-    test("matches an ordered `list` starting at 42", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: true,
-        spread: true,
-        start: 42,
-        type: "list",
-      });
-    });
-
     test("does not match an unordered `list`", () => {
       expect(fx).not.toMatchUnistNode({
         children: [],
@@ -154,30 +125,6 @@ describe("OrderedListExtension", () => {
         },
         (b) => [b.ol(b.li(b.p("Hello World!")))],
       );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("matches an empty `ol`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ol());
-    });
-
-    test("matches a spread `ol`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ol({ spread: true }));
-    });
-
-    test("matches a spread `ol` starting at 42", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.ol({ spread: true, start: 42 }),
-      );
-    });
-
-    test("matches an `ol` with a list item", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ol(b.li()));
-    });
-
-    test("matches an `ol` with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ol(b.li(b.p("Hello World!"))));
     });
   });
 

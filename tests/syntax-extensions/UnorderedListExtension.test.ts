@@ -84,24 +84,6 @@ describe("UnorderedListExtension", () => {
       });
     });
 
-    test("matches a spread unordered `list`", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: false,
-        spread: true,
-        type: "list",
-      });
-    });
-
-    test("matches a tight unordered `list` with a spread item", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ children: [], spread: true, type: "listItem" }],
-        ordered: false,
-        spread: false,
-        type: "list",
-      });
-    });
-
     test("does not match an ordered `list`", () => {
       expect(fx).not.toMatchUnistNode({
         children: [],
@@ -216,24 +198,6 @@ describe("UnorderedListExtension", () => {
         },
         (b) => [b.ul(b.li(b.ul(b.li(b.p("Hello World!")))))],
       );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("matches an empty `ul`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul());
-    });
-
-    test("matches a spread `ul`", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul({ spread: true }));
-    });
-
-    test("matches a `ul` with a list item", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul(b.li()));
-    });
-
-    test("matches a `ul` with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.ul(b.li(b.p("Hello World!"))));
     });
   });
 

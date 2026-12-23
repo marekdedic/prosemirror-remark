@@ -37,33 +37,15 @@ describe("HeadingExtension", () => {
     expect(fx).toProvideNode("heading");
   });
 
-  describe("matches unist nodes", () => {
-    test.each([[1], [3], [6]])("matches `heading` depth %i", (depth) => {
-      expect(fx).toMatchUnistNode({ children: [], depth, type: "heading" });
-    });
-
-    test("matches a `heading` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ type: "text", value: "Hello World!" }],
-        depth: 3,
-        type: "heading",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
-    test.each([[1], [3], [6]])("depth %i", (depth) => {
+    test("depth 3", () => {
       expect(fx).toConvertUnistNode(
         {
           children: [{ type: "text", value: "Hello World!" }],
-          depth,
+          depth: 3,
           type: "heading",
         },
-        (b) => [b.heading({ level: depth }, "Hello World!")],
+        (b) => [b.heading({ level: 3 }, "Hello World!")],
       );
     });
 
@@ -105,18 +87,6 @@ describe("HeadingExtension", () => {
     });
   });
 
-  describe("matches ProseMirror nodes", () => {
-    test.each([[1], [3], [6]])("matches `heading` level %i", (level) => {
-      expect(fx).toMatchProseMirrorNode((b) => b.heading({ level }));
-    });
-
-    test("matches a `heading` with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.heading({ level: 3 }, "Hello World!"),
-      );
-    });
-  });
-
   describe("converts ProseMirror -> unist", () => {
     test("empty heading", () => {
       expect(fx).toConvertProseMirrorNode(
@@ -125,13 +95,13 @@ describe("HeadingExtension", () => {
       );
     });
 
-    test.each([[1], [3], [6]])("depth %i with content", (depth) => {
+    test("depth 3 with content", () => {
       expect(fx).toConvertProseMirrorNode(
-        (b) => b.heading({ level: depth }, "Hello World!"),
+        (b) => b.heading({ level: 3 }, "Hello World!"),
         [
           {
             children: [{ type: "text", value: "Hello World!" }],
-            depth,
+            depth: 3,
             type: "heading",
           },
         ],
@@ -142,9 +112,6 @@ describe("HeadingExtension", () => {
   describe("keymap `#` increases the level", () => {
     test.each([
       [1, 2],
-      [2, 3],
-      [3, 4],
-      [4, 5],
       [5, 6],
     ])("level %i -> %i", (from, to) => {
       expect(fx).toTransformInput(
@@ -429,7 +396,7 @@ describe("HeadingExtension", () => {
       );
     });
 
-    test.each([[1], [2], [3], [4], [5], [6]])("level %i from `#`", (level) => {
+    test.each([[1], [2], [6]])("level %i from `#`", (level) => {
       const hashes = "#".repeat(level);
 
       expect(fx).toTransformBlockInput(

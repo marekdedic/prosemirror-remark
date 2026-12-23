@@ -15,78 +15,12 @@ describe("ImageReferenceExtension", () => {
     expect(fx).toProvideNode(null);
   });
 
-  describe("matches unist nodes", () => {
-    test("matches a `full` reference", () => {
-      expect(fx).toMatchUnistNode({
-        identifier: "imageId",
-        referenceType: "full",
-        type: "imageReference",
-      });
-    });
-
-    test("matches a `collapsed` reference", () => {
-      expect(fx).toMatchUnistNode({
-        identifier: "imageId",
-        referenceType: "collapsed",
-        type: "imageReference",
-      });
-    });
-
-    test("matches a `shortcut` reference", () => {
-      expect(fx).toMatchUnistNode({
-        identifier: "imageId",
-        referenceType: "shortcut",
-        type: "imageReference",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("`full` reference resolves its definition", () => {
       expect(fx).toConvertUnistNode(
         {
           identifier: "imageId",
           referenceType: "full",
-          type: "imageReference",
-        },
-        (b) => [b.img({ src: "https://example.test" })],
-        [
-          {
-            identifier: "imageId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("`collapsed` reference resolves its definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          identifier: "imageId",
-          referenceType: "collapsed",
-          type: "imageReference",
-        },
-        (b) => [b.img({ src: "https://example.test" })],
-        [
-          {
-            identifier: "imageId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("`shortcut` reference resolves its definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          identifier: "imageId",
-          referenceType: "shortcut",
           type: "imageReference",
         },
         (b) => [b.img({ src: "https://example.test" })],

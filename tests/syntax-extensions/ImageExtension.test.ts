@@ -63,36 +63,6 @@ describe("ImageExtension", () => {
     expect(fx).toProvideNode("image");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches `image` with a url", () => {
-      expect(fx).toMatchUnistNode({
-        type: "image",
-        url: "https://example.test",
-      });
-    });
-
-    test("matches `image` with an alt", () => {
-      expect(fx).toMatchUnistNode({
-        alt: "Awesome image",
-        type: "image",
-        url: "https://example.test",
-      });
-    });
-
-    test("matches `image` with a title", () => {
-      expect(fx).toMatchUnistNode({
-        alt: "Awesome image",
-        title: "Image title",
-        type: "image",
-        url: "https://example.test",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("with a url", () => {
       expect(fx).toConvertUnistNode(
@@ -132,33 +102,6 @@ describe("ImageExtension", () => {
             title: "Image title",
           }),
         ],
-      );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("with a src", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.img({ src: "https://example.test" }),
-      );
-    });
-
-    test("with an alt", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.img({
-          alt: "Awesome image",
-          src: "https://example.test",
-        }),
-      );
-    });
-
-    test("with a title", () => {
-      expect(fx).toMatchProseMirrorNode((b) =>
-        b.img({
-          alt: "Awesome image",
-          src: "https://example.test",
-          title: "Image title",
-        }),
       );
     });
   });

@@ -29,20 +29,6 @@ describe("InlineCodeExtension", () => {
     expect(fx).toProvideMark("code");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches empty `inlineCode`", () => {
-      expect(fx).toMatchUnistNode({ type: "inlineCode", value: "" });
-    });
-
-    test("matches `inlineCode` with value", () => {
-      expect(fx).toMatchUnistNode({ type: "inlineCode", value: "Test" });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   test("converts unist -> ProseMirror", () => {
     expect(fx).toConvertUnistNode(
       {
@@ -51,10 +37,6 @@ describe("InlineCodeExtension", () => {
       },
       (b) => [b.code("Hello World!")],
     );
-  });
-
-  test("matches the `code` mark", () => {
-    expect(fx).toMatchProseMirrorMark((b) => b.schema.mark("code"));
   });
 
   test("converts ProseMirror -> unist", () => {

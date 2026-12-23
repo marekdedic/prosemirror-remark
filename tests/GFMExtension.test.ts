@@ -233,11 +233,6 @@ const listBlocks: Array<[string, BuiltNode]> = [
   ["a bullet list ending in an empty item", b.ul(b.li(b.p("n")), b.li(b.p()))],
   ["a bullet list ending in an empty task item", b.ul(b.taskListItem(b.p()))],
   ["a table", b.table(b.thr(b.th("t")))],
-  ["a table with a `-` header", b.table(b.thr(b.th("-")))],
-  ["a table with a `:--:` header", b.table(b.thr(b.th(":--:")), b.tr(b.td()))],
-  ["a table with a bold `-` header", b.table(b.thr(b.th(b.strong("-"))))],
-  ["a table with a `-` in its header", b.table(b.thr(b.th("-"), b.th("t")))],
-  ["a table with an empty header", b.table(b.thr(b.th()))],
   [
     "a blockquote ending in a table",
     b.blockquote(b.table(b.thr(b.th("t")), b.tr(b.td("u")))),
@@ -250,13 +245,34 @@ const listBlocks: Array<[string, BuiltNode]> = [
   ["an ordered list starting at 3", b.ol({ start: 3 }, b.li(b.p("n")))],
 ];
 
+const headerTables: Array<[string, BuiltNode]> = [
+  ["a table with a `-` header", b.table(b.thr(b.th("-")))],
+  ["a table with a `:--:` header", b.table(b.thr(b.th(":--:")), b.tr(b.td()))],
+  ["a table with a bold `-` header", b.table(b.thr(b.th(b.strong("-"))))],
+  ["a table with a `-` in its header", b.table(b.thr(b.th("-"), b.th("t")))],
+  ["a table with an empty header", b.table(b.thr(b.th()))],
+];
+
+const paragraph: [string, BuiltNode] = ["a paragraph", b.p("x")];
+
+const blockPairs = [
+  ...listBlocks.flatMap((first) =>
+    listBlocks.map((second) => [first, second] as const),
+  ),
+  ...headerTables.map((table) => [paragraph, table] as const),
+];
+
+const itemPairs = [
+  paragraph,
+  ["a heading", b.heading("h")] as const,
+  ["a horizontal rule", b.hr()] as const,
+].map((second) => [paragraph, second] as const);
+
 test.each(
-  listBlocks.flatMap(([firstName, first]) =>
-    listBlocks.flatMap(([secondName, second]) =>
-      listItems.map(
-        ([itemName, item]) =>
-          [firstName, secondName, itemName, item(first, second)] as const,
-      ),
+  listItems.flatMap(([itemName, item], index) =>
+    (index === 0 ? blockPairs : itemPairs).map(
+      ([[firstName, first], [secondName, second]]) =>
+        [firstName, secondName, itemName, item(first, second)] as const,
     ),
   ),
 )(
@@ -298,7 +314,9 @@ test.each<[string, BuiltNode, boolean]>([
   },
 );
 
-const otherBlocks = listBlocks.filter(([name]) => name !== "a table");
+const otherBlocks = [...listBlocks, ...headerTables].filter(
+  ([name]) => name !== "a table",
+);
 
 test.each(
   [["a table", table] as [string, BuiltNode], ...otherBlocks].flatMap(

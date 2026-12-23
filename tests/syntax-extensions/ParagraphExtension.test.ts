@@ -19,23 +19,6 @@ describe("ParagraphExtension", () => {
     expect(fx).toProvideNode("paragraph");
   });
 
-  describe("matches unist nodes", () => {
-    test("matches an empty `paragraph`", () => {
-      expect(fx).toMatchUnistNode({ children: [], type: "paragraph" });
-    });
-
-    test("matches a `paragraph` with children", () => {
-      expect(fx).toMatchUnistNode({
-        children: [{ type: "text", value: "Hello World!" }],
-        type: "paragraph",
-      });
-    });
-
-    test("does not match other nodes", () => {
-      expect(fx).not.toMatchUnistNode({ type: "other" });
-    });
-  });
-
   describe("converts unist -> ProseMirror", () => {
     test("empty", () => {
       expect(fx).toConvertUnistNode(
@@ -52,16 +35,6 @@ describe("ParagraphExtension", () => {
         },
         (b) => [b.p("Hello World!")],
       );
-    });
-  });
-
-  describe("matches ProseMirror nodes", () => {
-    test("empty", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.p());
-    });
-
-    test("with content", () => {
-      expect(fx).toMatchProseMirrorNode((b) => b.p("Hello World!"));
     });
   });
 

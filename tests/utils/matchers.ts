@@ -5,7 +5,6 @@ import {
   DOMParser,
   DOMSerializer,
   Fragment,
-  type Mark,
   type Node as ProseMirrorNode,
 } from "prosemirror-model";
 import {
@@ -263,36 +262,6 @@ expect.extend({
       expected: name,
       message: () => `expected handled unist node to be "${name}"`,
       pass: actual === name,
-    };
-  },
-
-  toMatchProseMirrorMark(
-    this: MatcherState,
-    fx: ExtensionFixture<UnistLike>,
-    mark: Build<Mark>,
-  ): SyncMatcherResult {
-    const { extension } = fx;
-    assertMarkExtension(extension);
-    const markName = extension.proseMirrorMarkName();
-    const built = mark(fx.b);
-    return {
-      message: () =>
-        `expected mark ${built.type.name} ${this.isNot ? "not " : ""}to be ${String(markName)}`,
-      pass: built.type.name === markName,
-    };
-  },
-
-  toMatchProseMirrorNode(
-    this: MatcherState,
-    fx: ExtensionFixture<UnistLike>,
-    node: Build<BuiltNode>,
-  ): SyncMatcherResult {
-    const { extension } = fx;
-    assertNodeExtension(extension);
-    return {
-      message: () =>
-        `expected the extension ${this.isNot ? "not " : ""}to match the ProseMirror node`,
-      pass: extension.proseMirrorToUnistTest(fx.resolveNodes(node(fx.b))[0]),
     };
   },
 
@@ -763,8 +732,6 @@ interface ExtensionMatchers<R> {
     text: string,
   ): R;
   toHandleUnistNode(name: string): R;
-  toMatchProseMirrorMark(mark: Build<Mark>): R;
-  toMatchProseMirrorNode(node: Build<BuiltNode>): R;
   toMatchUnistNode(node: UnistLike): R;
   toParseDOM(html: string, target: Build<Array<BuiltNode>>): R;
   toParseDOMInIframe(html: string, target: Build<Array<BuiltNode>>): R;

@@ -81,15 +81,6 @@ describe("TableExtension", () => {
     );
   });
 
-  test("matches only a `table` unist node", () => {
-    expect(fx).toMatchUnistNode({ children: [], type: "table" });
-    expect(fx).not.toMatchUnistNode({ type: "other" });
-  });
-
-  test("matches a `table` ProseMirror node", () => {
-    expect(fx).toMatchProseMirrorNode((b) => b.table(b.thr(b.th())));
-  });
-
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) =>

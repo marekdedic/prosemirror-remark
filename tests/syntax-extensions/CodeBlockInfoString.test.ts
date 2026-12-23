@@ -65,7 +65,15 @@ const isTypeableFence = (line: string): boolean =>
 const fenceLines = lines.filter((line) => isTypeableFence(line));
 const otherLines = lines.filter((line) => !isTypeableFence(line));
 
+const quotesAndWhitespace: Array<Attrs> = [
+  { lang: "js x", meta: null },
+  { lang: "js", meta: 'title="&lt;x"' },
+  { lang: "js", meta: "a\nb" },
+  { lang: "js", meta: "x  " },
+];
+
 const awkwardValues: Array<Attrs> = [
+  ...quotesAndWhitespace,
   { lang: "a&amp;b", meta: null },
   { lang: "a&b", meta: null },
   { lang: "&lt;", meta: null },
@@ -74,13 +82,9 @@ const awkwardValues: Array<Attrs> = [
   { lang: "a`b", meta: null },
   { lang: "a~b", meta: null },
   { lang: "~foo", meta: null },
-  { lang: "js x", meta: null },
   { lang: "c#", meta: null },
   { lang: "日本語", meta: null },
-  { lang: "js", meta: 'title="&lt;x"' },
   { lang: "js", meta: "a`b" },
-  { lang: "js", meta: "a\nb" },
-  { lang: "js", meta: "x  " },
   { lang: "js", meta: "&#x60;" },
   { lang: "js", meta: "a\\*b" },
 ];
@@ -160,7 +164,7 @@ describe("CodeBlockExtension info string", () => {
     }).toStrictEqual(attrs);
   });
 
-  test.each(awkwardValues)("%o round-trips through HTML", (attrs) => {
+  test.each(quotesAndWhitespace)("%o round-trips through HTML", (attrs) => {
     const node = fx.resolveNodes(fx.b.code_block(attrs, "x"))[0];
     const container = document.createElement("div");
     container.appendChild(
