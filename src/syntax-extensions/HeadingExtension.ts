@@ -17,6 +17,7 @@ import {
 } from "prosemirror-unified";
 
 import { isAtStart } from "../utils/isAtStart";
+import { lineEndingGlobal } from "../utils/lineEnding";
 import { replaceParagraphOnEnter } from "../utils/replaceParagraphOnEnter";
 import { withoutTrailingBreaks } from "../utils/trailingBreaks";
 import { ParagraphExtension } from "./ParagraphExtension";
@@ -27,7 +28,7 @@ const singleLine = (node: PhrasingContent): PhrasingContent => {
     return { type: "text", value: " " };
   }
   if ("value" in node) {
-    return { ...node, value: node.value.replace(/\r?\n|\r/gu, " ") };
+    return { ...node, value: node.value.replace(lineEndingGlobal, " ") };
   }
   if ("children" in node) {
     return { ...node, children: node.children.map(singleLine) };

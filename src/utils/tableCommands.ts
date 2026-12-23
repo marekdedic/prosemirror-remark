@@ -5,18 +5,12 @@ import {
   TextSelection,
   type Transaction,
 } from "prosemirror-state";
-import {
-  addRow,
-  removeColumn,
-  removeRow,
-  TableMap,
-  type TableRect,
-} from "prosemirror-tables";
+import { addRow, removeColumn, removeRow } from "prosemirror-tables";
 
 import { buildTable } from "./buildTable";
 import { canInsertBlock, insertBlock } from "./insertNode";
 import { isTable, tableDepth } from "./tableRole";
-import { cellPos, type CellRect, cellRect } from "./tableSelection";
+import { cellPos, type CellRect, cellRect, tableRect } from "./tableSelection";
 
 /**
  * Adds a column to the right of the selected cells, with an empty header cell
@@ -236,8 +230,4 @@ function tableCommand(
     }
     return true;
   };
-}
-
-function tableRect({ table, tablePos, ...rect }: CellRect): TableRect {
-  return { ...rect, map: TableMap.get(table), table, tableStart: tablePos + 1 };
 }

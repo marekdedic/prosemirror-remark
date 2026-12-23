@@ -2,13 +2,8 @@ import type { Node as ProseMirrorNode, ResolvedPos } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
 
 import { deleteSelection } from "prosemirror-commands";
-import {
-  NodeSelection,
-  Selection,
-  TextSelection,
-  type Transaction,
-} from "prosemirror-state";
-import { CellSelection, deleteCellSelection } from "prosemirror-tables";
+import { NodeSelection, Selection, TextSelection } from "prosemirror-state";
+import { addRow, CellSelection, deleteCellSelection } from "prosemirror-tables";
 
 import { isCompositionKey } from "./ControlField";
 import { isAtStart } from "./isAtStart";
@@ -20,6 +15,7 @@ import {
   cellPos,
   type CellRect,
   inCell,
+  tableRect,
   textOutsideTables,
 } from "./tableSelection";
 
@@ -88,21 +84,6 @@ export function handleTableKey(
     return deleteInCell(view, () => view.endOfTextblock("forward"));
   }
   return false;
-}
-
-function addRow(
-  tr: Transaction,
-  table: ProseMirrorNode,
-  tablePos: number,
-): void {
-  const { schema } = tr.doc.type;
-  tr.insert(
-    tablePos + table.nodeSize - 1,
-    schema.nodes["table_row"].create(
-      null,
-      table.child(0).children.map(() => schema.nodes["table_cell"].create()),
-    ),
-  );
 }
 
 // -1 when the key moves backwards in the document
@@ -316,8 +297,9 @@ function isSyntheticKey(event: KeyboardEvent): boolean {
 function moveByTab(
   view: EditorView,
   event: KeyboardEvent,
-  { headColumn, headRow, table, tablePos }: CellRect,
+  rect: CellRect,
 ): boolean {
+  const { headColumn, headRow, table, tablePos } = rect;
   if (event.altKey || event.ctrlKey || event.metaKey) {
     return false;
   }
@@ -328,7 +310,7 @@ function moveByTab(
   }
   const { tr } = view.state;
   if (index === table.childCount * width) {
-    addRow(tr, table, tablePos);
+    addRow(tr, tableRect(rect), table.childCount);
   }
   const $cell = tr.doc.resolve(
     cellPos(tr.doc, tablePos, Math.floor(index / width), index % width) + 1,
@@ -388,13 +370,11 @@ function moveFromCell(
   return true;
 }
 
-function moveToCellBelow(
-  view: EditorView,
-  { headColumn, headRow, table, tablePos }: CellRect,
-): void {
+function moveToCellBelow(view: EditorView, rect: CellRect): void {
+  const { headColumn, headRow, table, tablePos } = rect;
   const { tr } = view.state;
   if (headRow === table.childCount - 1) {
-    addRow(tr, table, tablePos);
+    addRow(tr, tableRect(rect), table.childCount);
   }
   const $cell = tr.doc.resolve(
     cellPos(tr.doc, tablePos, headRow + 1, headColumn) + 1,

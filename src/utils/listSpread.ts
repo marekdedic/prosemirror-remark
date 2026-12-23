@@ -5,6 +5,7 @@ import { htmlKind } from "./htmlKind";
 import { lineEnding } from "./lineEnding";
 import { isList, isListItem, isTaskListItem } from "./listNodes";
 import { isDelimiterCell } from "./tableDelimiter";
+import { isTable } from "./tableRole";
 import { isWrittenEmpty, writtenInlines } from "./trailingBreaks";
 
 // Whether the list's content can't be written as tight Markdown, which would
@@ -121,10 +122,6 @@ function isSetextHeading(node: ProseMirrorNode): boolean {
     ) &&
     !(inlines[0].type.name === "html_inline" && inlines[0].marks.length === 0)
   );
-}
-
-function isTable(node: ProseMirrorNode): boolean {
-  return node.type.name === "table";
 }
 
 // Markdown has no way to write an empty paragraph in a list item, so they're

@@ -6,7 +6,12 @@ import {
   Selection,
   TextSelection,
 } from "prosemirror-state";
-import { CellSelection, type Rect, TableMap } from "prosemirror-tables";
+import {
+  CellSelection,
+  type Rect,
+  TableMap,
+  type TableRect,
+} from "prosemirror-tables";
 
 import { isTable, tableDepth } from "./tableRole";
 
@@ -85,6 +90,11 @@ export function inCell({
 
 export function isRectangular(table: ProseMirrorNode): boolean {
   return TableMap.get(table).problems === null;
+}
+
+// The rect as prosemirror-tables takes it
+export function tableRect({ table, tablePos, ...rect }: CellRect): TableRect {
+  return { ...rect, map: TableMap.get(table), table, tableStart: tablePos + 1 };
 }
 
 // The nearest text position from `pos` on that isn't in a table
