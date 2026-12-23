@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("ItalicExtension", () => {

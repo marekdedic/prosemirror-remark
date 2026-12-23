@@ -8,7 +8,6 @@ import { HTMLBlockExtension } from "../../src/html/HTMLBlockExtension";
 import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
 import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("HTMLInlineExtension", () => {
   const fx = createExtensionFixture(new HTMLInlineExtension(), [

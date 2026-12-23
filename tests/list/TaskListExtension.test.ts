@@ -8,7 +8,6 @@ import { OrderedListExtension } from "../../src/list/OrderedListExtension";
 import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 function renderedTaskList(

@@ -7,7 +7,6 @@ import { HorizontalRuleExtension } from "../../src/extensions/HorizontalRuleExte
 import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("HorizontalRuleExtension", () => {
   const fx = createExtensionFixture(new HorizontalRuleExtension(), [

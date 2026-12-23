@@ -10,7 +10,6 @@ import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
 import { ImageExtension } from "../../src/image/ImageExtension";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("HeadingExtension", () => {

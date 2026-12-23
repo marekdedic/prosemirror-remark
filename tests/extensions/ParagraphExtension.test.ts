@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { BreakExtension } from "../../src/extensions/BreakExtension";
 import { ParagraphExtension } from "../../src/extensions/ParagraphExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("ParagraphExtension", () => {

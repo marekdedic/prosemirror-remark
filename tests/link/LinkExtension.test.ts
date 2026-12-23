@@ -30,7 +30,6 @@ import {
 } from "../../src/link/LinkExtension";
 import { linkInputRule } from "../../src/link/linkInputRule";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 class RangesSelection extends Selection {

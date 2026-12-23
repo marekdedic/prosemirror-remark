@@ -32,7 +32,6 @@ import {
   createExtensionFixture,
   type TestBuilders,
 } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 class PlainListExtension extends NodeExtension<List> {

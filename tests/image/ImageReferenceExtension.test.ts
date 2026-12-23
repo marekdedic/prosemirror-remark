@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 
 import { ImageReferenceExtension } from "../../src/image/ImageReferenceExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("ImageReferenceExtension", () => {

@@ -13,7 +13,6 @@ import { TextExtension } from "../../src/extensions/TextExtension";
 import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { ParserProviderExtension } from "../utils/ParserProviderExtension";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 /*

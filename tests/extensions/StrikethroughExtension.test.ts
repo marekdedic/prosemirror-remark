@@ -4,7 +4,6 @@ import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("StrikethroughExtension", () => {

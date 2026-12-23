@@ -338,20 +338,23 @@ describe("PopoverStack", () => {
   });
 
   test.each([
-    [[new ImageExtension(), new LinkExtension()]],
-    [[new LinkExtension(), new ImageExtension()]],
-  ])("orders the popovers in the DOM whatever the order of plugins", (list) => {
-    const fx = render("a\n", list);
+    ["image, link", [new ImageExtension(), new LinkExtension()]],
+    ["link, image", [new LinkExtension(), new ImageExtension()]],
+  ])(
+    "orders the popovers in the DOM with the plugins ordered %s",
+    (_, list) => {
+      const fx = render("a\n", list);
 
-    expect(
-      Array.from(
-        fx.view.dom.parentElement?.querySelectorAll("[role=group]") ?? [],
-        ({ className }) => className,
-      ).filter((className) =>
-        /^prosemirror-remark-[a-z]+-editor$/u.test(className),
-      ),
-    ).toStrictEqual(names.map((name) => `prosemirror-remark-${name}-editor`));
-  });
+      expect(
+        Array.from(
+          fx.view.dom.parentElement?.querySelectorAll("[role=group]") ?? [],
+          ({ className }) => className,
+        ).filter((className) =>
+          /^prosemirror-remark-[a-z]+-editor$/u.test(className),
+        ),
+      ).toStrictEqual(names.map((name) => `prosemirror-remark-${name}-editor`));
+    },
+  );
 
   test("names the popovers in headings hidden from assistive technology", () => {
     const fx = render("a\n");

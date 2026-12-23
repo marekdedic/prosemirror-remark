@@ -8,7 +8,6 @@ import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
 import { htmlKind } from "../../src/html/htmlKind";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("HTMLBlockExtension", () => {
   const fx = createExtensionFixture(new HTMLBlockExtension(), [

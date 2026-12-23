@@ -7,7 +7,6 @@ import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { ImageExtension } from "../../src/image/ImageExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("InlineCodeExtension", () => {
   const fx = createExtensionFixture(new InlineCodeExtension(), [

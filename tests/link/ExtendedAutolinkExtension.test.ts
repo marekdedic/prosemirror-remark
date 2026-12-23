@@ -8,7 +8,6 @@ import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
 import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("ExtendedAutolinkExtension", () => {
   const fx = createExtensionFixture(new LinkExtension(), [

@@ -34,7 +34,6 @@ import {
   type TestBuilders,
 } from "../utils/fixture";
 import { handleTextInput } from "../utils/input";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("TableExtension", () => {

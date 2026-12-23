@@ -318,14 +318,13 @@ const otherBlocks = [...listBlocks, ...headerTables].filter(
   ([name]) => name !== "a table",
 );
 
-test.each(
-  [["a table", table] as [string, BuiltNode], ...otherBlocks].flatMap(
-    ([name, block]) => [
-      [`a table followed by ${name}`, b.li(table, block)] as const,
-      [`${name} followed by a table`, b.li(block, table)] as const,
-    ],
-  ),
-)("%s in a tight list keeps both blocks", (_, item) => {
+test.each([
+  ["a table followed by a table", b.li(table, table)] as const,
+  ...otherBlocks.flatMap(([name, block]) => [
+    [`a table followed by ${name}`, b.li(table, block)] as const,
+    [`${name} followed by a table`, b.li(block, table)] as const,
+  ]),
+])("%s in a tight list keeps both blocks", (_, item) => {
   const list = b.doc(b.ul(item, b.li(b.p("z")))) as unknown as ProseMirrorNode;
 
   expect(pmu.parse(pmu.serialize(list)).child(0).content.toString()).toBe(

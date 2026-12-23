@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { TableCellExtension } from "../../src/table/TableCellExtension";
 import { TableExtension } from "../../src/table/TableExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 import { u } from "../utils/unist";
 
 describe("TableCellExtension", () => {
