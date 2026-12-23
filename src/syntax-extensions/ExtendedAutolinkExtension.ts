@@ -1,7 +1,5 @@
 import type { InputRule } from "prosemirror-inputrules";
 import type { Schema } from "prosemirror-model";
-import type { Processor } from "unified";
-import type { Node as UnistNode } from "unist";
 
 import {
   gfmAutolinkLiteralFromMarkdown,
@@ -9,6 +7,8 @@ import {
 } from "mdast-util-gfm-autolink-literal";
 import { gfmAutolinkLiteral } from "micromark-extension-gfm-autolink-literal";
 import { Extension } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
 import { autolinkLiteralInputRule } from "../utils/linkInputRule";
@@ -23,8 +23,8 @@ export class ExtendedAutolinkExtension extends Extension {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(
       buildUnifiedExtension(
         [gfmAutolinkLiteral()],

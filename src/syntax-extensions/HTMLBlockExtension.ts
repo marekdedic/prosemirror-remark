@@ -5,7 +5,6 @@ import type {
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
-import type { Processor } from "unified";
 import type { Node as UnistNode } from "unist";
 
 import {
@@ -13,6 +12,8 @@ import {
   type Extension,
   NodeExtension,
 } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { isBlockHTML, markBlockHTML } from "../utils/blockHTML";
 import { ParagraphExtension } from "./ParagraphExtension";
@@ -66,8 +67,8 @@ export class HTMLBlockExtension extends NodeExtension<Html> {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(markBlockHTML);
   }
 
