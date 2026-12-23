@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { ImageReferenceExtension } from "../../src/image/ImageReferenceExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("ImageReferenceExtension", () => {
   const fx = createExtensionFixture(new ImageReferenceExtension());
@@ -118,24 +119,22 @@ describe("ImageReferenceExtension", () => {
 
     test("several references sharing an identifier", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              alt: "a",
-              identifier: "imageId",
-              referenceType: "full",
-              type: "imageReference",
-            },
-            { type: "text", value: " " },
-            {
-              alt: "b",
-              identifier: "imageId",
-              referenceType: "full",
-              type: "imageReference",
-            },
-          ],
-          type: "paragraph",
-        },
+        u(
+          "paragraph",
+          {
+            alt: "a",
+            identifier: "imageId",
+            referenceType: "full",
+            type: "imageReference",
+          },
+          " ",
+          {
+            alt: "b",
+            identifier: "imageId",
+            referenceType: "full",
+            type: "imageReference",
+          },
+        ),
         (b) => [
           b.p(
             b.img({ alt: "a", src: "https://example.test", title: "Title" }),

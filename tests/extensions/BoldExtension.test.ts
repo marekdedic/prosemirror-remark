@@ -4,6 +4,7 @@ import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("BoldExtension", () => {
   const fx = createExtensionFixture(new BoldExtension(), [
@@ -19,39 +20,22 @@ describe("BoldExtension", () => {
   });
 
   test("converts unist -> ProseMirror", () => {
-    expect(fx).toConvertUnistNode(
-      { children: [{ type: "text", value: "Hello World!" }], type: "strong" },
-      (b) => [b.strong("Hello World!")],
-    );
+    expect(fx).toConvertUnistNode(u("strong", "Hello World!"), (b) => [
+      b.strong("Hello World!"),
+    ]);
   });
 
   describe("converts nested marks unist -> ProseMirror", () => {
     test("strong wrapping emphasis", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "emphasis",
-            },
-          ],
-          type: "strong",
-        },
+        u("strong", u("emphasis", "Hello World!")),
         (b) => [b.strong(b.em("Hello World!"))],
       );
     });
 
     test("emphasis wrapping strong", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "strong",
-            },
-          ],
-          type: "emphasis",
-        },
+        u("emphasis", u("strong", "Hello World!")),
         (b) => [b.em(b.strong("Hello World!"))],
       );
     });
@@ -61,29 +45,14 @@ describe("BoldExtension", () => {
     test("plain", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.strong("Hello World!"),
-        [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            type: "strong",
-          },
-        ],
+        [u("strong", "Hello World!")],
       );
     });
 
     test("nested marks", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.strong(b.em("Hello World!")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "strong",
-              },
-            ],
-            type: "emphasis",
-          },
-        ],
+        [u("emphasis", u("strong", "Hello World!"))],
       );
     });
   });

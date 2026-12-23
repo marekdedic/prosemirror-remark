@@ -31,6 +31,7 @@ import {
 import { linkInputRule } from "../../src/link/linkInputRule";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 class RangesSelection extends Selection {
   public constructor(ranges: Array<SelectionRange>) {
@@ -77,23 +78,18 @@ describe("LinkExtension", () => {
   describe("converts unist -> ProseMirror", () => {
     test("plain", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          type: "link",
-          url: "https://example.test",
-        },
+        u("link", { url: "https://example.test" }, "Click me!"),
         (b) => [b.link({ href: "https://example.test" }, "Click me!")],
       );
     });
 
     test("with a title", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          title: "This link has a title",
-          type: "link",
-          url: "https://example.test",
-        },
+        u(
+          "link",
+          { title: "This link has a title", url: "https://example.test" },
+          "Click me!",
+        ),
         (b) => [
           b.link(
             {
@@ -111,13 +107,7 @@ describe("LinkExtension", () => {
     test("plain", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.link({ href: "https://example.test" }, "Click me!"),
-        [
-          {
-            children: [{ type: "text", value: "Click me!" }],
-            type: "link",
-            url: "https://example.test",
-          },
-        ],
+        [u("link", { url: "https://example.test" }, "Click me!")],
       );
     });
 
@@ -132,12 +122,11 @@ describe("LinkExtension", () => {
             "Click me!",
           ),
         [
-          {
-            children: [{ type: "text", value: "Click me!" }],
-            title: "This link has a title",
-            type: "link",
-            url: "https://example.test",
-          },
+          u(
+            "link",
+            { title: "This link has a title", url: "https://example.test" },
+            "Click me!",
+          ),
         ],
       );
     });

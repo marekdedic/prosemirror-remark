@@ -11,6 +11,7 @@ import { ImageExtension } from "../../src/image/ImageExtension";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("HeadingExtension", () => {
   const fx = createExtensionFixture(new HeadingExtension());
@@ -40,26 +41,20 @@ describe("HeadingExtension", () => {
   describe("converts unist -> ProseMirror", () => {
     test("depth 3", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Hello World!" }],
-          depth: 3,
-          type: "heading",
-        },
+        u("heading", { depth: 3 }, "Hello World!"),
         (b) => [b.heading({ level: 3 }, "Hello World!")],
       );
     });
 
     test("with an image", () => {
       expect(fxWithInlineNodes).toConvertUnistNode(
-        {
-          children: [
-            { type: "text", value: "a " },
-            { type: "image", url: "https://example.test" },
-            { type: "text", value: " b" },
-          ],
-          depth: 1,
-          type: "heading",
-        },
+        u(
+          "heading",
+          { depth: 1 },
+          "a ",
+          { type: "image", url: "https://example.test" },
+          " b",
+        ),
         (b) => [
           b.heading(
             { level: 1 },
@@ -73,15 +68,7 @@ describe("HeadingExtension", () => {
 
     test("with a hard break", () => {
       expect(fxWithInlineNodes).toConvertUnistNode(
-        {
-          children: [
-            { type: "text", value: "a" },
-            { type: "break" },
-            { type: "text", value: "b" },
-          ],
-          depth: 2,
-          type: "heading",
-        },
+        u("heading", { depth: 2 }, "a", { type: "break" }, "b"),
         (b) => [b.heading({ level: 2 }, "a", b.br(), "b")],
       );
     });
@@ -91,20 +78,14 @@ describe("HeadingExtension", () => {
     test("empty heading", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.heading({ level: 4 }),
-        [{ children: [], depth: 4, type: "heading" }],
+        [u("heading", { depth: 4 })],
       );
     });
 
     test("depth 3 with content", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.heading({ level: 3 }, "Hello World!"),
-        [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            depth: 3,
-            type: "heading",
-          },
-        ],
+        [u("heading", { depth: 3 }, "Hello World!")],
       );
     });
   });
@@ -226,7 +207,7 @@ describe("HeadingExtension", () => {
     test("a heading with only a hard break is empty", () => {
       expect(fxWithInlineNodes).toConvertProseMirrorNode(
         (b) => b.heading({ level: 2 }, b.br()),
-        [{ children: [], depth: 2, type: "heading" }],
+        [u("heading", { depth: 2 })],
       );
     });
 
@@ -281,14 +262,10 @@ describe("HeadingExtension", () => {
             b.html_inline({ value: '<a\nhref="x">' }),
           ),
         [
-          {
-            children: [
-              { type: "text", value: "a " },
-              { type: "html", value: '<a\nhref="x">' },
-            ],
-            depth: 2,
-            type: "heading",
-          },
+          u("heading", { depth: 2 }, "a ", {
+            type: "html",
+            value: '<a\nhref="x">',
+          }),
         ],
       );
     });
@@ -303,19 +280,11 @@ describe("HeadingExtension", () => {
               b.strong(b.html_inline({ value: '<a\r\nhref="x">' }), "b"),
             ),
           [
-            {
-              children: [
-                {
-                  children: [
-                    { type: "html", value: '<a href="x">' },
-                    { type: "text", value: "b" },
-                  ],
-                  type: "strong",
-                },
-              ],
-              depth: level,
-              type: "heading",
-            },
+            u(
+              "heading",
+              { depth: level },
+              u("strong", { type: "html", value: '<a href="x">' }, "b"),
+            ),
           ],
         );
       },
@@ -334,16 +303,14 @@ describe("HeadingExtension", () => {
             "b",
           ),
         [
-          {
-            children: [
-              { type: "html", value: "<div>" },
-              { type: "text", value: "a" },
-              { type: "text", value: " " },
-              { type: "text", value: "b" },
-            ],
-            depth: 1,
-            type: "heading",
-          },
+          u(
+            "heading",
+            { depth: 1 },
+            { type: "html", value: "<div>" },
+            "a",
+            " ",
+            "b",
+          ),
         ],
       );
     });
@@ -357,14 +324,12 @@ describe("HeadingExtension", () => {
             "a",
           ),
         [
-          {
-            children: [
-              { type: "html", value: '<div class="x">' },
-              { type: "text", value: "a" },
-            ],
-            depth: 2,
-            type: "heading",
-          },
+          u(
+            "heading",
+            { depth: 2 },
+            { type: "html", value: '<div class="x">' },
+            "a",
+          ),
         ],
       );
     });
@@ -373,13 +338,7 @@ describe("HeadingExtension", () => {
   test("inline code over several lines is put on one line in a level 3 heading", () => {
     expect(fxWithInlineNodes).toConvertProseMirrorNode(
       (b) => b.heading({ level: 3 }, b.code("a\nb")),
-      [
-        {
-          children: [{ type: "inlineCode", value: "a b" }],
-          depth: 3,
-          type: "heading",
-        },
-      ],
+      [u("heading", { depth: 3 }, { type: "inlineCode", value: "a b" })],
     );
   });
 

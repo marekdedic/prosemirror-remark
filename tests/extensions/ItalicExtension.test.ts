@@ -4,6 +4,7 @@ import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("ItalicExtension", () => {
   const fx = createExtensionFixture(new ItalicExtension(), [
@@ -19,25 +20,16 @@ describe("ItalicExtension", () => {
   });
 
   test("converts unist -> ProseMirror", () => {
-    expect(fx).toConvertUnistNode(
-      {
-        children: [{ type: "text", value: "Hello World!" }],
-        type: "emphasis",
-      },
-      (b) => [b.em("Hello World!")],
-    );
+    expect(fx).toConvertUnistNode(u("emphasis", "Hello World!"), (b) => [
+      b.em("Hello World!"),
+    ]);
   });
 
   describe("converts ProseMirror -> unist", () => {
     test("plain", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.em("Hello World!"),
-        [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            type: "emphasis",
-          },
-        ],
+        [u("emphasis", "Hello World!")],
       );
     });
   });

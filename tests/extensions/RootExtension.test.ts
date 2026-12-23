@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import { RootExtension } from "../../src/extensions/RootExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("RootExtension", () => {
   const fx = createExtensionFixture(new RootExtension());
@@ -19,22 +20,12 @@ describe("RootExtension", () => {
 
   describe("converts unist -> ProseMirror", () => {
     test("empty", () => {
-      expect(fx).toConvertUnistNode({ children: [], type: "root" }, (b) => [
-        b.doc(b.p()),
-      ]);
+      expect(fx).toConvertUnistNode(u("root"), (b) => [b.doc(b.p())]);
     });
 
     test("with children", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "paragraph",
-            },
-          ],
-          type: "root",
-        },
+        u("root", u("paragraph", "Hello World!")),
         (b) => [b.doc(b.p("Hello World!"))],
       );
     });
@@ -42,26 +33,13 @@ describe("RootExtension", () => {
 
   describe("converts ProseMirror -> unist", () => {
     test("empty paragraph", () => {
-      expect(fx).toConvertProseMirrorNode(
-        (b) => b.doc(b.p()),
-        [{ children: [], type: "root" }],
-      );
+      expect(fx).toConvertProseMirrorNode((b) => b.doc(b.p()), [u("root")]);
     });
 
     test("with content", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.doc(b.p("Hello World!")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "paragraph",
-              },
-            ],
-            type: "root",
-          },
-        ],
+        [u("root", u("paragraph", "Hello World!"))],
       );
     });
 

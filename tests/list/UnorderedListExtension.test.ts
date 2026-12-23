@@ -33,6 +33,7 @@ import {
   type TestBuilders,
 } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 class PlainListExtension extends NodeExtension<List> {
   public override proseMirrorNodeName(): string {
@@ -77,19 +78,11 @@ describe("UnorderedListExtension", () => {
 
   describe("matches unist nodes", () => {
     test("matches an unordered `list`", () => {
-      expect(fx).toMatchUnistNode({
-        children: [],
-        ordered: false,
-        type: "list",
-      });
+      expect(fx).toMatchUnistNode(u("list", { ordered: false }));
     });
 
     test("does not match an ordered `list`", () => {
-      expect(fx).not.toMatchUnistNode({
-        children: [],
-        ordered: true,
-        type: "list",
-      });
+      expect(fx).not.toMatchUnistNode(u("list", { ordered: true }));
     });
 
     test("does not match other nodes", () => {
@@ -99,103 +92,62 @@ describe("UnorderedListExtension", () => {
 
   describe("converts unist -> ProseMirror", () => {
     test("empty unordered `list`", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [],
-          ordered: false,
-          type: "list",
-        },
-        (b) => [b.ul(b.li(b.p()))],
-      );
+      expect(fx).toConvertUnistNode(u("list", { ordered: false }), (b) => [
+        b.ul(b.li(b.p())),
+      ]);
     });
 
     test("spread unordered `list`", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [],
-          ordered: false,
-          spread: true,
-          type: "list",
-        },
+        u("list", { ordered: false, spread: true }),
         (b) => [b.ul({ spread: true }, b.li(b.p()))],
       );
     });
 
     test("with an empty list item", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ children: [], type: "listItem" }],
-          ordered: false,
-          type: "list",
-        },
+        u("list", { ordered: false }, u("listItem")),
         (b) => [b.ul(b.li(b.p()))],
       );
     });
 
     test("loose because of a spread list item", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            { children: [], type: "listItem" },
-            { children: [], spread: true, type: "listItem" },
-          ],
-          ordered: false,
-          spread: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false, spread: false },
+          u("listItem"),
+          u("listItem", { spread: true }),
+        ),
         (b) => [b.ul({ spread: true }, b.li(b.p()), b.li(b.p()))],
       );
     });
 
     test("with content", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [
-                {
-                  children: [{ type: "text", value: "Hello World!" }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u("listItem", u("paragraph", "Hello World!")),
+        ),
         (b) => [b.ul(b.li(b.p("Hello World!")))],
       );
     });
 
     test("with a list item starting with a nested list", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [
-                {
-                  children: [
-                    {
-                      children: [
-                        {
-                          children: [{ type: "text", value: "Hello World!" }],
-                          type: "paragraph",
-                        },
-                      ],
-                      type: "listItem",
-                    },
-                  ],
-                  ordered: false,
-                  type: "list",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u(
+            "listItem",
+            u(
+              "list",
+              { ordered: false },
+              u("listItem", u("paragraph", "Hello World!")),
+            ),
+          ),
+        ),
         (b) => [b.ul(b.li(b.ul(b.li(b.p("Hello World!")))))],
       );
     });
@@ -206,18 +158,11 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.p())),
         [
-          {
-            children: [
-              {
-                children: [],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { spread: false }),
+          ),
         ],
       );
     });
@@ -226,18 +171,11 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul({ spread: true }, b.li(b.p())),
         [
-          {
-            children: [
-              {
-                children: [],
-                spread: true,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: true,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: true },
+            u("listItem", { spread: true }),
+          ),
         ],
       );
     });
@@ -246,35 +184,20 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.p("a"), b.ul(b.li(b.p())))),
         [
-          {
-            children: [
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "a" }],
-                    type: "paragraph",
-                  },
-                  {
-                    children: [
-                      {
-                        children: [],
-                        spread: false,
-                        type: "listItem",
-                      },
-                    ],
-                    ordered: false,
-                    spread: false,
-                    type: "list",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u(
+              "listItem",
+              { spread: false },
+              u("paragraph", "a"),
+              u(
+                "list",
+                { ordered: false, spread: false },
+                u("listItem", { spread: false }),
+              ),
+            ),
+          ),
         ],
       );
     });
@@ -283,23 +206,11 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.p("Hello World!"))),
         [
-          {
-            children: [
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "Hello World!" }],
-                    type: "paragraph",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { spread: false }, u("paragraph", "Hello World!")),
+          ),
         ],
       );
     });
@@ -308,36 +219,23 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.ul(b.li(b.p("Hello World!"))))),
         [
-          {
-            children: [
-              {
-                children: [
-                  {
-                    children: [
-                      {
-                        children: [
-                          {
-                            children: [{ type: "text", value: "Hello World!" }],
-                            type: "paragraph",
-                          },
-                        ],
-                        spread: false,
-                        type: "listItem",
-                      },
-                    ],
-                    ordered: false,
-                    spread: false,
-                    type: "list",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u(
+              "listItem",
+              { spread: false },
+              u(
+                "list",
+                { ordered: false, spread: false },
+                u(
+                  "listItem",
+                  { spread: false },
+                  u("paragraph", "Hello World!"),
+                ),
+              ),
+            ),
+          ),
         ],
       );
     });
@@ -346,23 +244,11 @@ describe("UnorderedListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.p(), b.p(), b.p("b"))),
         [
-          {
-            children: [
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "b" }],
-                    type: "paragraph",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { spread: false }, u("paragraph", "b")),
+          ),
         ],
       );
     });
@@ -371,52 +257,25 @@ describe("UnorderedListExtension", () => {
       expect(
         new ListItemExtension().proseMirrorNodeToUnistNodes(
           fx.b.li(fx.b.p(), fx.b.p("b")) as unknown as ProseMirrorNode,
-          [
-            {
-              children: [{ type: "text", value: "b" }],
-              type: "paragraph",
-            },
-          ],
+          [{ children: [{ type: "text", value: "b" }], type: "paragraph" }],
         ),
-      ).toStrictEqual([
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "b" }],
-              type: "paragraph",
-            },
-          ],
-          spread: false,
-          type: "listItem",
-        },
-      ]);
+      ).toStrictEqual([u("listItem", { spread: false }, u("paragraph", "b"))]);
     });
 
     test("leaves out empty paragraphs anywhere in an item", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.li(b.p("a"), b.p(), b.p("b"), b.p())),
         [
-          {
-            children: [
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "a" }],
-                    type: "paragraph",
-                  },
-                  {
-                    children: [{ type: "text", value: "b" }],
-                    type: "paragraph",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u(
+              "listItem",
+              { spread: false },
+              u("paragraph", "a"),
+              u("paragraph", "b"),
+            ),
+          ),
         ],
       );
     });

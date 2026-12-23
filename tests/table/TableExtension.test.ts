@@ -35,6 +35,7 @@ import {
 } from "../utils/fixture";
 import { handleTextInput } from "../utils/input";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("TableExtension", () => {
   const fx = createExtensionFixture(new TableExtension(), [
@@ -49,17 +50,6 @@ describe("TableExtension", () => {
     new InlineCodeExtension(),
     new UnorderedListExtension(),
   ]);
-
-  const cell = (
-    ...children: Array<Record<string, unknown>>
-  ): Record<string, unknown> => ({ children, type: "tableCell" });
-  const row = (
-    ...children: Array<Record<string, unknown>>
-  ): Record<string, unknown> => ({ children, type: "tableRow" });
-  const text = (value: string): Record<string, unknown> => ({
-    type: "text",
-    value,
-  });
 
   test("handles the `table` unist node", () => {
     expect(fx).toHandleUnistNode("table");
@@ -90,15 +80,13 @@ describe("TableExtension", () => {
           b.tr(b.td("f")),
         ),
       [
-        {
-          align: ["right", null],
-          children: [
-            row(cell(text("a")), cell(text("b"))),
-            row(cell(text("c")), cell(text("d"))),
-            row(cell(text("f"))),
-          ],
-          type: "table",
-        },
+        u(
+          "table",
+          { align: ["right", null] },
+          u("tableRow", u("tableCell", "a"), u("tableCell", "b")),
+          u("tableRow", u("tableCell", "c"), u("tableCell", "d")),
+          u("tableRow", u("tableCell", "f")),
+        ),
       ],
     );
   });

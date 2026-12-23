@@ -4,6 +4,7 @@ import { TableCellExtension } from "../../src/table/TableCellExtension";
 import { TableExtension } from "../../src/table/TableExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("TableCellExtension", () => {
   const fx = createExtensionFixture(new TableCellExtension(), [
@@ -19,7 +20,7 @@ describe("TableCellExtension", () => {
   });
 
   test("matches a `tableCell` outside a header", () => {
-    expect(fx).toMatchUnistNode({ children: [], type: "tableCell" });
+    expect(fx).toMatchUnistNode(u("tableCell"));
   });
 
   test("does not match other nodes", () => {
@@ -29,7 +30,7 @@ describe("TableCellExtension", () => {
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.td("a"),
-      [{ children: [{ type: "text", value: "a" }], type: "tableCell" }],
+      [u("tableCell", "a")],
     );
   });
 
