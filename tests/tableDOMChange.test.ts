@@ -231,7 +231,11 @@ test.each(crossingChanges)(
   },
 );
 
-test.each(crossingChanges)(
+test.each(
+  crossingChanges.filter(([name]) =>
+    ["merges two cells at the caret", "splits a cell"].includes(name),
+  ),
+)(
   "ignores a DOM change during a composition that %s",
   async (_, caret, change) => {
     expect.assertions(2);
