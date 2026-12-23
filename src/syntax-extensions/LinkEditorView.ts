@@ -31,11 +31,8 @@ import { openableHref } from "../utils/openableHref";
 import { textField, urlField } from "../utils/popoverFields";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 
-// The popover of each editor, for openLinkEditor
-const linkEditors = new WeakMap<EditorView, LinkEditorView>();
-
 // The popover's plugin, whose state is the text it inserted
-const linkEditorKey = new PluginKey<TextRange | null>(
+export const linkEditorKey = new PluginKey<TextRange | null>(
   "prosemirrorRemarkLinkEditor",
 );
 
@@ -123,19 +120,7 @@ export class LinkEditorView extends EditorPopover {
     this.dom.appendChild(this.open);
     this.dom.appendChild(this.remove);
 
-    linkEditors.set(view, this);
     this.render();
-  }
-
-  public static forView(view: EditorView): LinkEditorView | undefined {
-    return linkEditors.get(view);
-  }
-
-  public override destroy(): void {
-    if (linkEditors.get(this.view) === this) {
-      linkEditors.delete(this.view);
-    }
-    super.destroy();
   }
 
   protected anchor(state: EditorState): number {
@@ -299,10 +284,6 @@ export class LinkEditorView extends EditorPopover {
     this.dispatchLink(set.tr, set.writesText, own !== null);
     return true;
   }
-}
-
-export function hasLinkEditor(state: EditorState): boolean {
-  return linkEditorKey.get(state) !== undefined;
 }
 
 // The popover, with the text it inserted as a link's href while it has the

@@ -23,11 +23,8 @@ import {
   removeLinkTransaction,
   setLinkTransaction,
 } from "../utils/linkTransaction";
-import {
-  hasLinkEditor,
-  linkEditorPlugin,
-  LinkEditorView,
-} from "./LinkEditorView";
+import { openPopover } from "../utils/openPopover";
+import { linkEditorKey, linkEditorPlugin } from "./LinkEditorView";
 
 export interface LinkExtensionOptions {
   /**
@@ -142,19 +139,11 @@ export class LinkExtension extends MarkExtension<Link> {
  * set is checked, as menus do.
  */
 export function openLinkEditor(): Command {
-  return (state, dispatch, view): boolean => {
-    if (!linkAtSelection(state).applies) {
-      return false;
-    }
-    if (view === undefined) {
-      return dispatch === undefined && hasLinkEditor(state);
-    }
-    const editor = LinkEditorView.forView(view);
-    if (!view.editable || editor === undefined) {
-      return false;
-    }
-    return dispatch === undefined || editor.focus();
-  };
+  return openPopover(
+    linkEditorKey,
+    "prosemirror-remark-link-editor",
+    (state) => linkAtSelection(state).applies,
+  );
 }
 
 /**

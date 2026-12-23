@@ -38,7 +38,3 @@ export function deferredSrc(
   const value = imageEditorKey.getState(state);
   return value?.deferredNode === node ? value.loadedSrc : undefined;
 }
-
-export function hasImageEditor(state: EditorState): boolean {
-  return imageEditorKey.get(state) !== undefined;
-}

@@ -38,9 +38,6 @@ interface ImageEditorMeta {
   loadedSrc?: string | null;
 }
 
-// The popover of each editor, for openImageEditor
-const imageEditors = new WeakMap<EditorView, ImageEditorView>();
-
 export class ImageEditorView extends EditorPopover {
   private readonly alt: ControlField;
   // The image whose URL is deferred, as of the last update, to show it when
@@ -108,23 +105,15 @@ export class ImageEditorView extends EditorPopover {
     this.dom.appendChild(this.alt.dom);
     this.dom.appendChild(this.title.dom);
 
-    imageEditors.set(view, this);
     // An image deferred by a popover this one replaces, as when the plugin
     // views are recreated, would otherwise keep its old src
     this.loadSrc();
     this.render();
   }
 
-  public static forView(view: EditorView): ImageEditorView | undefined {
-    return imageEditors.get(view);
-  }
-
   // An image whose URL was deferred shows it once the popover is gone, as when
   // the state is reconfigured without its plugin
   public override destroy(): void {
-    if (imageEditors.get(this.view) === this) {
-      imageEditors.delete(this.view);
-    }
     // The state is already the new one, whose document may have changed, so
     // the image is found by its node. A state that still defers it keeps it
     // deferred until the new popover releases it.
