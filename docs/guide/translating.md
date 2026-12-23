@@ -1,6 +1,6 @@
 # Translating the editor
 
-The code block's language and `meta` fields, the [link editor](/reference/extensions#linkextension), the [image editor](/reference/extensions#imageextension) and the [table editor](/reference/extensions#tableextension) show English text by default. Pass your own as `texts` to the bundle:
+The fields of code blocks and the [link, image and table editors](/reference/extensions#popover-editors) show English text by default. Pass your own as `texts` to the bundle:
 
 ```ts
 import { GFMExtension } from "prosemirror-remark";
@@ -18,13 +18,18 @@ const pmu = new ProseMirrorUnified([
 ]);
 ```
 
-`texts` is one flat object of the `Texts` type, with a key for each text. Every key is optional: one you leave out keeps its English default. Without a bundle, pass the same object to `CodeBlockExtension`, `LinkExtension`, `ImageExtension` and `TableExtension`, as `new LinkExtension({ texts })`: each reads only its own keys.
+Any key you leave out keeps its English default. For TypeScript, the type of the whole object is exported as `Texts`.
 
-Each field has its own keys, even where the English text is the same, such as the placeholder "none" or the label "Title:", since other languages may need different words in each place.
+Without a bundle, pass the same object to each of `CodeBlockExtension`, `LinkExtension`, `ImageExtension` and `TableExtension`, as in `new LinkExtension({ texts })`.
 
-## Fields without a visible label
+## Accessible names
 
-A field, or a group of the table editor's buttons, is named by its visible label, which screen readers announce and voice control users say to reach it. To leave the label out, set it to `""` rather than hiding it with CSS: hidden text no longer names the field. The field's `…AriaLabel` key then becomes its accessible name instead:
+Many keys have a counterpart ending in `AriaLabel`, such as `codeBlockLanguageAriaLabel` for `codeBlockLanguage`, with a name for screen readers and voice control. Translate these too, or the editor won't be accessible in your language:
+
+- **For buttons in the table editor**, the `…AriaLabel` is always used. The visible text is short and repeats ("Delete"), so the accessible name says the whole of it ("Delete row"). Keep the words of the visible text in it, so that voice control users can say what they see.
+- **For labels of fields and button groups**, the visible label is also the accessible name. The `…AriaLabel` replaces it if you leave the visible label out.
+
+To leave a visible label out, set it to `""` rather than hiding it with CSS, which would leave the field without a name:
 
 ```ts
 new GFMExtension({
@@ -32,63 +37,60 @@ new GFMExtension({
 });
 ```
 
-The `…AriaLabel` keys are used only for fields and groups without a visible label, so that the name always contains the text the user sees. The table editor's buttons are the exception: their text is short and repeats across groups ("Delete", "Left"), so their `…AriaLabel` is always their accessible name. Keep the visible text's words in it, as the English "Add row above" contains "Add" and "above".
-
 ## Keys
 
-| Key                            | Default            | Where                                            |
-| ------------------------------ | ------------------ | ------------------------------------------------ |
-| `codeBlockLanguage`            | "Language:"        | The code block language field's label            |
-| `codeBlockLanguageAriaLabel`   | "Language"         | Its accessible name without a label              |
-| `codeBlockLanguagePlaceholder` | "none"             | Its placeholder                                  |
-| `codeBlockMeta`                | "Meta:"            | The code block `meta` field's label              |
-| `codeBlockMetaAriaLabel`       | "Meta"             | Its accessible name without a label              |
-| `codeBlockMetaPlaceholder`     | "none"             | Its placeholder                                  |
-| `linkEditor`                   | "Link"             | The link editor's name                           |
-| `linkURL`                      | "URL:"             | The link editor's URL field's label              |
-| `linkURLAriaLabel`             | "URL"              | Its accessible name without a label              |
-| `linkURLPlaceholder`           | "none"             | Its placeholder                                  |
-| `linkTitle`                    | "Title:"           | The link editor's title field's label            |
-| `linkTitleAriaLabel`           | "Title"            | Its accessible name without a label              |
-| `linkTitlePlaceholder`         | "none"             | Its placeholder                                  |
-| `linkOpen`                     | "Open"             | The link editor's link to the URL                |
-| `linkRemove`                   | "Remove"           | The link editor's button that removes the link   |
-| `imageEditor`                  | "Image"            | The image editor's name                          |
-| `imageLinkedTo`                | "Linked to:"       | Read out before the URL of a linked image's link |
-| `imageURL`                     | "URL:"             | The image editor's URL field's label             |
-| `imageURLAriaLabel`            | "URL"              | Its accessible name without a label              |
-| `imageURLPlaceholder`          | "none"             | Its placeholder                                  |
-| `imageAlt`                     | "Alt text:"        | The image editor's alt text field's label        |
-| `imageAltAriaLabel`            | "Alt text"         | Its accessible name without a label              |
-| `imageAltPlaceholder`          | "none"             | Its placeholder                                  |
-| `imageTitle`                   | "Title:"           | The image editor's title field's label           |
-| `imageTitleAriaLabel`          | "Title"            | Its accessible name without a label              |
-| `imageTitlePlaceholder`        | "none"             | Its placeholder                                  |
-| `tableEditor`                  | "Table"            | The table editor's name                          |
-| `tableRow`                     | "Row:"             | The table editor's row buttons' label            |
-| `tableRowAriaLabel`            | "Row"              | Its accessible name without a label              |
-| `tableRowAddAbove`             | "Add above"        | The button that adds a row above                 |
-| `tableRowAddAboveAriaLabel`    | "Add row above"    | Its accessible name                              |
-| `tableRowAddBelow`             | "Add below"        | The button that adds a row below                 |
-| `tableRowAddBelowAriaLabel`    | "Add row below"    | Its accessible name                              |
-| `tableRowDelete`               | "Delete"           | The button that deletes rows                     |
-| `tableRowDeleteAriaLabel`      | "Delete row"       | Its accessible name                              |
-| `tableColumn`                  | "Column:"          | The table editor's column buttons' label         |
-| `tableColumnAriaLabel`         | "Column"           | Its accessible name without a label              |
-| `tableColumnAddLeft`           | "Add left"         | The button that adds a column on the left        |
-| `tableColumnAddLeftAriaLabel`  | "Add column left"  | Its accessible name                              |
-| `tableColumnAddRight`          | "Add right"        | The button that adds a column on the right       |
-| `tableColumnAddRightAriaLabel` | "Add column right" | Its accessible name                              |
-| `tableColumnDelete`            | "Delete"           | The button that deletes columns                  |
-| `tableColumnDeleteAriaLabel`   | "Delete column"    | Its accessible name                              |
-| `tableAlign`                   | "Align:"           | The table editor's alignment buttons' label      |
-| `tableAlignAriaLabel`          | "Alignment"        | Its accessible name without a label              |
-| `tableAlignNone`               | "None"             | The button that removes the alignment            |
-| `tableAlignNoneAriaLabel`      | "Align none"       | Its accessible name                              |
-| `tableAlignLeft`               | "Left"             | The button that aligns left                      |
-| `tableAlignLeftAriaLabel`      | "Align left"       | Its accessible name                              |
-| `tableAlignCenter`             | "Center"           | The button that centers                          |
-| `tableAlignCenterAriaLabel`    | "Align center"     | Its accessible name                              |
-| `tableAlignRight`              | "Right"            | The button that aligns right                     |
-| `tableAlignRightAriaLabel`     | "Align right"      | Its accessible name                              |
-| `tableDelete`                  | "Delete table"     | The table editor's button that deletes the table |
+The third column is the default of the key with `AriaLabel` added, where there is one.
+
+### Code block fields
+
+| Key                            | Default     | `…AriaLabel` default | Where                       |
+| ------------------------------ | ----------- | -------------------- | --------------------------- |
+| `codeBlockLanguage`            | "Language:" | "Language"           | Label of the language field |
+| `codeBlockLanguagePlaceholder` | "none"      | –                    | Its placeholder             |
+| `codeBlockMeta`                | "Meta:"     | "Meta"               | Label of the `meta` field   |
+| `codeBlockMetaPlaceholder`     | "none"      | –                    | Its placeholder             |
+
+### Link editor
+
+| Key                    | Default  | `…AriaLabel` default | Where                        |
+| ---------------------- | -------- | -------------------- | ---------------------------- |
+| `linkEditor`           | "Link"   | –                    | Name of the link editor      |
+| `linkURL`              | "URL:"   | "URL"                | Label of the URL field       |
+| `linkURLPlaceholder`   | "none"   | –                    | Its placeholder              |
+| `linkTitle`            | "Title:" | "Title"              | Label of the title field     |
+| `linkTitlePlaceholder` | "none"   | –                    | Its placeholder              |
+| `linkOpen`             | "Open"   | –                    | Link that opens the URL      |
+| `linkRemove`           | "Remove" | –                    | Button that removes the link |
+
+### Image editor
+
+| Key                     | Default      | `…AriaLabel` default | Where                                                             |
+| ----------------------- | ------------ | -------------------- | ----------------------------------------------------------------- |
+| `imageEditor`           | "Image"      | –                    | Name of the image editor                                          |
+| `imageURL`              | "URL:"       | "URL"                | Label of the URL field                                            |
+| `imageURLPlaceholder`   | "none"       | –                    | Its placeholder                                                   |
+| `imageAlt`              | "Alt text:"  | "Alt text"           | Label of the alt text field                                       |
+| `imageAltPlaceholder`   | "none"       | –                    | Its placeholder                                                   |
+| `imageTitle`            | "Title:"     | "Title"              | Label of the title field                                          |
+| `imageTitlePlaceholder` | "none"       | –                    | Its placeholder                                                   |
+| `imageLinkedTo`         | "Linked to:" | –                    | Read out by screen readers before the URL a linked image links to |
+
+### Table editor
+
+| Key                   | Default        | `…AriaLabel` default | Where                             |
+| --------------------- | -------------- | -------------------- | --------------------------------- |
+| `tableEditor`         | "Table"        | –                    | Name of the table editor          |
+| `tableRow`            | "Row:"         | "Row"                | Label of the row buttons          |
+| `tableRowAddAbove`    | "Add above"    | "Add row above"      | Button                            |
+| `tableRowAddBelow`    | "Add below"    | "Add row below"      | Button                            |
+| `tableRowDelete`      | "Delete"       | "Delete row"         | Button                            |
+| `tableColumn`         | "Column:"      | "Column"             | Label of the column buttons       |
+| `tableColumnAddLeft`  | "Add left"     | "Add column left"    | Button                            |
+| `tableColumnAddRight` | "Add right"    | "Add column right"   | Button                            |
+| `tableColumnDelete`   | "Delete"       | "Delete column"      | Button                            |
+| `tableAlign`          | "Align:"       | "Alignment"          | Label of the alignment buttons    |
+| `tableAlignNone`      | "None"         | "Align none"         | Button that removes the alignment |
+| `tableAlignLeft`      | "Left"         | "Align left"         | Button                            |
+| `tableAlignCenter`    | "Center"       | "Align center"       | Button                            |
+| `tableAlignRight`     | "Right"        | "Align right"        | Button                            |
+| `tableDelete`         | "Delete table" | –                    | Button that deletes the table     |
