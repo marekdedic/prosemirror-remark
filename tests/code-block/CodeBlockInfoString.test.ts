@@ -27,14 +27,11 @@ function commonMarkFence(line: string): Attrs | null {
 }
 
 function enter(line: string): ProseMirrorNode | null {
-  const editor = renderProseMirror(
-    fx.b.doc(fx.b.p(line)) as unknown as ProseMirrorNode,
-    {
-      editorProps: {
-        plugins: fx.pmu.plugins(),
-      },
+  const editor = renderProseMirror(fx.b.doc(fx.b.p(line)), {
+    editorProps: {
+      plugins: fx.pmu.plugins(),
     },
-  );
+  });
   editor.setSelection("end");
   editor.type("{Enter}");
   return editor.doc.firstChild;
@@ -92,10 +89,9 @@ const awkwardValues: Array<Attrs> = [
 describe("CodeBlockExtension info string", () => {
   test("text ending in a space inserted in one go converts the fence", () => {
     const plugin = fx.pmu.inputRulesPlugin();
-    const editor = renderProseMirror(
-      fx.b.doc(fx.b.p("```")) as unknown as ProseMirrorNode,
-      { editorProps: { plugins: [plugin] } },
-    );
+    const editor = renderProseMirror(fx.b.doc(fx.b.p("```")), {
+      editorProps: { plugins: [plugin] },
+    });
     editor.setSelection("end");
 
     handleTextInput(editor, plugin, 4, 4, "js ");
@@ -109,10 +105,9 @@ describe("CodeBlockExtension info string", () => {
 
   test("an input method replacing a range in a fence line is left to the default handling", () => {
     const plugin = fx.pmu.inputRulesPlugin();
-    const editor = renderProseMirror(
-      fx.b.doc(fx.b.p("```js_teh")) as unknown as ProseMirrorNode,
-      { editorProps: { plugins: [plugin] } },
-    );
+    const editor = renderProseMirror(fx.b.doc(fx.b.p("```js_teh")), {
+      editorProps: { plugins: [plugin] },
+    });
     editor.setSelection("end");
     const before = editor.doc;
 
@@ -124,10 +119,9 @@ describe("CodeBlockExtension info string", () => {
 
   test("an input method replacing a range is left to the default handling by the four-space rule", () => {
     const plugin = fx.pmu.inputRulesPlugin();
-    const editor = renderProseMirror(
-      fx.b.doc(fx.b.p("   x")) as unknown as ProseMirrorNode,
-      { editorProps: { plugins: [plugin] } },
-    );
+    const editor = renderProseMirror(fx.b.doc(fx.b.p("   x")), {
+      editorProps: { plugins: [plugin] },
+    });
     editor.setSelection("end");
     const before = editor.doc;
 
@@ -155,9 +149,7 @@ describe("CodeBlockExtension info string", () => {
   );
 
   test.each(awkwardValues)("%o round-trips through Markdown", (attrs) => {
-    const doc = fx.b.doc(
-      fx.b.code_block(attrs, "x"),
-    ) as unknown as ProseMirrorNode;
+    const doc = fx.b.doc(fx.b.code_block(attrs, "x"));
 
     expect({
       ...fx.pmu.parse(fx.pmu.serialize(doc)).firstChild?.attrs,

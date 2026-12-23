@@ -23,15 +23,12 @@ const pmu = new ProseMirrorUnified([
 ]);
 const b = createBuilders(pmu.schema());
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
 const table = b.table(
   b.thr(b.th("a1"), b.th("a2")),
   b.tr(b.td("b1"), b.td("b2")),
 );
-const doc = buildDoc(b.p("before"), table, b.p("after"));
-const imageDoc = buildDoc(
+const doc = b.doc(b.p("before"), table, b.p("after"));
+const imageDoc = b.doc(
   b.p("x"),
   b.table(b.thr(b.th("a", b.img({ src: "a.png" })))),
   b.p(),
@@ -144,12 +141,12 @@ describe("Enter in a cell", () => {
   });
 
   test("adds a body row in a table with only a header", () => {
-    const source = buildDoc(b.p("x"), b.table(b.thr(b.th("a1"))), b.p());
+    const source = b.doc(b.p("x"), b.table(b.thr(b.th("a1"))), b.p());
     const mounted = mount(source, posOf(source, "a1"));
     press(mounted, "Enter");
 
     expect(mounted.editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("x"), b.table(b.thr(b.th("a1")), b.tr(b.td())), b.p()),
+      b.doc(b.p("x"), b.table(b.thr(b.th("a1")), b.tr(b.td())), b.p()),
     );
   });
 
@@ -162,7 +159,7 @@ describe("Enter in a cell", () => {
   });
 
   test("moves down from a selected image without the image editor", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p("x"),
       b.table(b.thr(b.th(b.img({ src: "a.png" }))), b.tr(b.td("b1"))),
       b.p(),
@@ -206,7 +203,7 @@ describe("`Backspace` at the start of the first cell", () => {
     press(mounted, "Backspace");
 
     expect(mounted.editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("before"), b.p("after")),
+      b.doc(b.p("before"), b.p("after")),
     );
   });
 
@@ -313,7 +310,7 @@ describe("arrow keys at a cell's edge", () => {
   });
 
   test("`ArrowRight` out of a table reaches a gap cursor listed after the table's plugins", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p(),
       b.table(b.thr(b.th("a"))),
       b.table(b.thr(b.th("b"))),
@@ -492,7 +489,7 @@ describe("with a gap cursor", () => {
   );
 
   test("an arrow key puts one between two tables", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p(),
       b.table(b.thr(b.th("a"))),
       b.table(b.thr(b.th("b"))),
@@ -595,7 +592,7 @@ describe("deleting in a cell", () => {
   });
 
   test("`Shift-Delete` with empty cells selected does nothing", () => {
-    const source = buildDoc(b.p(), b.table(b.thr(b.th(), b.th())), b.p());
+    const source = b.doc(b.p(), b.table(b.thr(b.th(), b.th())), b.p());
     const mounted = mount(source, CellSelection.create(source, 4, 6));
 
     expect(press(mounted, "Delete", { shiftKey: true })).toBe(true);
@@ -617,7 +614,7 @@ describe("deleting in a cell", () => {
       press(mounted, key);
 
       expect(mounted.editor.doc.child(1).child(0)).toEqualProseMirrorNode(
-        b.thr(b.th(), b.th("a2")) as unknown as ProseMirrorNode,
+        b.thr(b.th(), b.th("a2")),
       );
     },
   );
@@ -629,7 +626,7 @@ describe("deleting in a cell", () => {
       press(mounted, key);
 
       expect(mounted.editor.doc).toEqualProseMirrorNode(
-        buildDoc(b.p("x"), b.table(b.thr(b.th("a"))), b.p()),
+        b.doc(b.p("x"), b.table(b.thr(b.th("a"))), b.p()),
       );
     },
   );
@@ -641,10 +638,7 @@ describe("deleting in a cell", () => {
       press(mounted, key, { altKey: true });
 
       expect(mounted.editor.doc.child(1)).toEqualProseMirrorNode(
-        b.table(
-          b.thr(b.th(), b.th("a2")),
-          b.tr(b.td(), b.td("b2")),
-        ) as unknown as ProseMirrorNode,
+        b.table(b.thr(b.th(), b.th("a2")), b.tr(b.td(), b.td("b2"))),
       );
     },
   );
@@ -672,7 +666,7 @@ describe("when keys aren't handled", () => {
     press(mounted, "Backspace");
 
     expect(mounted.editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("before"), b.p("after")),
+      b.doc(b.p("before"), b.p("after")),
     );
   });
 });
@@ -743,7 +737,7 @@ describe("around a table", () => {
       ],
       ["a quote after a code block", b.code_block("x"), b.blockquote(cell)],
     ])("selects %s", (_, before, block) => {
-      const source = buildDoc(before, block, b.p());
+      const source = b.doc(before, block, b.p());
       const mounted = mount(source, 2);
       vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
 
@@ -754,7 +748,7 @@ describe("around a table", () => {
     });
 
     test("selects a quote in the same list item", () => {
-      const source = buildDoc(b.ul(b.li(b.p("x"), b.blockquote(cell))), b.p());
+      const source = b.doc(b.ul(b.li(b.p("x"), b.blockquote(cell))), b.p());
       const mounted = mount(source, 4);
       vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
 
@@ -764,12 +758,12 @@ describe("around a table", () => {
     });
 
     test("moves into the cell from an empty paragraph, deleting it", () => {
-      const source = buildDoc(b.p("x"), b.p(), b.blockquote(cell), b.p());
+      const source = b.doc(b.p("x"), b.p(), b.blockquote(cell), b.p());
       const mounted = mount(source, 4);
 
       expect(press(mounted, "Delete")).toBe(true);
       expect(mounted.editor.doc).toEqualProseMirrorNode(
-        buildDoc(b.p("x"), b.blockquote(cell), b.p()),
+        b.doc(b.p("x"), b.blockquote(cell), b.p()),
       );
       expect(mounted.editor.state.selection.$head.parent.textContent).toBe("a");
     });
@@ -779,7 +773,7 @@ describe("around a table", () => {
       ["∂", { altKey: true, keyCode: 68 }],
     ])("selects it with `%s` and %o on a Mac", (key, modifier) => {
       vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-      const mounted = mount(buildDoc(b.p("x"), b.blockquote(cell), b.p()), 2);
+      const mounted = mount(b.doc(b.p("x"), b.blockquote(cell), b.p()), 2);
       vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
 
       expect(press(mounted, key, modifier)).toBe(true);
@@ -790,26 +784,26 @@ describe("around a table", () => {
       [
         "in the middle of a text",
         2,
-        buildDoc(b.p("xy"), b.blockquote(cell), b.p()),
+        b.doc(b.p("xy"), b.blockquote(cell), b.p()),
         {},
       ],
       [
         "before a larger table",
         2,
-        buildDoc(b.p("x"), b.blockquote(table), b.p()),
+        b.doc(b.p("x"), b.blockquote(table), b.p()),
         {},
       ],
       [
         "before a quote with text",
         2,
-        buildDoc(b.p("x"), b.blockquote(b.p("y"))),
+        b.doc(b.p("x"), b.blockquote(b.p("y"))),
         {},
       ],
-      ["at the document's end", 2, buildDoc(b.p("x")), {}],
+      ["at the document's end", 2, b.doc(b.p("x")), {}],
       [
         "with `Shift`",
         2,
-        buildDoc(b.p("x"), b.blockquote(cell), b.p()),
+        b.doc(b.p("x"), b.blockquote(cell), b.p()),
         { shiftKey: true },
       ],
     ])("is left alone %s", (_, pos, source, modifier) => {
@@ -827,7 +821,7 @@ describe("around a table", () => {
     });
   });
 
-  const tables = buildDoc(b.p("before"), table, table, b.p("after"));
+  const tables = b.doc(b.p("before"), table, table, b.p("after"));
 
   test.each(
     (
@@ -953,7 +947,7 @@ describe("around a table", () => {
   });
 
   test("`Shift-ArrowLeft` away from a table is left alone", () => {
-    const source = buildDoc(b.p("a"), b.p("b"), table, b.p());
+    const source = b.doc(b.p("a"), b.p("b"), table, b.p());
     const mounted = mount(source, posOf(source, "b"));
 
     expect(press(mounted, "ArrowLeft", { shiftKey: true })).toBe(false);
@@ -961,7 +955,7 @@ describe("around a table", () => {
 });
 
 describe("in a list item", () => {
-  const list = buildDoc(
+  const list = b.doc(
     b.ul(b.li(b.p("one")), b.li(b.p("two"), table, b.p("three"))),
   );
 
@@ -1010,7 +1004,7 @@ test.each([
   ["    "],
   ["---{Enter}"],
 ])("the block input rule for %j doesn't apply in a cell", (input) => {
-  const source = buildDoc(
+  const source = b.doc(
     b.p("x"),
     b.table(b.thr(b.th("a1")), b.tr(b.td())),
     b.p(),

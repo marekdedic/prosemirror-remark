@@ -255,7 +255,7 @@ describe("UnorderedListExtension", () => {
     test("leaves out empty paragraphs by their converted unist nodes", () => {
       expect(
         new ListItemExtension().proseMirrorNodeToUnistNodes(
-          fx.b.li(fx.b.p(), fx.b.p("b")) as unknown as ProseMirrorNode,
+          fx.b.li(fx.b.p(), fx.b.p("b")),
           [{ children: [{ type: "text", value: "b" }], type: "paragraph" }],
         ),
       ).toStrictEqual([u("listItem", { spread: false }, u("paragraph", "b"))]);
@@ -285,7 +285,7 @@ describe("UnorderedListExtension", () => {
           fx.b.li(fx.b.p("a"), fx.b.ul(fx.b.li(fx.b.p()))),
           fx.b.li(fx.b.p("z")),
         ),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(fx.pmu.serialize(doc)).toBe("* a\n\n  *\n* z\n");
       expect(fx.pmu.parse(fx.pmu.serialize(doc))).toEqualProseMirrorNode(
@@ -295,7 +295,7 @@ describe("UnorderedListExtension", () => {
             fx.b.li(fx.b.p("a"), fx.b.ul(fx.b.li(fx.b.p()))),
             fx.b.li(fx.b.p("z")),
           ),
-        ) as unknown as ProseMirrorNode,
+        ),
       );
     });
   });
@@ -738,7 +738,7 @@ describe("UnorderedListExtension", () => {
     test("does not dispatch when nothing changes", () => {
       const doc = fx.b.doc(
         fx.b.ul({ spread: true }, fx.b.li(fx.b.p("a")), fx.b.li(fx.b.p("b"))),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 3),
@@ -757,7 +757,7 @@ describe("UnorderedListExtension", () => {
     ])("reports %s", (_, spread, expected) => {
       const doc = fx.b.doc(
         fx.b.ul({ spread }, fx.b.li(fx.b.p("a")), fx.b.li(fx.b.p("b"))),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(
         listSpreadAt(
@@ -773,7 +773,7 @@ describe("UnorderedListExtension", () => {
           fx.b.li(fx.b.p("a"), fx.b.ul(fx.b.li(fx.b.p("b")))),
           fx.b.li(fx.b.p("c")),
         ),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(
         listSpreadAt(
@@ -785,7 +785,7 @@ describe("UnorderedListExtension", () => {
     test("reports a tight list whose content can't be tight as loose", () => {
       const doc = fx.b.doc(
         fx.b.ul(fx.b.li(fx.b.p("a"), fx.b.p("b")), fx.b.li(fx.b.p("c"))),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(
         listSpreadAt(
@@ -795,10 +795,7 @@ describe("UnorderedListExtension", () => {
     });
 
     test("reports `null` outside a list", () => {
-      const doc = fx.b.doc(
-        fx.b.p("a"),
-        fx.b.ul(fx.b.li(fx.b.p("b"))),
-      ) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("a"), fx.b.ul(fx.b.li(fx.b.p("b"))));
 
       expect(
         listSpreadAt(
@@ -913,11 +910,7 @@ describe("UnorderedListExtension normalising looseness", () => {
   ])("a paragraph %s forces looseness: %s", (_, forced, paragraph) => {
     const { b } = fxWithBreak;
 
-    expect(
-      isLoosenessForced(
-        b.ul(b.li(b.p("a"), paragraph(b))) as unknown as ProseMirrorNode,
-      ),
-    ).toBe(forced);
+    expect(isLoosenessForced(b.ul(b.li(b.p("a"), paragraph(b))))).toBe(forced);
   });
 
   test("a list type without `spread` is left alone", () => {
@@ -955,12 +948,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("c")))],
       "cursor",
       (state, dispatch) => {
-        dispatch?.(
-          state.tr.insert(
-            state.selection.$from.after(),
-            fx.b.p("b") as unknown as ProseMirrorNode,
-          ),
-        );
+        dispatch?.(state.tr.insert(state.selection.$from.after(), fx.b.p("b")));
         return true;
       },
       (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.p("b")), b.li(b.p("c")))],
@@ -973,12 +961,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("c")))],
       "cursor",
       (state, dispatch) => {
-        dispatch?.(
-          state.tr.insert(
-            state.selection.$from.after(),
-            fx.b.hr() as unknown as ProseMirrorNode,
-          ),
-        );
+        dispatch?.(state.tr.insert(state.selection.$from.after(), fx.b.hr()));
         return true;
       },
       (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.hr()), b.li(b.p("c")))],
@@ -994,7 +977,7 @@ describe("UnorderedListExtension normalising looseness", () => {
         dispatch?.(
           state.tr.insert(
             state.selection.$from.after(-1),
-            fx.b.blockquote(fx.b.p("b")) as unknown as ProseMirrorNode,
+            fx.b.blockquote(fx.b.p("b")),
           ),
         );
         return true;
@@ -1053,7 +1036,7 @@ describe("UnorderedListExtension normalising looseness", () => {
 
     const doc = fx.b.doc(
       fx.b.ul(fx.b.li(fx.b.p("a"), fx.b.p("b")), fx.b.li(fx.b.p("c"))),
-    ) as unknown as ProseMirrorNode;
+    );
     const editor = renderProseMirror(doc, {
       editorProps: { editable: () => false, plugins: fx.pmu.plugins() },
     });
@@ -1067,7 +1050,7 @@ describe("UnorderedListExtension normalising looseness", () => {
 
     const doc = fx.b.doc(
       fx.b.ul(fx.b.li(fx.b.p("a"), fx.b.p("b")), fx.b.li(fx.b.p("c"))),
-    ) as unknown as ProseMirrorNode;
+    );
     const view: EditorView = new EditorView(document.createElement("div"), {
       editable: () => false,
       state: EditorState.create({ doc, plugins: fx.pmu.plugins() }),
@@ -1099,7 +1082,7 @@ describe("UnorderedListExtension normalising looseness", () => {
 
     const doc = fx.b.doc(
       fx.b.ul(fx.b.li(fx.b.p("a"), fx.b.p("b")), fx.b.li(fx.b.p("c"))),
-    ) as unknown as ProseMirrorNode;
+    );
     const view: EditorView = new EditorView(document.createElement("div"), {
       dispatchTransaction: (tr): void => {
         view.updateState(view.state.apply(tr));
@@ -1119,7 +1102,7 @@ describe("UnorderedListExtension normalising looseness", () => {
     const editor = renderProseMirror(
       fx.b.doc(
         fx.b.ul(fx.b.li(fx.b.p("a"), fx.b.p("b")), fx.b.li(fx.b.p("c"))),
-      ) as unknown as ProseMirrorNode,
+      ),
       { editorProps: { plugins: [history(), ...fx.pmu.plugins()] } },
     );
     await Promise.resolve();
@@ -1131,7 +1114,7 @@ describe("UnorderedListExtension normalising looseness", () => {
           fx.b.li(fx.b.p("a"), fx.b.p("b")),
           fx.b.li(fx.b.p("c")),
         ),
-      ) as unknown as ProseMirrorNode,
+      ),
     );
     expect(editor.command(undo)).toBe(false);
   });
@@ -1139,7 +1122,7 @@ describe("UnorderedListExtension normalising looseness", () => {
   test("one undo reverts both the edit and the looseness", () => {
     const before = fx.b.doc(
       fx.b.ul(fx.b.li(fx.b.p("a")), fx.b.li(fx.b.p("<cursor>b"))),
-    ) as unknown as ProseMirrorNode;
+    );
     const editor = renderProseMirror(before, {
       editorProps: { plugins: [history(), ...fx.pmu.plugins()] },
     });
@@ -1147,9 +1130,7 @@ describe("UnorderedListExtension normalising looseness", () => {
     editor.type("{Backspace}");
 
     expect(editor.doc).toEqualProseMirrorNode(
-      fx.b.doc(
-        fx.b.ul({ spread: true }, fx.b.li(fx.b.p("a"), fx.b.p("b"))),
-      ) as unknown as ProseMirrorNode,
+      fx.b.doc(fx.b.ul({ spread: true }, fx.b.li(fx.b.p("a"), fx.b.p("b")))),
     );
     expect(editor.command(undo)).toBe(true);
     expect(editor.doc).toEqualProseMirrorNode(before);

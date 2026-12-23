@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { EditorState, TextSelection } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 import { EditorView } from "prosemirror-view";
@@ -16,7 +14,7 @@ const doc = b.doc(
   b.p("before"),
   b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b1"), b.td("b2"))),
   b.p("after"),
-) as unknown as ProseMirrorNode;
+);
 
 const above = -10;
 const below = 2000;

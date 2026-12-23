@@ -1,24 +1,19 @@
 // @vitest-environment-options { "userAgent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" }
 
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { Plugin, TextSelection } from "prosemirror-state";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
-import { type BuiltNode, createBuilders } from "../utils/fixture";
+import { createBuilders } from "../utils/fixture";
 
 const pmu = new ProseMirrorUnified([
   new GFMExtension({ image: { editor: false } }),
 ]);
 const b = createBuilders(pmu.schema());
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
-const doc = buildDoc(
+const doc = b.doc(
   b.p(),
   b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b one"), b.td("b two"))),
   b.p(),

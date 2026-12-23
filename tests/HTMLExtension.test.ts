@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { EditorState, NodeSelection } from "prosemirror-state";
 import { type Extension, ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, expect, test, vi } from "vitest";
@@ -36,7 +34,7 @@ test.each<[string, Array<Extension>]>([
       b.html_block({ value: '<p align="center">\n<img src="logo.png">\n</p>' }),
       b.html_block({ value: "<!-- prettier-ignore -->" }),
       b.ul(b.li(b.p(b.em("a"), " ", b.html_inline({ value: "<br>" }), " b"))),
-    ) as unknown as ProseMirrorNode,
+    ),
   );
   expect(pmu.serialize(doc)).toBe(markdown);
   expect(warn).not.toHaveBeenCalled();
@@ -61,7 +59,7 @@ test("keeps raw HTML in a heading", () => {
         b.html_inline({ value: '<a name="x">' }),
         b.html_inline({ value: "</a>" }),
       ),
-    ) as unknown as ProseMirrorNode,
+    ),
   );
   expect(pmu.serialize(doc)).toBe(source);
   expect(warn).not.toHaveBeenCalled();
@@ -113,7 +111,7 @@ test.each([
     const b = createBuilders(pmu.schema());
     const list = b.doc(
       b.ul(b.li(b.table(b.thr(b.th("a"))), b.html_block({ value }))),
-    ) as unknown as ProseMirrorNode;
+    );
 
     expect(pmu.serialize(list)).toBe(
       `* | a |\n  | - |\n${separated ? "\n" : ""}  ${value}\n`,
@@ -148,7 +146,7 @@ test.each([
           separated ? b.heading("h", html) : b.heading(html, "h"),
         ),
       ),
-    ) as unknown as ProseMirrorNode;
+    );
 
     expect(isLoosenessForced(list.child(0))).toBe(separated);
     expect(pmu.parse(pmu.serialize(list)).child(0).attrs["spread"]).toBe(
@@ -166,7 +164,7 @@ test("HTML that ends at a blank line is separated from a table after it", () => 
       b.li(b.html_block({ value: "<div>" }), b.table(b.thr(b.th("a")))),
       b.li(b.p("b")),
     ),
-  ) as unknown as ProseMirrorNode;
+  );
 
   expect(pmu.parse(pmu.serialize(list))).toEqualProseMirrorNode(list);
 });

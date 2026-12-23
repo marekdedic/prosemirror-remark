@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { describe, expect, test } from "vitest";
 
 import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
@@ -134,7 +132,7 @@ describe("HTMLBlockExtension", () => {
           dispatch?.(
             state.tr.insert(
               side === "before" ? $from.before() : $from.after(),
-              fxList.b.html_block({ value }) as unknown as ProseMirrorNode,
+              fxList.b.html_block({ value }),
             ),
           );
           return true;

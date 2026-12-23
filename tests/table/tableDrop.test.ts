@@ -678,9 +678,7 @@ describe("a drop at the edge of a row", () => {
       text("before"),
       { at: position, copy: true },
       after,
-      fx.pmu
-        .serialize(fx.b.doc(...after(fx.b)) as unknown as ProseMirrorNode)
-        .trimEnd(),
+      fx.pmu.serialize(fx.b.doc(...after(fx.b))).trimEnd(),
     );
   });
 
@@ -1003,9 +1001,7 @@ describe("a drop between blocks", () => {
       cells("b1", "b2"),
       { at: position, copy: true },
       after,
-      fx.pmu
-        .serialize(fx.b.doc(...after(fx.b)) as unknown as ProseMirrorNode)
-        .trimEnd(),
+      fx.pmu.serialize(fx.b.doc(...after(fx.b))).trimEnd(),
     );
   });
 });

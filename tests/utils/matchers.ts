@@ -233,10 +233,9 @@ expect.extend({
     selection: EditorSelection,
     text: string,
   ): SyncMatcherResult {
-    const editor = renderProseMirror(
-      fx.b.doc(...nodes(fx.b)) as unknown as ProseMirrorNode,
-      { editorProps: { plugins: fx.pmu.plugins() } },
-    );
+    const editor = renderProseMirror(fx.b.doc(...nodes(fx.b)), {
+      editorProps: { plugins: fx.pmu.plugins() },
+    });
     try {
       setSelection(editor, selection);
       const actual = editor.copy().text;
@@ -395,7 +394,7 @@ expect.extend({
     key: string,
     applicable: boolean,
   ): SyncMatcherResult {
-    const doc = fx.b.doc(...nodes(fx.b)) as unknown as ProseMirrorNode;
+    const doc = fx.b.doc(...nodes(fx.b));
     const editor = renderProseMirror(doc);
     setSelection(editor, selection);
 
@@ -488,7 +487,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => ({
         message: () => "expected the command to apply",
@@ -511,7 +510,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => {
         drop(editor, input);
@@ -597,7 +596,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       editorInput,
       fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
@@ -617,7 +616,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => {
         editor.paste(content);
@@ -640,7 +639,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => {
         const { from, to } = editor.state.selection;
@@ -672,7 +671,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => {
         drop(editor, input);
@@ -699,7 +698,7 @@ expect.extend({
   ): SyncMatcherResult {
     return runEditorInput(
       fx,
-      fx.b.doc(...before(fx.b)) as unknown as ProseMirrorNode,
+      fx.b.doc(...before(fx.b)),
       selection,
       (editor) => {
         editor.paste(content);

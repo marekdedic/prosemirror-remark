@@ -722,9 +722,7 @@ describe("LinkExtension", () => {
         new InlineCodeExtension(),
       ]);
       const editor = renderProseMirror(
-        fxWithCode.b.doc(
-          fxWithCode.b.p("[text](https://a.test"),
-        ) as unknown as ProseMirrorNode,
+        fxWithCode.b.doc(fxWithCode.b.p("[text](https://a.test")),
         { editorProps: { plugins: fxWithCode.pmu.plugins() } },
       );
       editor.setSelection("end");
@@ -737,7 +735,7 @@ describe("LinkExtension", () => {
       expect(editor.doc).toEqualProseMirrorNode(
         fxWithCode.b.doc(
           fxWithCode.b.p("[text](https://a.test", fxWithCode.b.code(")")),
-        ) as unknown as ProseMirrorNode,
+        ),
       );
     });
 
@@ -1012,9 +1010,7 @@ describe("LinkExtension", () => {
         markdown,
       );
       expect(fx.pmu.parse(`${markdown}\n`)).toEqualProseMirrorNode(
-        fx.b.doc(
-          fx.b.p(fx.b.link({ href }, "link")),
-        ) as unknown as ProseMirrorNode,
+        fx.b.doc(fx.b.p(fx.b.link({ href }, "link"))),
       );
     });
 
@@ -1031,16 +1027,14 @@ describe("LinkExtension", () => {
         markdown,
       );
       expect(fx.pmu.parse(`${markdown}\n`)).toEqualProseMirrorNode(
-        fx.b.doc(
-          fx.b.p(fx.b.link({ href: "https://a.test", title }, "link")),
-        ) as unknown as ProseMirrorNode,
+        fx.b.doc(fx.b.p(fx.b.link({ href: "https://a.test", title }, "link"))),
       );
     });
 
     test("does not dispatch when nothing changes", () => {
       const doc = fx.b.doc(
         fx.b.p(fx.b.link({ href: "https://a.test" }, "link")),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 3),
@@ -1052,7 +1046,7 @@ describe("LinkExtension", () => {
     });
 
     test("does not insert an empty URL", () => {
-      const doc = fx.b.doc(fx.b.p("text")) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("text"));
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 3),
@@ -1064,7 +1058,7 @@ describe("LinkExtension", () => {
     });
 
     test("does not add a link with an empty URL over the selection", () => {
-      const doc = fx.b.doc(fx.b.p("text")) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("text"));
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 1, 5),
@@ -1099,7 +1093,7 @@ describe("LinkExtension", () => {
       const doc = fx.b.doc(
         fx.b.p(fx.b.link({ href: "https://b.test" }, "one"), " two"),
         fx.b.p("three four"),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: new RangesSelection([
@@ -1115,16 +1109,13 @@ describe("LinkExtension", () => {
           fx.b.doc(
             fx.b.p(fx.b.link({ href: "https://a.test" }, "one"), " two"),
             fx.b.p(fx.b.link({ href: "https://a.test" }, "three"), " four"),
-          ) as unknown as ProseMirrorNode,
+          ),
         ),
       ).toBe(true);
     });
 
     test("links only the ranges of a selection of several ranges", () => {
-      const doc = fx.b.doc(
-        fx.b.p("one two"),
-        fx.b.p("three four"),
-      ) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("one two"), fx.b.p("three four"));
       const state = EditorState.create({
         doc,
         selection: new RangesSelection([
@@ -1140,7 +1131,7 @@ describe("LinkExtension", () => {
           fx.b.doc(
             fx.b.p(fx.b.link({ href: "https://a.test" }, "one"), " two"),
             fx.b.p(fx.b.link({ href: "https://a.test" }, "three"), " four"),
-          ) as unknown as ProseMirrorNode,
+          ),
         ),
       ).toBe(true);
     });
@@ -1483,7 +1474,7 @@ describe("LinkExtension", () => {
           fx.b.link({ href: "https://a.test" }, "two"),
         ),
         fx.b.p(fx.b.link({ href: "https://a.test" }, "three")),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: new RangesSelection([
@@ -1499,7 +1490,7 @@ describe("LinkExtension", () => {
           fx.b.doc(
             fx.b.p("one ", fx.b.link({ href: "https://a.test" }, "two")),
             fx.b.p("three"),
-          ) as unknown as ProseMirrorNode,
+          ),
         ),
       ).toBe(true);
     });
@@ -1899,7 +1890,7 @@ describe("LinkExtension", () => {
 
   describe("openLinkEditor", () => {
     test("applies without a view where a link can be set", () => {
-      const doc = fx.b.doc(fx.b.p("text")) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("text"));
       const state = EditorState.create({
         doc,
         plugins: new LinkExtension().proseMirrorPlugins(),
@@ -1911,7 +1902,7 @@ describe("LinkExtension", () => {
     });
 
     test("does not apply without a view with the link editor turned off", () => {
-      const doc = fx.b.doc(fx.b.p("text")) as unknown as ProseMirrorNode;
+      const doc = fx.b.doc(fx.b.p("text"));
       const state = EditorState.create({
         doc,
         plugins: new LinkExtension({ editor: false }).proseMirrorPlugins(),
@@ -1922,9 +1913,7 @@ describe("LinkExtension", () => {
     });
 
     test("does not apply in a code block", () => {
-      const doc = fxInContext.b.doc(
-        fxInContext.b.code_block("code"),
-      ) as unknown as ProseMirrorNode;
+      const doc = fxInContext.b.doc(fxInContext.b.code_block("code"));
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 3),

@@ -31,9 +31,6 @@ const fx = createExtensionFixture(new TableExtension(), [
 ]);
 const { b, pmu } = fx;
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
 const table = (text: string): BuiltNode =>
   b.table(
     b.thr(b.th(`${text}1`), b.th(`${text}2`)),
@@ -164,16 +161,16 @@ describe("documents", () => {
   ];
 
   test.each(cases)("%s: the first transaction fixes it", (_, before, after) => {
-    const doc = buildDoc(...before(b));
+    const doc = b.doc(...before(b));
     const state = fixed(createState(doc));
 
-    expect(state.doc).toEqualProseMirrorNode(buildDoc(...after(b)));
+    expect(state.doc).toEqualProseMirrorNode(b.doc(...after(b)));
     expect(pmu.serialize(state.doc)).toBe(pmu.serialize(doc));
     expect(normalize(state)).toBeNull();
     expect(undoDepth(state)).toBe(0);
   });
 
-  const ragged = buildDoc(
+  const ragged = b.doc(
     b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b1"))),
   );
 
@@ -216,7 +213,7 @@ describe("documents", () => {
     await Promise.resolve();
 
     expect(view.state.doc).toEqualProseMirrorNode(
-      buildDoc(
+      b.doc(
         b.p(),
         b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b1"), b.td())),
         b.p(),
@@ -230,7 +227,7 @@ describe("documents", () => {
   test("an editor is fixed when it's given a new state", async () => {
     expect.assertions(1);
 
-    const doc = buildDoc(b.p("a"));
+    const doc = b.doc(b.p("a"));
     const view = new EditorView(document.createElement("div"), {
       state: createState(doc),
     });
@@ -267,7 +264,7 @@ describe("documents", () => {
     const dispatchTransaction = vi.fn<(tr: Transaction) => void>();
     const view = new EditorView(document.createElement("div"), {
       dispatchTransaction,
-      state: createState(buildDoc(b.p("a"), table("b"), b.p("c"))),
+      state: createState(b.doc(b.p("a"), table("b"), b.p("c"))),
     });
     await Promise.resolve();
 
@@ -300,7 +297,7 @@ describe("documents", () => {
   });
 
   test("a selection between a read-only document's outer tables is left alone", () => {
-    const doc = buildDoc(table("a"), b.p("mid"), table("b"));
+    const doc = b.doc(table("a"), b.p("mid"), table("b"));
     const selection = TextSelection.create(
       doc,
       posOf(doc, "a1"),
@@ -319,7 +316,7 @@ describe("documents", () => {
   });
 
   test("a table that isn't rectangular has no selected cell", () => {
-    const doc = buildDoc(
+    const doc = b.doc(
       b.p(),
       b.table(b.thr(b.th("a"), b.th("b")), b.tr(b.td("c"))),
       b.p(),
@@ -331,14 +328,14 @@ describe("documents", () => {
   });
 
   test("undo restores a deleted paragraph after a table", () => {
-    const doc = buildDoc(b.p("a"), table("b"), b.p("c"));
+    const doc = b.doc(b.p("a"), table("b"), b.p("c"));
     const state = createState(doc);
     const deleted = state.apply(
       state.tr.delete(doc.content.size - 3, doc.content.size),
     );
 
     expect(deleted.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("a"), table("b"), b.p()),
+      b.doc(b.p("a"), table("b"), b.p()),
     );
 
     let undone = deleted;
@@ -352,7 +349,7 @@ describe("documents", () => {
 });
 
 describe("selections", () => {
-  const doc = buildDoc(
+  const doc = b.doc(
     b.p("before"),
     table("a"),
     table("b"),

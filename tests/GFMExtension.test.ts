@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { EditorState, TextSelection } from "prosemirror-state";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
@@ -44,7 +42,7 @@ const doc = b.doc(
     b.link({ href: "https://link2.test" }, "type of link"),
     ".",
   ),
-) as unknown as ProseMirrorNode;
+);
 
 test("unist -> ProseMirror conversion", () => {
   expect(
@@ -120,7 +118,7 @@ test.each([
   ],
   ["~~a *nested* part~~", b.strikethrough("a ", b.em("nested"), " part")],
 ])("mark spanning several nodes %s", (markdown, marked) => {
-  const node = b.doc(b.p(marked)) as unknown as ProseMirrorNode;
+  const node = b.doc(b.p(marked));
 
   expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
   expect(pmu.serialize(node)).toBe(`${markdown}\n`);
@@ -130,7 +128,7 @@ test.each([
   ["~~`code`~~", b.strikethrough(b.code("code"))],
   ["**~~`code`~~**", b.strong(b.strikethrough(b.code("code")))],
 ])("inline code with other marks %s", (markdown, marked) => {
-  const node = b.doc(b.p(marked)) as unknown as ProseMirrorNode;
+  const node = b.doc(b.p(marked));
 
   expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
   expect(pmu.serialize(node)).toBe(`${markdown}\n`);
@@ -170,14 +168,14 @@ test.each([
   ],
   ["a task item with a bold space", b.ul(b.taskListItem(b.p(b.strong(" "))))],
 ])("%s round-trips", (_, built) => {
-  const node = b.doc(built) as unknown as ProseMirrorNode;
+  const node = b.doc(built);
 
   expect(pmu.parse(pmu.serialize(node))).toEqualProseMirrorNode(node);
 });
 
 test("an encoded space after a definition is an empty task item", () => {
   expect(pmu.parse("- [ref]: /url\n  [ ] &#x20;\n")).toEqualProseMirrorNode(
-    b.doc(b.ul(b.taskListItem(b.p()))) as unknown as ProseMirrorNode,
+    b.doc(b.ul(b.taskListItem(b.p()))),
   );
 });
 
@@ -278,9 +276,7 @@ test.each(
 )(
   "%s followed by %s in %s can't be tight exactly when it's read back loose",
   (_first, _second, _item, item) => {
-    const list = b.doc(
-      b.ul(item, b.li(b.p("z"))),
-    ) as unknown as ProseMirrorNode;
+    const list = b.doc(b.ul(item, b.li(b.p("z"))));
     const state = EditorState.create({
       doc: list,
       selection: TextSelection.create(list, list.content.size - 3),
@@ -305,9 +301,7 @@ test.each<[string, BuiltNode, boolean]>([
 ])(
   "a table followed by a heading with %s in a tight list is loose when it's read back loose",
   (_, heading, loose) => {
-    const list = b.doc(
-      b.ul(b.li(table, heading), b.li(b.p("z"))),
-    ) as unknown as ProseMirrorNode;
+    const list = b.doc(b.ul(b.li(table, heading), b.li(b.p("z"))));
 
     expect(isLoosenessForced(list.child(0))).toBe(loose);
     expect(pmu.parse(pmu.serialize(list)).child(0).attrs["spread"]).toBe(loose);
@@ -325,7 +319,7 @@ test.each([
     [`${name} followed by a table`, b.li(block, table)] as const,
   ]),
 ])("%s in a tight list keeps both blocks", (_, item) => {
-  const list = b.doc(b.ul(item, b.li(b.p("z")))) as unknown as ProseMirrorNode;
+  const list = b.doc(b.ul(item, b.li(b.p("z"))));
 
   expect(pmu.parse(pmu.serialize(list)).child(0).content.toString()).toBe(
     list.child(0).content.toString(),
@@ -339,7 +333,7 @@ test.each([
     b.li(b.p("x | y"), b.table(b.thr(b.th("-"), b.th("-:")))),
   ],
 ])("%s keeps its text before a table with a delimiter header", (_, item) => {
-  const list = b.doc(b.ul(item)) as unknown as ProseMirrorNode;
+  const list = b.doc(b.ul(item));
 
   expect(isLoosenessForced(list.child(0))).toBe(true);
   expect(pmu.parse(pmu.serialize(list)).child(0).content.toString()).toBe(

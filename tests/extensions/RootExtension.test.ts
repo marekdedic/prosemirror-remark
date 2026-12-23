@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { describe, expect, test } from "vitest";
 
 import { RootExtension } from "../../src/extensions/RootExtension";
@@ -50,7 +48,7 @@ describe("RootExtension", () => {
         fx.b.p(),
         fx.b.p("b"),
         fx.b.p(),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(fx.pmu.serialize(doc)).toBe("a\n\n\n\nb\n");
     });

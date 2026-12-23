@@ -1,5 +1,3 @@
-import type { Node as ProseMirrorNode } from "prosemirror-model";
-
 import { EditorState, TextSelection } from "prosemirror-state";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
@@ -37,7 +35,7 @@ const parsedDoc = b.doc(
     b.link({ href: "https://link2.test" }, "type of link"),
     ".",
   ),
-) as unknown as ProseMirrorNode;
+);
 
 const serializedDoc = b.doc(
   b.blockquote(b.p("Inside a blockquote")),
@@ -59,7 +57,7 @@ const serializedDoc = b.doc(
     b.link({ href: "https://example.test" }, "link"),
     ".",
   ),
-) as unknown as ProseMirrorNode;
+);
 
 test("unist -> ProseMirror conversion", () => {
   expect(
@@ -101,7 +99,7 @@ test("keeps an image in a heading", () => {
         b.img({ alt: "x", src: "https://example.test" }),
         " b",
       ),
-    ) as unknown as ProseMirrorNode,
+    ),
   );
   expect(pmu.serialize(doc)).toBe(markdown);
 });
@@ -124,9 +122,7 @@ test.each([
   expect(() => {
     parsed.check();
   }).not.toThrow();
-  expect(parsed).toEqualProseMirrorNode(
-    b.doc(b.p(marked)) as unknown as ProseMirrorNode,
-  );
+  expect(parsed).toEqualProseMirrorNode(b.doc(b.p(marked)));
 });
 
 test.each([
@@ -145,7 +141,7 @@ test.each([
 ])(
   "ProseMirror -> unist conversion of inline code on %s",
   (_, paragraph, markdown) => {
-    const node = b.doc(paragraph) as unknown as ProseMirrorNode;
+    const node = b.doc(paragraph);
 
     expect(() => {
       node.check();
@@ -244,7 +240,7 @@ test.each([
     ),
   ],
 ])("mark spanning several nodes %s", (markdown, block) => {
-  const node = b.doc(block) as unknown as ProseMirrorNode;
+  const node = b.doc(block);
 
   expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
   expect(pmu.serialize(node)).toBe(`${markdown}\n`);
@@ -264,7 +260,7 @@ test.each([
   ],
   ["**a `code` part**", b.strong("a ", b.code("code"), " part")],
 ])("inline code with other marks %s", (markdown, marked) => {
-  const node = b.doc(b.p(marked)) as unknown as ProseMirrorNode;
+  const node = b.doc(b.p(marked));
 
   expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
   expect(pmu.serialize(node)).toBe(`${markdown}\n`);
@@ -300,9 +296,7 @@ test.each([
 ])("references %s", (markdown, block, serialized) => {
   const parsed = pmu.parse(markdown);
 
-  expect(parsed).toEqualProseMirrorNode(
-    b.doc(block) as unknown as ProseMirrorNode,
-  );
+  expect(parsed).toEqualProseMirrorNode(b.doc(block));
   expect(pmu.serialize(parsed)).toBe(serialized);
 });
 
@@ -380,9 +374,7 @@ test.each([
 ])("autolink %s", (markdown, block, serialized) => {
   const parsed = pmu.parse(markdown);
 
-  expect(parsed).toEqualProseMirrorNode(
-    b.doc(block) as unknown as ProseMirrorNode,
-  );
+  expect(parsed).toEqualProseMirrorNode(b.doc(block));
   expect(pmu.serialize(parsed)).toBe(serialized);
   expect(pmu.parse(serialized)).toEqualProseMirrorNode(parsed);
 });
@@ -427,7 +419,7 @@ test.each([
     "* a\n  * b\n\n  * c\n* d\n",
   ],
 ])("list loose because of %s", (_, markdown, list, serialized) => {
-  const doc = b.doc(list) as unknown as ProseMirrorNode;
+  const doc = b.doc(list);
 
   expect(pmu.parse(markdown)).toEqualProseMirrorNode(doc);
   expect(pmu.serialize(doc)).toBe(serialized);
@@ -448,10 +440,8 @@ test.each([
   ],
   ["a thematic break", [b.p("foo"), b.hr()]],
 ])("tight list item with %s", (_, content) => {
-  const tight = b.doc(b.ul(b.li(...content))) as unknown as ProseMirrorNode;
-  const spread = b.doc(
-    b.ul({ spread: true }, b.li(...content)),
-  ) as unknown as ProseMirrorNode;
+  const tight = b.doc(b.ul(b.li(...content)));
+  const spread = b.doc(b.ul({ spread: true }, b.li(...content)));
 
   expect(pmu.parse(pmu.serialize(tight))).toEqualProseMirrorNode(spread);
 });
@@ -515,12 +505,10 @@ test.each([
 ])(
   "an item starting with an empty paragraph in %s keeps its content",
   (_, list, markdown, parsed) => {
-    const doc = b.doc(list) as unknown as ProseMirrorNode;
+    const doc = b.doc(list);
 
     expect(pmu.serialize(doc)).toBe(markdown);
-    expect(pmu.parse(markdown)).toEqualProseMirrorNode(
-      b.doc(parsed) as unknown as ProseMirrorNode,
-    );
+    expect(pmu.parse(markdown)).toEqualProseMirrorNode(b.doc(parsed));
   },
 );
 

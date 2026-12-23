@@ -24,10 +24,7 @@ const b = createBuilders(pmu.schema());
 
 type Select = (doc: ProseMirrorNode) => Selection;
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
-const doc = buildDoc(
+const doc = b.doc(
   b.p("before"),
   b.table(
     b.thr(b.th({ align: "right" }, "a1"), b.th("a2")),
@@ -41,7 +38,7 @@ const other = b.table(
   b.thr(b.th({ align: "left" }, "x1"), b.th({ align: "center" }, "x2")),
   b.tr(b.td("y1"), b.td(b.strong("y2"))),
 );
-const source = buildDoc(b.p("text"), other, b.p("end"));
+const source = b.doc(b.p("text"), other, b.p("end"));
 
 function cells(from: string, to = from): Select {
   return (node) =>
@@ -324,7 +321,7 @@ describe("other content into cells", () => {
   });
 
   test("text replaces a selected image", () => {
-    const node = buildDoc(
+    const node = b.doc(
       b.p("before"),
       b.table(b.thr(b.th("a", b.img({ src: "i.png" }), "b"))),
       b.p("after"),
@@ -338,7 +335,7 @@ describe("other content into cells", () => {
   });
 
   test("text in inline code stays literal", () => {
-    const node = buildDoc(
+    const node = b.doc(
       b.p("before"),
       b.table(b.thr(b.th(b.code("ab")))),
       b.p("after"),
@@ -347,7 +344,7 @@ describe("other content into cells", () => {
     editor.paste("# x\n**y**");
 
     expect(editor.doc.child(1)).toEqualProseMirrorNode(
-      b.table(b.thr(b.th(b.code("a# x **y**b")))) as unknown as ProseMirrorNode,
+      b.table(b.thr(b.th(b.code("a# x **y**b")))),
     );
   });
 
@@ -388,13 +385,13 @@ describe("a table between blank paragraphs", () => {
     TextSelection.create(node, 1, node.content.size - 1);
 
   test.each<[string, PasteInput]>([
-    ["empty paragraphs", copied(around, buildDoc(b.p(), plain, b.p()))],
+    ["empty paragraphs", copied(around, b.doc(b.p(), plain, b.p()))],
     [
       "the edges of paragraphs",
       copied(
         (node) =>
           TextSelection.create(node, posOf(node, "ab") + 2, posOf(node, "cd")),
-        buildDoc(b.p("ab"), plain, b.p("cd")),
+        b.doc(b.p("ab"), plain, b.p("cd")),
       ),
     ],
     [
@@ -417,8 +414,8 @@ describe("a table between blank paragraphs", () => {
   });
 
   test.each([
-    ["text", buildDoc(b.p("ab"), plain, b.p())],
-    ["two tables", buildDoc(b.p(), plain, plain, b.p())],
+    ["text", b.doc(b.p("ab"), plain, b.p())],
+    ["two tables", b.doc(b.p(), plain, plain, b.p())],
   ])("with %s is pasted into a cell as a line", (_, node) => {
     const editor = mount(doc, text("a1", 2));
     editor.paste(copied(around, node));
@@ -431,7 +428,7 @@ describe("a table between blank paragraphs", () => {
 });
 
 describe("a grid outside a table", () => {
-  const aligned = pmu.serialize(buildDoc(other)).trim();
+  const aligned = pmu.serialize(b.doc(other)).trim();
 
   test.each<[string, PasteInput, string]>([
     ["a whole table", copied(tableNode), aligned],
@@ -448,7 +445,7 @@ describe("a grid outside a table", () => {
     ],
     ["a cell", copied(cells("y1")), "| y1 |\n| -- |"],
   ])("%s becomes a table", (_, content, markdown) => {
-    const editor = mount(buildDoc(b.p("before"), b.p(), b.p("after")), (node) =>
+    const editor = mount(b.doc(b.p("before"), b.p(), b.p("after")), (node) =>
       TextSelection.create(node, 9),
     );
     editor.paste(content);
@@ -461,7 +458,7 @@ describe("a grid outside a table", () => {
   });
 
   const plain = b.table(b.thr(b.th("x1")), b.tr(b.td("y1")));
-  const grid = copied(cells("x1", "y1"), buildDoc(b.p(), plain, b.p()));
+  const grid = copied(cells("x1", "y1"), b.doc(b.p(), plain, b.p()));
 
   test.each<[string, Array<BuiltNode>, Select, Array<BuiltNode>, string]>([
     [
@@ -533,16 +530,16 @@ describe("a grid outside a table", () => {
       "d",
     ],
   ])("%s", (_, before, select, after, caretIn) => {
-    const editor = mount(buildDoc(...before), select);
+    const editor = mount(b.doc(...before), select);
     editor.paste(grid);
 
-    expect(editor.doc).toEqualProseMirrorNode(buildDoc(...after));
+    expect(editor.doc).toEqualProseMirrorNode(b.doc(...after));
     expect(editor.state.selection).toBeInstanceOf(TextSelection);
     expect(editor.state.selection.$head.parent.textContent).toBe(caretIn);
   });
 
   test("a grid in a code block is pasted as text", () => {
-    const editor = mount(buildDoc(b.code_block("ab")), text("ab", 1));
+    const editor = mount(b.doc(b.code_block("ab")), text("ab", 1));
     editor.paste({ ...(grid as { html: string; text: string }) });
 
     expect(editor.doc.childCount).toBe(1);
@@ -574,13 +571,13 @@ describe("a grid outside a table", () => {
     "%s without plain text in the clipboard is text in a code block",
     (_, html, expected) => {
       const editor = mount(
-        buildDoc(b.code_block("abc"), b.p("d")),
+        b.doc(b.code_block("abc"), b.p("d")),
         text("abc", 1, 1),
       );
       editor.paste({ html });
 
       expect(editor.doc).toEqualProseMirrorNode(
-        buildDoc(b.code_block(`a${expected}c`), b.p("d")),
+        b.doc(b.code_block(`a${expected}c`), b.p("d")),
       );
       expect(editor.state.selection.head).toBe(2 + expected.length);
     },
@@ -595,7 +592,7 @@ describe("a grid outside a table", () => {
   ])(
     "a table copied with the edges around it gets its own lines %s of code",
     (_, offset, expected) => {
-      const editor = mount(buildDoc(b.code_block("ab\ncd"), b.p("e")), (node) =>
+      const editor = mount(b.doc(b.code_block("ab\ncd"), b.p("e")), (node) =>
         TextSelection.create(node, 1 + offset),
       );
       editor.paste({
@@ -603,13 +600,13 @@ describe("a grid outside a table", () => {
       });
 
       expect(editor.doc).toEqualProseMirrorNode(
-        buildDoc(b.code_block(expected), b.p("e")),
+        b.doc(b.code_block(expected), b.p("e")),
       );
     },
   );
 
   test("a table with a caption is pasted after it", () => {
-    const editor = mount(buildDoc(b.p("ab"), b.p(), b.p("cd")), (node) =>
+    const editor = mount(b.doc(b.p("ab"), b.p(), b.p("cd")), (node) =>
       TextSelection.create(node, 5),
     );
     editor.paste({
@@ -617,7 +614,7 @@ describe("a grid outside a table", () => {
     });
 
     expect(editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("ab"), b.p("x"), plain, b.p("cd")),
+      b.doc(b.p("ab"), b.p("x"), plain, b.p("cd")),
     );
   });
 
@@ -632,7 +629,7 @@ describe("a grid outside a table", () => {
 });
 
 describe("a word copied from a cell, without text to paste it into", () => {
-  const targets = buildDoc(b.p("a"), b.hr(), b.p("c"));
+  const targets = b.doc(b.p("a"), b.hr(), b.p("c"));
   const everything: Select = (node) => new AllSelection(node);
   const wordTable = b.table(b.thr(b.th("a word")));
   const word = text("word", 0, 4);
@@ -647,9 +644,9 @@ describe("a word copied from a cell, without text to paste it into", () => {
     ["a table", doc, tableNode],
   ])("over %s pastes as from a paragraph", (_, target, select) => {
     const editor = mount(target, select);
-    editor.paste(copied(word, buildDoc(b.p(), wordTable, b.p())));
+    editor.paste(copied(word, b.doc(b.p(), wordTable, b.p())));
     const expected = mount(target, select);
-    expected.paste(copied(word, buildDoc(b.p("a word"))));
+    expected.paste(copied(word, b.doc(b.p("a word"))));
 
     expect(editor.doc).toEqualProseMirrorNode(expected.doc);
     expect(editor.state.selection.head).toBe(expected.state.selection.head);
@@ -657,22 +654,18 @@ describe("a word copied from a cell, without text to paste it into", () => {
 
   test("keeps the list item it was copied with, as from a paragraph", () => {
     const editor = mount(targets, everything);
-    editor.paste(
-      copied(word, buildDoc(b.ul(b.li(b.p("x"), wordTable)), b.p())),
-    );
+    editor.paste(copied(word, b.doc(b.ul(b.li(b.p("x"), wordTable)), b.p())));
     const expected = mount(targets, everything);
-    expected.paste(copied(word, buildDoc(b.ul(b.li(b.p("a word"))))));
+    expected.paste(copied(word, b.doc(b.ul(b.li(b.p("a word"))))));
 
     expect(editor.doc).toEqualProseMirrorNode(expected.doc);
   });
 
   test("a whole cell still pastes as a table", () => {
     const editor = mount(targets, everything);
-    editor.paste(copied(cells("a word"), buildDoc(b.p(), wordTable, b.p())));
+    editor.paste(copied(cells("a word"), b.doc(b.p(), wordTable, b.p())));
 
-    expect(editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p(), wordTable, b.p()),
-    );
+    expect(editor.doc).toEqualProseMirrorNode(b.doc(b.p(), wordTable, b.p()));
   });
 });
 
@@ -744,9 +737,7 @@ describe("cut cells", () => {
 
 describe("tab-separated text", () => {
   const outside = (content: PasteInput): string => {
-    const editor = mount(buildDoc(b.p()), (node) =>
-      TextSelection.create(node, 1),
-    );
+    const editor = mount(b.doc(b.p()), (node) => TextSelection.create(node, 1));
     editor.paste(content);
     return pmu.serialize(editor.doc).trim();
   };
@@ -815,7 +806,7 @@ describe("tab-separated text", () => {
   });
 
   test("stays literal in inline code", () => {
-    const node = buildDoc(b.p(b.code("ab")));
+    const node = b.doc(b.p(b.code("ab")));
     const editor = mount(node, text("ab", 1));
     editor.paste("x\ty\n1\t2");
 
@@ -859,14 +850,12 @@ describe("a table from another application", () => {
   });
 
   test("keeps the bold header of a table copied in the editor", () => {
-    const bold = buildDoc(
+    const bold = b.doc(
       b.p("text"),
       b.table(b.thr(b.th(b.strong("x1")), b.th("x2"))),
       b.p("end"),
     );
-    const editor = mount(buildDoc(b.p("y")), (node) =>
-      TextSelection.atEnd(node),
-    );
+    const editor = mount(b.doc(b.p("y")), (node) => TextSelection.atEnd(node));
     editor.paste(copied(tableNode, bold));
 
     expect(pmu.serialize(editor.doc)).toContain("| **x1** | x2 |");
@@ -874,7 +863,7 @@ describe("a table from another application", () => {
 
   test("a single cell is pasted as its text", () => {
     const html = "<table>\n<tr>\n<td>x</td>\n</tr>\n</table>";
-    const paragraph = mount(buildDoc(b.p("ab")), text("ab", 1));
+    const paragraph = mount(b.doc(b.p("ab")), text("ab", 1));
     paragraph.paste({ html, text: "x\r\n" });
 
     expect(pmu.serialize(paragraph.doc)).toBe("axb\n");
