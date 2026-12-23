@@ -14,6 +14,7 @@ import { MarkExtension } from "prosemirror-unified";
 import { openPopover } from "../controls/openPopover";
 import { resolveTexts, type Texts } from "../texts";
 import { addMarkToNodes } from "../utils/addMarkToNodes";
+import { transactionCommand } from "../utils/transactionCommand";
 import { linkEditorKey, linkEditorPlugin } from "./LinkEditorView";
 import { linkHrefSyncPlugin } from "./linkHrefSync";
 import { linkInputRule } from "./linkInputRule";
@@ -150,14 +151,7 @@ export function openLinkEditor(): Command {
  * Removes the link at the selection, or every link in a non-empty selection.
  */
 export function removeLink(): Command {
-  return (state, dispatch): boolean => {
-    const tr = removeLinkTransaction(state);
-    if (tr === null) {
-      return false;
-    }
-    dispatch?.(tr);
-    return true;
-  };
+  return transactionCommand((state) => removeLinkTransaction(state));
 }
 
 /**
@@ -170,20 +164,13 @@ export function setLink(attrs: {
   href: string;
   title?: string | null;
 }): Command {
-  return (state, dispatch): boolean => {
+  return transactionCommand((state) => {
     const link = linkAtSelection(state);
     const href = normaliseHref(attrs.href);
     const title =
       attrs.title === undefined
         ? linkAttrs(link.range).title
         : normaliseTitle(attrs.title);
-    const set = setLinkTransaction(state, { href, title }, false, link);
-    if (set === null) {
-      return false;
-    }
-    if (set.tr.docChanged) {
-      dispatch?.(set.tr);
-    }
-    return true;
-  };
+    return setLinkTransaction(state, { href, title }, false, link)?.tr ?? null;
+  });
 }

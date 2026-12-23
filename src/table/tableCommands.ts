@@ -8,6 +8,7 @@ import {
 import { addRow, removeColumn, removeRow } from "prosemirror-tables";
 
 import { canInsertBlock, insertBlock } from "../utils/insertNode";
+import { transactionCommand } from "../utils/transactionCommand";
 import { buildTable } from "./buildTable";
 import { isTable, tableDepth } from "./tableRole";
 import { cellPos, type CellRect, cellRect, tableRect } from "./tableSelection";
@@ -17,12 +18,9 @@ import { cellPos, type CellRect, cellRect, tableRect } from "./tableSelection";
  * without alignment.
  */
 export function addTableColumnAfter(): Command {
-  return tableCommand(
-    () => true,
-    (tr, rect) => {
-      addColumn(tr, rect, rect.right);
-    },
-  );
+  return tableCommand((tr, rect) => {
+    addColumn(tr, rect, rect.right);
+  });
 }
 
 /**
@@ -30,24 +28,18 @@ export function addTableColumnAfter(): Command {
  * without alignment.
  */
 export function addTableColumnBefore(): Command {
-  return tableCommand(
-    () => true,
-    (tr, rect) => {
-      addColumn(tr, rect, rect.left);
-    },
-  );
+  return tableCommand((tr, rect) => {
+    addColumn(tr, rect, rect.left);
+  });
 }
 
 /**
  * Adds an empty row below the selected cells.
  */
 export function addTableRowAfter(): Command {
-  return tableCommand(
-    () => true,
-    (tr, rect) => {
-      addRow(tr, tableRect(rect), rect.bottom);
-    },
-  );
+  return tableCommand((tr, rect) => {
+    addRow(tr, tableRect(rect), rect.bottom);
+  });
 }
 
 /**
@@ -56,10 +48,10 @@ export function addTableRowAfter(): Command {
  */
 export function addTableRowBefore(): Command {
   return tableCommand(
-    (rect) => rect.top > 0,
     (tr, rect) => {
       addRow(tr, tableRect(rect), rect.top);
     },
+    (rect) => rect.top > 0,
   );
 }
 
@@ -67,12 +59,9 @@ export function addTableRowBefore(): Command {
  * Deletes the table with the selection.
  */
 export function deleteTable(): Command {
-  return tableCommand(
-    () => true,
-    (tr, { table, tablePos }) => {
-      tr.delete(tablePos, tablePos + table.nodeSize);
-    },
-  );
+  return tableCommand((tr, { table, tablePos }) => {
+    tr.delete(tablePos, tablePos + table.nodeSize);
+  });
 }
 
 /**
@@ -81,7 +70,6 @@ export function deleteTable(): Command {
  */
 export function deleteTableColumn(): Command {
   return tableCommand(
-    (rect) => rect.right - rect.left < rect.table.child(0).childCount,
     (tr, rect) => {
       for (let column = rect.right - 1; column >= rect.left; column--) {
         const table = tr.doc.nodeAt(rect.tablePos);
@@ -92,6 +80,7 @@ export function deleteTableColumn(): Command {
       const width = rect.table.child(0).childCount - (rect.right - rect.left);
       moveToCell(tr, rect, rect.headRow, Math.min(rect.left, width - 1));
     },
+    (rect) => rect.right - rect.left < rect.table.child(0).childCount,
   );
 }
 
@@ -102,7 +91,6 @@ export function deleteTableColumn(): Command {
  */
 export function deleteTableRow(): Command {
   return tableCommand(
-    (rect) => rect.top > 0,
     (tr, rect) => {
       // Rows above the ones deleted keep their positions
       for (let row = rect.bottom - 1; row >= rect.top; row--) {
@@ -111,6 +99,7 @@ export function deleteTableRow(): Command {
       const height = rect.table.childCount - (rect.bottom - rect.top);
       moveToCell(tr, rect, Math.min(rect.top, height - 1), rect.headColumn);
     },
+    (rect) => rect.top > 0,
   );
 }
 
@@ -158,25 +147,20 @@ export function insertTable({
 export function setTableColumnAlign(
   align: "center" | "left" | "right" | null,
 ): Command {
-  return (state, dispatch): boolean => {
+  return transactionCommand((state) => {
     const rect = cellRect(state);
     if (rect === null) {
-      return false;
+      return null;
     }
-    if (dispatch !== undefined) {
-      const { tr } = state;
-      for (let column = rect.left; column < rect.right; column++) {
-        const pos = cellPos(tr.doc, rect.tablePos, 0, column);
-        if (tr.doc.nodeAt(pos)?.attrs["align"] !== align) {
-          tr.setNodeAttribute(pos, "align", align);
-        }
-      }
-      if (tr.docChanged) {
-        dispatch(tr);
+    const { tr } = state;
+    for (let column = rect.left; column < rect.right; column++) {
+      const pos = cellPos(tr.doc, rect.tablePos, 0, column);
+      if (tr.doc.nodeAt(pos)?.attrs["align"] !== align) {
+        tr.setNodeAttribute(pos, "align", align);
       }
     }
-    return true;
-  };
+    return tr;
+  });
 }
 
 // Not upstream's `addColumn`, which puts a body cell in the header row of a
@@ -215,19 +199,16 @@ function moveToCell(
 }
 
 function tableCommand(
-  applies: (rect: CellRect) => boolean,
   apply: (tr: Transaction, rect: CellRect) => void,
+  applies: (rect: CellRect) => boolean = (): boolean => true,
 ): Command {
-  return (state, dispatch): boolean => {
+  return transactionCommand((state) => {
     const rect = cellRect(state);
     if (rect === null || !applies(rect)) {
-      return false;
+      return null;
     }
-    if (dispatch !== undefined) {
-      const { tr } = state;
-      apply(tr, rect);
-      dispatch(tr.scrollIntoView());
-    }
-    return true;
-  };
+    const { tr } = state;
+    apply(tr, rect);
+    return tr.scrollIntoView();
+  });
 }

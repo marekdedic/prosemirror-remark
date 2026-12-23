@@ -28,6 +28,7 @@ import {
 } from "../controls/nodeViewControl";
 import { TextExtension } from "../extensions/TextExtension";
 import { resolveTexts, type Texts } from "../texts";
+import { transactionCommand } from "../utils/transactionCommand";
 import {
   type CodeBlockAttrs,
   codeBlockAttrs,
@@ -304,17 +305,15 @@ function setCodeBlockAttribute(
   attribute: keyof CodeBlockAttrs,
   value: string | null,
 ): Command {
-  return (state, dispatch): boolean => {
+  return transactionCommand((state) => {
     const block = findCodeBlock(state.selection);
     if (block === null) {
-      return false;
+      return null;
     }
-    const { node, pos } = block;
-    // A toolbar mustn't create empty undo steps. Apps can set the attributes
-    // directly, so they're compared as they're written out.
-    if (dispatch && value !== nodeAttrs(node)[attribute]) {
-      dispatch(state.tr.setNodeAttribute(pos, attribute, value));
-    }
-    return true;
-  };
+    // Apps can set the attributes directly, so they're compared as they're
+    // written out
+    return value === nodeAttrs(block.node)[attribute]
+      ? state.tr
+      : state.tr.setNodeAttribute(block.pos, attribute, value);
+  });
 }
