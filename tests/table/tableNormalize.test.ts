@@ -12,17 +12,17 @@ import { CellSelection } from "prosemirror-tables";
 import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 
-import { BlockquoteExtension } from "../src/extensions/BlockquoteExtension";
-import { HorizontalRuleExtension } from "../src/extensions/HorizontalRuleExtension";
-import { UnorderedListExtension } from "../src/list/UnorderedListExtension";
-import { TableExtension } from "../src/table/TableExtension";
-import { normalize } from "../src/table/tableNormalize";
-import { inCell } from "../src/table/tableSelection";
+import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
+import { HorizontalRuleExtension } from "../../src/extensions/HorizontalRuleExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
+import { TableExtension } from "../../src/table/TableExtension";
+import { normalize } from "../../src/table/tableNormalize";
+import { inCell } from "../../src/table/tableSelection";
 import {
   type BuiltNode,
   createExtensionFixture,
   type TestBuilders,
-} from "./utils/fixture";
+} from "../utils/fixture";
 
 const fx = createExtensionFixture(new TableExtension(), [
   new BlockquoteExtension(),

@@ -12,7 +12,7 @@ import { CellSelection } from "prosemirror-tables";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { describe, expect, test } from "vitest";
 
-import { GFMExtension } from "../src/GFMExtension";
+import { GFMExtension } from "../../src/GFMExtension";
 import {
   addTableColumnAfter,
   addTableColumnBefore,
@@ -23,8 +23,8 @@ import {
   deleteTableRow,
   insertTable,
   setTableColumnAlign,
-} from "../src/table/TableExtension";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
+} from "../../src/table/TableExtension";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());

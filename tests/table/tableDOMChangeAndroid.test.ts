@@ -7,8 +7,8 @@ import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
-import { GFMExtension } from "../src/GFMExtension";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
+import { GFMExtension } from "../../src/GFMExtension";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
 
 const pmu = new ProseMirrorUnified([
   new GFMExtension({ image: { editor: false } }),

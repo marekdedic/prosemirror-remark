@@ -8,14 +8,14 @@ import {
 import { CellSelection } from "prosemirror-tables";
 import { describe, expect, test } from "vitest";
 
-import { GFMExtension } from "../src/GFMExtension";
-import { HTMLExtension } from "../src/HTMLExtension";
-import { TableExtension } from "../src/table/TableExtension";
+import { GFMExtension } from "../../src/GFMExtension";
+import { HTMLExtension } from "../../src/HTMLExtension";
+import { TableExtension } from "../../src/table/TableExtension";
 import {
   type BuiltNode,
   createExtensionFixture,
   type TestBuilders,
-} from "./utils/fixture";
+} from "../utils/fixture";
 
 type Select = (doc: ProseMirrorNode) => Selection;
 

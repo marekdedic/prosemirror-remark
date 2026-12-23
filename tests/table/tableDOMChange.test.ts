@@ -12,10 +12,10 @@ import { EditorView } from "prosemirror-view";
 import { expect, test } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
-import { GFMExtension } from "../src/GFMExtension";
-import { innermostView } from "../src/table/tableDOMChange";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
-import { pressKey } from "./utils/node-view";
+import { GFMExtension } from "../../src/GFMExtension";
+import { innermostView } from "../../src/table/tableDOMChange";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
+import { pressKey } from "../utils/node-view";
 
 class MentionExtension extends NodeExtension<UnistNode> {
   public override proseMirrorNodeName(): string {

@@ -3,14 +3,17 @@ import type { Extension } from "prosemirror-unified";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { describe, expect, test, vi } from "vitest";
 
-import { ImageExtension, openImageEditor } from "../src/image/ImageExtension";
-import { LinkExtension, openLinkEditor } from "../src/link/LinkExtension";
-import { TableExtension } from "../src/table/TableExtension";
+import {
+  ImageExtension,
+  openImageEditor,
+} from "../../src/image/ImageExtension";
+import { LinkExtension, openLinkEditor } from "../../src/link/LinkExtension";
+import { TableExtension } from "../../src/table/TableExtension";
 import {
   type NodeViewFixture,
   pressKey,
   renderNodeView,
-} from "./utils/node-view";
+} from "../utils/node-view";
 
 interface Layout {
   heights?: Partial<Record<Name, number>>;

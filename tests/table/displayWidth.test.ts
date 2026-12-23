@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { displayWidth } from "../src/table/displayWidth";
+import { displayWidth } from "../../src/table/displayWidth";
 
 test.each([
   ["", 0],

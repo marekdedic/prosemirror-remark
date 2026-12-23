@@ -16,8 +16,8 @@ import {
   renderProseMirror,
 } from "vitest-prosemirror";
 
-import { GFMExtension } from "../src/GFMExtension";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
+import { GFMExtension } from "../../src/GFMExtension";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());

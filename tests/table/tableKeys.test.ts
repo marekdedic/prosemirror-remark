@@ -13,10 +13,10 @@ import { ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
-import { GFMExtension } from "../src/GFMExtension";
-import { handleTableKey } from "../src/table/tableKeys";
-import { type BuiltNode, createBuilders } from "./utils/fixture";
-import { pressKey } from "./utils/node-view";
+import { GFMExtension } from "../../src/GFMExtension";
+import { handleTableKey } from "../../src/table/tableKeys";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
+import { pressKey } from "../utils/node-view";
 
 const pmu = new ProseMirrorUnified([
   new GFMExtension({ image: { editor: false } }),

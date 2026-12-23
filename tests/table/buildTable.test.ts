@@ -8,19 +8,19 @@ import {
 import { NodeExtension } from "prosemirror-unified";
 import { describe, expect, test } from "vitest";
 
-import { CodeBlockExtension } from "../src/code-block/CodeBlockExtension";
-import { BoldExtension } from "../src/extensions/BoldExtension";
-import { BreakExtension } from "../src/extensions/BreakExtension";
-import { HorizontalRuleExtension } from "../src/extensions/HorizontalRuleExtension";
-import { ImageExtension } from "../src/image/ImageExtension";
-import { UnorderedListExtension } from "../src/list/UnorderedListExtension";
-import { buildTable, toCellContent } from "../src/table/buildTable";
-import { TableExtension } from "../src/table/TableExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { HorizontalRuleExtension } from "../../src/extensions/HorizontalRuleExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
+import { buildTable, toCellContent } from "../../src/table/buildTable";
+import { TableExtension } from "../../src/table/TableExtension";
 import {
   type BuiltNode,
   createExtensionFixture,
   type TestBuilders,
-} from "./utils/fixture";
+} from "../utils/fixture";
 
 class AppInlineExtension extends NodeExtension<Html> {
   private readonly name: string;

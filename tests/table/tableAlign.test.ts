@@ -2,7 +2,7 @@ import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
-import { GFMExtension } from "../src/GFMExtension";
+import { GFMExtension } from "../../src/GFMExtension";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 
