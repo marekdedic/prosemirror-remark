@@ -96,7 +96,7 @@ Apps that want a dropdown, a combobox with known languages, or highlighting repl
 
 #### Both fields
 
-`CodeBlockField` implements what the two fields share. Each field supplies its attribute, how its value is shown, its normalisation and its rules for what it can hold.
+`ControlField` and the node view implement what the two fields share. Each field supplies its attribute, how its value is shown, its normalisation and its rules for what it can hold.
 
 - **Every edit is committed** with the same transaction as the matching command (`setNodeAttribute` on `lang` or `meta`, which keeps the other attributes), not just the one on blur. The document, and anything the app autosaves from it, is then always current, and `prosemirror-history` groups the keystrokes into one undo step. Commits are skipped while an IME composition is in progress (a composition that some input methods end with a blur instead of `compositionend` is committed on blur), and a change from elsewhere during one (a collaborator editing the code) doesn't overwrite the field, which would cancel the composition. Clearing the language keeps `meta`, so retyping ```` ```js title="a.js" ```` as `ts` keeps the title.
 - **What a field can't hold** is handled the same way in both: typed or pasted text arrives as a cancellable `beforeinput` (`insertText`, `insertFromPaste`) whose `data` is the text, in Chromium, Firefox and WebKit, and is replaced at the caret, so the rest of the field and the caret position are left alone. What arrives any other way (drag and drop, autocorrect) is removed wherever it is, keeping the caret in place. The field then always shows what will be saved.
