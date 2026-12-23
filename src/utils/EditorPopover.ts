@@ -1,7 +1,7 @@
 import type { EditorState, PluginView } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import { isCompositionKey } from "./ControlField";
+import { type ControlField, isCompositionKey } from "./ControlField";
 import { isHistoryKey } from "./modShortcut";
 import { focusControlInput } from "./nodeViewControl";
 import {
@@ -160,6 +160,9 @@ export abstract class EditorPopover implements PluginView {
 
   protected abstract clearTarget(): void;
 
+  // The text fields, in the order the arrow keys move along
+  protected abstract fields(): Array<ControlField>;
+
   protected abstract findTarget(state: EditorState): void;
 
   // The control `focus` focuses, if any can take the focus
@@ -169,6 +172,32 @@ export abstract class EditorPopover implements PluginView {
   // Ends editing from the popover. Called while updating, so it may only
   // dispatch after the update, as from a microtask.
   protected abstract forget(): void;
+
+  // For the fields' onKeyDown
+  protected handleFieldKeyDown(e: KeyboardEvent): void {
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        const fields = this.fields();
+        const index = fields.findIndex(
+          ({ input }) => input === e.currentTarget,
+        );
+        const next = fields[index + (e.key === "ArrowDown" ? 1 : -1)] as
+          ControlField | undefined;
+        if (next !== undefined && !next.input.disabled) {
+          e.preventDefault();
+          next.input.focus();
+        }
+        break;
+      }
+      case "Enter":
+      case "Escape":
+        e.preventDefault();
+        this.returnFocus();
+        break;
+      default:
+    }
+  }
 
   protected abstract handleShortcut(e: KeyboardEvent): boolean;
 

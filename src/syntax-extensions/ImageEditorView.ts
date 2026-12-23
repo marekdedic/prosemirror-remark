@@ -9,8 +9,8 @@ import {
 } from "prosemirror-state";
 
 import type { Texts } from "../texts";
+import type { ControlField } from "../utils/ControlField";
 
-import { ControlField } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
 import {
   type ImageAtSelection,
@@ -24,14 +24,9 @@ import {
   type TrackedImage,
 } from "../utils/imageEditorState";
 import { setImageTransaction } from "../utils/imageTransaction";
-import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
 import { linkAtSelection, linkAttrs } from "../utils/linkRange";
-import {
-  normaliseHref,
-  normaliseTitle,
-  stripTypedHref,
-} from "../utils/linkTransaction";
 import { isLinkKey } from "../utils/modShortcut";
+import { textField, urlField } from "../utils/popoverFields";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { uniqueId } from "../utils/uniqueId";
 import { ImageView } from "./ImageView";
@@ -68,32 +63,16 @@ export class ImageEditorView extends EditorPopover {
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
-    this.src = new ControlField(view, {
+    this.src = urlField(view, {
       ariaLabel: texts.imageURLAriaLabel,
-      attributes: {
-        autocomplete: "off",
-        dir: "ltr",
-        inputmode: "url",
-        placeholder: texts.imageURLPlaceholder,
-        spellcheck: "false",
-      },
-      autosize: false,
       className: "prosemirror-remark-image-editor-src",
-      commit: (value): boolean => this.setImage({ src: normaliseHref(value) }),
+      commit: (src): boolean => this.setImage({ src }),
       current: (): string => this.currentAttr("src") ?? "",
-      // As in the link popover's URL field
-      filterInsertion: (data, inputType): string | null =>
-        lineEnding.test(data) ||
-        (inputType === "insertFromPaste" && data !== data.trim())
-          ? normaliseHref(data)
-          : null,
       label: texts.imageURL,
       onKeyDown: (e): void => {
-        this.handleKeyDown(e, "src");
+        this.handleFieldKeyDown(e);
       },
-      shows: (value): boolean =>
-        normaliseHref(value) === (this.currentAttr("src") ?? ""),
-      strip: stripTypedHref,
+      placeholder: texts.imageURLPlaceholder,
     });
     // Switching to another window leaves the field focused
     this.src.input.addEventListener("blur", () => {
@@ -192,6 +171,10 @@ export class ImageEditorView extends EditorPopover {
     this.image = { applies: false, image: null };
   }
 
+  protected override fields(): Array<ControlField> {
+    return [this.src, this.alt, this.title];
+  }
+
   protected findTarget(state: EditorState): void {
     this.image = imageAtSelection(state);
   }
@@ -247,32 +230,6 @@ export class ImageEditorView extends EditorPopover {
     return (
       (this.image.image?.node.attrs[name] as string | null | undefined) ?? null
     );
-  }
-
-  private handleKeyDown(
-    e: KeyboardEvent,
-    field: "alt" | "src" | "title",
-  ): void {
-    const order = [this.src, this.alt, this.title];
-    const index = order.indexOf(this[field]);
-    switch (e.key) {
-      case "ArrowDown":
-      case "ArrowUp": {
-        const next = order[index + (e.key === "ArrowDown" ? 1 : -1)] as
-          ControlField | undefined;
-        if (next !== undefined && !next.input.disabled) {
-          e.preventDefault();
-          next.input.focus();
-        }
-        break;
-      }
-      case "Enter":
-      case "Escape":
-        e.preventDefault();
-        this.returnFocus();
-        break;
-      default:
-    }
   }
 
   // Shows the URL of an image whose loading was deferred while it was typed.
@@ -350,33 +307,19 @@ export class ImageEditorView extends EditorPopover {
     return true;
   }
 
-  // The alt text or title field. An input can't show line endings, so they're
-  // shown as spaces, and kept until the field is edited.
   private textField(
     name: "alt" | "title",
-    {
-      ariaLabel,
-      label,
-      placeholder,
-    }: { ariaLabel: string; label: string; placeholder: string },
+    texts: { ariaLabel: string; label: string; placeholder: string },
   ): ControlField {
-    return new ControlField(this.view, {
-      ariaLabel,
-      attributes: { autocomplete: "off", dir: "auto", placeholder },
-      autosize: false,
+    return textField(this.view, {
+      ...texts,
       className: `prosemirror-remark-image-editor-${name}`,
       commit: (value): boolean =>
-        this.image.image !== null &&
-        this.setImage({ [name]: normaliseTitle(value) }),
-      current: (): string =>
-        this.currentAttr(name)?.replace(lineEndingGlobal, " ") ?? "",
-      filterInsertion: (data): string | null =>
-        lineEnding.test(data) ? data.replace(lineEndingGlobal, " ") : null,
-      label,
+        this.image.image !== null && this.setImage({ [name]: value }),
+      current: (): string | null => this.currentAttr(name),
       onKeyDown: (e): void => {
-        this.handleKeyDown(e, name);
+        this.handleFieldKeyDown(e);
       },
-      strip: (value): string => value,
     });
   }
 }

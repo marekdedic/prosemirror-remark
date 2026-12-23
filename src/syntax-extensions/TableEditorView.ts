@@ -11,6 +11,7 @@ import {
 import { CellSelection } from "prosemirror-tables";
 
 import type { Texts } from "../texts";
+import type { ControlField } from "../utils/ControlField";
 import type { BlockBox, PopoverBlock } from "../utils/popoverPosition";
 
 import { EditorPopover } from "../utils/EditorPopover";
@@ -176,6 +177,10 @@ export class TableEditorView extends EditorPopover {
 
   protected clearTarget(): void {
     this.rect = null;
+  }
+
+  protected override fields(): Array<ControlField> {
+    return [];
   }
 
   protected findTarget(state: EditorState): void {
