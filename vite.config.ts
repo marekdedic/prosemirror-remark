@@ -14,6 +14,17 @@ export default defineConfig({
     minify: false,
     rolldownOptions: {
       external: [
+        "get-east-asian-width",
+        "mdast-util-gfm-autolink-literal",
+        "mdast-util-gfm-strikethrough",
+        "mdast-util-gfm-table",
+        "mdast-util-gfm-task-list-item",
+        "mdast-util-to-markdown",
+        "micromark-extension-gfm-autolink-literal",
+        "micromark-extension-gfm-strikethrough",
+        "micromark-extension-gfm-table",
+        "micromark-extension-gfm-task-list-item",
+        "micromark-util-html-tag-name",
         "prosemirror-commands",
         "prosemirror-history",
         "prosemirror-inputrules",
