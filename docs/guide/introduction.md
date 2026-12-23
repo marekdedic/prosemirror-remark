@@ -22,6 +22,7 @@ If you only want some of the syntax, you can also [pick individual extensions](/
 ## Where to go next
 
 - **To add a Markdown editor to your app**, start with [Getting started](/guide/getting-started), then read [Markdown output and limitations](/guide/markdown-output) to know what to expect from the Markdown it produces.
-- **To build menus or toolbars, or style the editor**, see [Extensions](/reference/extensions) for the names of the ProseMirror nodes and marks, the HTML they render, and the built-in input rules and keyboard shortcuts.
+- **To build menus or toolbars**, see [Extensions](/reference/extensions) for the names of the ProseMirror nodes and marks, the commands, and the built-in input rules and keyboard shortcuts.
+- **To make it fit your app**, see [Styling the editor](/guide/styling) and [Translating the editor](/guide/translating).
 - **To change which syntax is supported or how it behaves**, see [Picking individual extensions](/guide/choosing-extensions) and [Customising an extension](/extending/customising).
 - **To support syntax this package doesn't cover**, see [Adding new Markdown syntax](/extending/new-syntax).
