@@ -16,9 +16,9 @@ import {
   type SyntaxExtension,
 } from "prosemirror-unified";
 
-import { ParagraphExtension } from "../../src/syntax-extensions/ParagraphExtension";
-import { RootExtension } from "../../src/syntax-extensions/RootExtension";
-import { TextExtension } from "../../src/syntax-extensions/TextExtension";
+import { ParagraphExtension } from "../../src/extensions/ParagraphExtension";
+import { RootExtension } from "../../src/extensions/RootExtension";
+import { TextExtension } from "../../src/extensions/TextExtension";
 import { ParserProviderExtension } from "./ParserProviderExtension";
 
 export type Builder = (

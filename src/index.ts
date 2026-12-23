@@ -1,58 +1,61 @@
-export { GFMExtension, type GFMExtensionOptions } from "./GFMExtension";
-export { HTMLExtension } from "./HTMLExtension";
-export {
-  MarkdownExtension,
-  type MarkdownExtensionOptions,
-} from "./MarkdownExtension";
-export { BlockquoteExtension } from "./syntax-extensions/BlockquoteExtension";
-export { BoldExtension } from "./syntax-extensions/BoldExtension";
-export { BreakExtension } from "./syntax-extensions/BreakExtension";
 export {
   CodeBlockExtension,
   type CodeBlockExtensionOptions,
   setCodeBlockLanguage,
   setCodeBlockMeta,
-} from "./syntax-extensions/CodeBlockExtension";
+} from "./code-block/CodeBlockExtension";
+export { BlockquoteExtension } from "./extensions/BlockquoteExtension";
+export { BoldExtension } from "./extensions/BoldExtension";
+export { BreakExtension } from "./extensions/BreakExtension";
 export {
   DefinitionExtension,
   type DefinitionExtensionContext,
-} from "./syntax-extensions/DefinitionExtension";
-export { ExtendedAutolinkExtension } from "./syntax-extensions/ExtendedAutolinkExtension";
-export { HeadingExtension } from "./syntax-extensions/HeadingExtension";
-export { HorizontalRuleExtension } from "./syntax-extensions/HorizontalRuleExtension";
+} from "./extensions/DefinitionExtension";
+export { HeadingExtension } from "./extensions/HeadingExtension";
+export { HorizontalRuleExtension } from "./extensions/HorizontalRuleExtension";
+export { InlineCodeExtension } from "./extensions/InlineCodeExtension";
+export { ItalicExtension } from "./extensions/ItalicExtension";
+export { ParagraphExtension } from "./extensions/ParagraphExtension";
+export { RootExtension } from "./extensions/RootExtension";
+export { StrikethroughExtension } from "./extensions/StrikethroughExtension";
+export { TextExtension } from "./extensions/TextExtension";
+export { GFMExtension, type GFMExtensionOptions } from "./GFMExtension";
+export { HTMLExtension } from "./HTMLExtension";
 export {
   ImageExtension,
   type ImageExtensionOptions,
   openImageEditor,
   setImage,
-} from "./syntax-extensions/ImageExtension";
+} from "./image/ImageExtension";
 export {
   ImageReferenceExtension,
   type ImageReferenceExtensionContext,
-} from "./syntax-extensions/ImageReferenceExtension";
-export { InlineCodeExtension } from "./syntax-extensions/InlineCodeExtension";
-export { ItalicExtension } from "./syntax-extensions/ItalicExtension";
+} from "./image/ImageReferenceExtension";
+export { ExtendedAutolinkExtension } from "./link/ExtendedAutolinkExtension";
 export {
   LinkExtension,
   type LinkExtensionOptions,
   openLinkEditor,
   removeLink,
   setLink,
-} from "./syntax-extensions/LinkExtension";
+} from "./link/LinkExtension";
 export {
   LinkReferenceExtension,
   type LinkReferenceExtensionContext,
-} from "./syntax-extensions/LinkReferenceExtension";
+} from "./link/LinkReferenceExtension";
 export {
   ListItemExtension,
   listSpreadAt,
   setListSpread,
-} from "./syntax-extensions/ListItemExtension";
-export { OrderedListExtension } from "./syntax-extensions/OrderedListExtension";
-export { ParagraphExtension } from "./syntax-extensions/ParagraphExtension";
-export { RootExtension } from "./syntax-extensions/RootExtension";
-export { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtension";
-export { TableCellExtension } from "./syntax-extensions/TableCellExtension";
+} from "./list/ListItemExtension";
+export { OrderedListExtension } from "./list/OrderedListExtension";
+export { TaskListItemExtension } from "./list/TaskListItemExtension";
+export { UnorderedListExtension } from "./list/UnorderedListExtension";
+export {
+  MarkdownExtension,
+  type MarkdownExtensionOptions,
+} from "./MarkdownExtension";
+export { TableCellExtension } from "./table/TableCellExtension";
 export {
   addTableColumnAfter,
   addTableColumnBefore,
@@ -66,11 +69,8 @@ export {
   setTableColumnAlign,
   TableExtension,
   type TableExtensionOptions,
-} from "./syntax-extensions/TableExtension";
-export { TableHeaderExtension } from "./syntax-extensions/TableHeaderExtension";
-export { TableHeaderRowExtension } from "./syntax-extensions/TableHeaderRowExtension";
-export { TableRowExtension } from "./syntax-extensions/TableRowExtension";
-export { TaskListItemExtension } from "./syntax-extensions/TaskListItemExtension";
-export { TextExtension } from "./syntax-extensions/TextExtension";
-export { UnorderedListExtension } from "./syntax-extensions/UnorderedListExtension";
+} from "./table/TableExtension";
+export { TableHeaderExtension } from "./table/TableHeaderExtension";
+export { TableHeaderRowExtension } from "./table/TableHeaderRowExtension";
+export { TableRowExtension } from "./table/TableRowExtension";
 export type { Texts } from "./texts";

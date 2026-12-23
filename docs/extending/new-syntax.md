@@ -88,7 +88,7 @@ export class StrikethroughExtension extends MarkExtension<Delete> {
 }
 ```
 
-The [full source](https://github.com/marekdedic/prosemirror-remark/blob/master/src/syntax-extensions/StrikethroughExtension.ts) adds input rules and more `parseDOM` rules.
+The [full source](https://github.com/marekdedic/prosemirror-remark/blob/master/src/extensions/StrikethroughExtension.ts) adds input rules and more `parseDOM` rules.
 
 ## Using it
 
@@ -113,4 +113,4 @@ prosemirror-remark's extensions keep their part of the context under their class
 - `context.LinkReferenceExtension`: `LinkReferenceExtensionContext`, the link marks waiting for their definition.
 - `context.ImageReferenceExtension`: `ImageReferenceExtensionContext`, the image nodes waiting for their definition.
 
-An extension that works with definitions can read `context.DefinitionExtension` in its own `postUnistToProseMirrorHook()`. See [`LinkReferenceExtension`](https://github.com/marekdedic/prosemirror-remark/blob/master/src/syntax-extensions/LinkReferenceExtension.ts) for an example.
+An extension that works with definitions can read `context.DefinitionExtension` in its own `postUnistToProseMirrorHook()`. See [`LinkReferenceExtension`](https://github.com/marekdedic/prosemirror-remark/blob/master/src/link/LinkReferenceExtension.ts) for an example.
