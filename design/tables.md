@@ -50,7 +50,7 @@ The schema can't hold everything GFM needs: ProseMirror fits invalid content in 
 - **`micromark-extension-gfm-table`** and **`mdast-util-gfm-table`**, wired through `buildUnifiedExtension()` and bundled, like the other GFM extensions.
 - **`get-east-asian-width`**, bundled, for `displayWidth`. `string-width` can't be used: it builds an `Intl.Segmenter` when the module loads and uses `v`-flag regular expressions, both missing in the `browserslist` target.
 
-**`displayWidth`** (`src/utils/displayWidth.ts`) is passed to `mdast-util-gfm-table` as `stringLength`, so that columns line up in the Markdown source. Over a string's code points, it counts 0 for control characters (`\p{Cc}`), format characters (`\p{Cf}`, except for the visible Arabic and Kaithi signs) and combining marks (`\p{M}`), 2 for East Asian wide and fullwidth characters, and 1 otherwise. Emoji that are a single character are East Asian wide already. An emoji sequence counts 2 as a whole: a pair of regional indicators, or a character extended by U+FE0F, a skin tone (only after a `\p{So}` symbol) or characters joined with U+200D. Editors, terminals and fonts disagree on emoji widths, so this follows `string-width`. A miscount only misaligns padding, never changes what the Markdown means. Its regexes use only General Category property escapes, which the whole `browserslist` target supports; binary properties such as `\p{Extended_Pictographic}` would stop the package from loading in older Chrome, since the build turns regex literals into `RegExp` calls that run at load, and `es-check` can't see that (see `AGENTS.md`).
+**`displayWidth`** (`src/table/displayWidth.ts`) is passed to `mdast-util-gfm-table` as `stringLength`, so that columns line up in the Markdown source. Over a string's code points, it counts 0 for control characters (`\p{Cc}`), format characters (`\p{Cf}`, except for the visible Arabic and Kaithi signs) and combining marks (`\p{M}`), 2 for East Asian wide and fullwidth characters, and 1 otherwise. Emoji that are a single character are East Asian wide already. An emoji sequence counts 2 as a whole: a pair of regional indicators, or a character extended by U+FE0F, a skin tone (only after a `\p{So}` symbol) or characters joined with U+200D. Editors, terminals and fonts disagree on emoji widths, so this follows `string-width`. A miscount only misaligns padding, never changes what the Markdown means. Its regexes use only General Category property escapes, which the whole `browserslist` target supports; binary properties such as `\p{Extended_Pictographic}` would stop the package from loading in older Chrome, since the build turns regex literals into `RegExp` calls that run at load, and `es-check` can't see that (see `AGENTS.md`).
 
 ### Schema
 
@@ -101,9 +101,9 @@ When there's no such place, the command doesn't apply, and a paste is left to Pr
 
 ### Loading Markdown
 
-`unistToProseMirrorTest()` can't see a node's parent, and children are converted first, so a row or cell can't tell whether it's in the header. As for HTML blocks (`src/utils/blockHTML.ts`), a unified transformer runs after parsing and, for every `table`, marks its first row and that row's cells as the header (`WeakSet`s) and records each header cell's alignment from `table.align` (`WeakMap`). The row and cell extensions pick their node type from the marks, and `TableExtension` builds the table with `buildTable` at the header's width. Cells past it are dropped, as GFM does when rendering, and their text is lost on save, which `docs/guide/markdown-output.md` lists.
+`unistToProseMirrorTest()` can't see a node's parent, and children are converted first, so a row or cell can't tell whether it's in the header. As for HTML blocks (`src/html/blockHTML.ts`), a unified transformer runs after parsing and, for every `table`, marks its first row and that row's cells as the header (`WeakSet`s) and records each header cell's alignment from `table.align` (`WeakMap`). The row and cell extensions pick their node type from the marks, and `TableExtension` builds the table with `buildTable` at the header's width. Cells past it are dropped, as GFM does when rendering, and their text is lost on save, which `docs/guide/markdown-output.md` lists.
 
-In a cell, `\|` is a pipe everywhere. `mdast-util-gfm-table` unescapes it in inline code, and the parser in text and links, but not in inline HTML or autolinks, so a second transformer (`src/utils/tableEscapes.ts`) does it there. Otherwise the backslash would become a part of the HTML or the URL on save.
+In a cell, `\|` is a pipe everywhere. `mdast-util-gfm-table` unescapes it in inline code, and the parser in text and links, but not in inline HTML or autolinks, so a second transformer (`src/table/tableEscapes.ts`) does it there. Otherwise the backslash would become a part of the HTML or the URL on save.
 
 ### Writing Markdown
 
@@ -120,7 +120,7 @@ A round-trip test with a table of awkward cell contents pins all of this.
 
 ### Tables in tight lists
 
-In a tight list item, no blank line is written between blocks, and tables interact with their neighbours in ways `needsBlankLine` (`src/utils/listSpread.ts`) doesn't yet cover:
+In a tight list item, no blank line is written between blocks, and tables interact with their neighbours in ways `needsBlankLine` (`src/list/listSpread.ts`) doesn't yet cover:
 
 - A table is only ended by a blank line or another block structure, so a **paragraph, a table or HTML of unknown kind** right after it becomes its rows. HTML of kinds 1–7 starts a block and ends the table.
 - A **table right after a container** (blockquote or list) that ends, at any depth, in a paragraph is read as that paragraph's lazy continuation, and after one that ends in a table, as a paragraph.
@@ -190,7 +190,7 @@ A read-only document may have no text before its first table or after its last o
 So a selection dragged, `Shift`-clicked or extended into a table takes in the whole table, as in word processors, and deleting, typing over, copying or cutting it acts on whole tables. Running before `tableEditing` also keeps its own normalisation, which collapses a selection ending at a cell's start, from seeing one it would collapse.
 
 - **The rule depends only on the new selection.** During a mouse drag, ProseMirror delays writing the selection to the DOM, so the next `mousemove` can read the head inside the table again, and a rule that looked at the previous selection would flicker.
-- **A mouse drag that starts in a cell and leaves the table** takes in the whole table and the text up to the pointer, as in Google Docs ([#1339](https://github.com/marekdedic/prosemirror-remark/issues/1339)). `prosemirror-tables` handles the drag while the pointer is over its table, keeping a `CellSelection`, but leaves the selection unchanged while it's outside. A plugin listed after `tableEditing` (`src/utils/tableDrag.ts`) adds its own `mousemove` listener after upstream's, so that it runs after it, and while the pointer is outside the table, sets a `TextSelection` from the start cell to the pointer, which normalisation widens. Back over the table, upstream's drag, which lasts until `mouseup`, sets a `CellSelection` again. "Over the table" is decided as upstream does, so a pointer beside a row is over that row's cells. Past the editor's top or bottom, the pointer is at the document's start or end. A `Shift`-drag from a cell is left to upstream.
+- **A mouse drag that starts in a cell and leaves the table** takes in the whole table and the text up to the pointer, as in Google Docs ([#1339](https://github.com/marekdedic/prosemirror-remark/issues/1339)). `prosemirror-tables` handles the drag while the pointer is over its table, keeping a `CellSelection`, but leaves the selection unchanged while it's outside. A plugin listed after `tableEditing` (`src/table/tableDrag.ts`) adds its own `mousemove` listener after upstream's, so that it runs after it, and while the pointer is outside the table, sets a `TextSelection` from the start cell to the pointer, which normalisation widens. Back over the table, upstream's drag, which lasts until `mouseup`, sets a `CellSelection` again. "Over the table" is decided as upstream does, so a pointer beside a row is over that row's cells. Past the editor's top or bottom, the pointer is at the document's start or end. A `Shift`-drag from a cell is left to upstream.
 - **Shrinking with the keyboard** is done by the `Shift`-arrow keys, also by word or paragraph, and `Shift-PageUp`/`PageDown` ([Keys](#keys-in-a-cell)), so a selection never shrinks into a cell.
 - **The paragraphs around a widened table can join.** A widened end before a table sits at the end of the paragraph before it, so deleting the selection joins that paragraph with the rest of the one after the table, as for any selection across paragraphs. That's accepted.
 
@@ -249,7 +249,7 @@ The table's plugin, listed before `tableEditing`, handles paste in two steps.
 
 **Plain text** is parsed by `prosemirror-unified`'s `clipboardTextParser` as anywhere else, with its rules (plain-text pastes and text inside inline code stay literal). When the target is in a table, the clipboard has no `text/html` and the parsed slice is neither a grid nor fits `table_inline*`, the clipboard's `text/plain` is used literally instead, line endings as spaces, since flattening it would drop its syntax (`# Title`, `---`). So a Markdown table pasted as text is still a grid, and `**bold**` is still bold.
 
-**Tab-separated text** is read before that, by the table plugin's own `clipboardTextParser` (`src/utils/tabSeparated.ts`), as a table whose cells are literal text. It has to have the same number of tabs, at least one, on every line. Outside a table, it needs at least two lines, and a plain-text paste stays text. In a table, a single line is enough, read as a row, and a plain-text paste fills cells too, as in a spreadsheet. A cell in quotes with a tab or a line ending in it is read as spreadsheets write it. Left as text are lines that all start with a tab (indented text), all contain a `|` (a Markdown table) or all start with a list marker, and anything pasted into inline code.
+**Tab-separated text** is read before that, by the table plugin's own `clipboardTextParser` (`src/table/tabSeparated.ts`), as a table whose cells are literal text. It has to have the same number of tabs, at least one, on every line. Outside a table, it needs at least two lines, and a plain-text paste stays text. In a table, a single line is enough, read as a row, and a plain-text paste fills cells too, as in a spreadsheet. A cell in quotes with a tab or a line ending in it is read as spreadsheets write it. Left as text are lines that all start with a tab (indented text), all contain a `|` (a Markdown table) or all start with a list marker, and anything pasted into inline code.
 
 **Act by the selection:**
 
@@ -264,11 +264,11 @@ The table's plugin, listed before `tableEditing`, handles paste in two steps.
 | text from inside one cell | outside any table, where the selection isn't in a textblock (the whole document or a block is selected) | pasted as if copied from a paragraph in the table's place, since ProseMirror would keep the table around it |
 | anything else | outside any table, or a table selected as a node | left to ProseMirror |
 
-**Cut** is left to ProseMirror, which empties the selected cells but leaves a caret in the last selected one. The plugin's `appendTransaction` (`src/utils/tableCut.ts`) selects the cells again, as `Backspace` leaves them, so that pasting them straight back restores the table.
+**Cut** is left to ProseMirror, which empties the selected cells but leaves a caret in the last selected one. The plugin's `appendTransaction` (`src/table/tableCut.ts`) selects the cells again, as `Backspace` leaves them, so that pasting them straight back restores the table.
 
 ### Drops
 
-Left to itself, ProseMirror inserts dropped cells between those of the table, where normalisation cuts the ones sticking out, and splits the table around content that doesn't fit in a cell, losing text either way. The table plugin's `handleDrop` (`src/utils/tableDrop.ts`) handles content dragged within the editor and from outside it. It classifies the slice as for paste and acts by where it's dropped ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)):
+Left to itself, ProseMirror inserts dropped cells between those of the table, where normalisation cuts the ones sticking out, and splits the table around content that doesn't fit in a cell, losing text either way. The table plugin's `handleDrop` (`src/table/tableDrop.ts`) handles content dragged within the editor and from outside it. It classifies the slice as for paste and acts by where it's dropped ([#1341](https://github.com/marekdedic/prosemirror-remark/issues/1341)):
 
 | Slice | Dropped on | Result |
 |---|---|---|
@@ -406,7 +406,7 @@ Each stage is a PR and leaves the package consistent. `GFMExtension` includes ta
 2. **The schema enforces the header row** with a separate row type. Upstream commands that would restructure it are wrapped, not trusted.
 3. **Alignment is stored only on header cells,** with decorations on body cells.
 4. **Cells are `table_inline*` textblocks,** without hard breaks.
-5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, the DOM parser, and `cellRect`. Paste and drops share the classification of a slice and the filling of cells (`src/utils/tableSlice.ts`).
+5. **Validity is kept by a few mechanisms, each in one place:** `buildTable` and `toCellContent`, inserting nodes, `normalize`, `handleTableKey`, the DOM parser, and `cellRect`. Paste and drops share the classification of a slice and the filling of cells (`src/table/tableSlice.ts`).
 6. **A transformer marks the header** when loading Markdown, as for HTML blocks.
 7. **Tables are written aligned,** with our own `displayWidth` on `get-east-asian-width`, since `string-width` doesn't run in the whole browser target.
 8. **The header row is fixed.**
