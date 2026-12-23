@@ -2,11 +2,11 @@ import { type Node as ProseMirrorNode, Schema } from "prosemirror-model";
 import { describe, expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { ExtendedAutolinkExtension } from "../../src/syntax-extensions/ExtendedAutolinkExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

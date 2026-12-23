@@ -16,19 +16,19 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
-import { ExtendedAutolinkExtension } from "../../src/syntax-extensions/ExtendedAutolinkExtension";
-import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
+import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
 import {
   LinkExtension,
   openLinkEditor,
   removeLink,
   setLink,
-} from "../../src/syntax-extensions/LinkExtension";
-import { linkInputRule } from "../../src/utils/linkInputRule";
+} from "../../src/link/LinkExtension";
+import { linkInputRule } from "../../src/link/linkInputRule";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

@@ -1,6 +1,6 @@
 import type { Attrs } from "prosemirror-model";
 
-import type { DefinitionExtensionContext } from "../syntax-extensions/DefinitionExtension";
+import type { DefinitionExtensionContext } from "../extensions/DefinitionExtension";
 
 export function resolveReferences(
   references: Record<string, Array<{ attrs: Attrs }>>,

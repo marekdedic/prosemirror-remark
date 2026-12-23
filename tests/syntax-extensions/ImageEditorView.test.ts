@@ -11,18 +11,18 @@ import {
 import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import {
   ImageExtension,
   openImageEditor,
-} from "../../src/syntax-extensions/ImageExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
+} from "../../src/image/ImageExtension";
 import {
   LinkExtension,
   removeLink,
   setLink,
-} from "../../src/syntax-extensions/LinkExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+} from "../../src/link/LinkExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
   type NodeViewFixture,

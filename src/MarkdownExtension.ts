@@ -5,31 +5,28 @@ import remarkStringify from "remark-stringify";
 import type { Texts } from "./texts";
 import type { UnifiedProcessor } from "./utils/UnifiedProcessor";
 
-import { BlockquoteExtension } from "./syntax-extensions/BlockquoteExtension";
-import { BoldExtension } from "./syntax-extensions/BoldExtension";
-import { BreakExtension } from "./syntax-extensions/BreakExtension";
-import { CodeBlockExtension } from "./syntax-extensions/CodeBlockExtension";
-import { DefinitionExtension } from "./syntax-extensions/DefinitionExtension";
-import { HeadingExtension } from "./syntax-extensions/HeadingExtension";
-import { HorizontalRuleExtension } from "./syntax-extensions/HorizontalRuleExtension";
+import { CodeBlockExtension } from "./code-block/CodeBlockExtension";
+import { BlockquoteExtension } from "./extensions/BlockquoteExtension";
+import { BoldExtension } from "./extensions/BoldExtension";
+import { BreakExtension } from "./extensions/BreakExtension";
+import { DefinitionExtension } from "./extensions/DefinitionExtension";
+import { HeadingExtension } from "./extensions/HeadingExtension";
+import { HorizontalRuleExtension } from "./extensions/HorizontalRuleExtension";
+import { InlineCodeExtension } from "./extensions/InlineCodeExtension";
+import { ItalicExtension } from "./extensions/ItalicExtension";
+import { ParagraphExtension } from "./extensions/ParagraphExtension";
+import { RootExtension } from "./extensions/RootExtension";
+import { TextExtension } from "./extensions/TextExtension";
 import {
   ImageExtension,
   type ImageExtensionOptions,
-} from "./syntax-extensions/ImageExtension";
-import { ImageReferenceExtension } from "./syntax-extensions/ImageReferenceExtension";
-import { InlineCodeExtension } from "./syntax-extensions/InlineCodeExtension";
-import { ItalicExtension } from "./syntax-extensions/ItalicExtension";
-import {
-  LinkExtension,
-  type LinkExtensionOptions,
-} from "./syntax-extensions/LinkExtension";
-import { LinkReferenceExtension } from "./syntax-extensions/LinkReferenceExtension";
-import { ListItemExtension } from "./syntax-extensions/ListItemExtension";
-import { OrderedListExtension } from "./syntax-extensions/OrderedListExtension";
-import { ParagraphExtension } from "./syntax-extensions/ParagraphExtension";
-import { RootExtension } from "./syntax-extensions/RootExtension";
-import { TextExtension } from "./syntax-extensions/TextExtension";
-import { UnorderedListExtension } from "./syntax-extensions/UnorderedListExtension";
+} from "./image/ImageExtension";
+import { ImageReferenceExtension } from "./image/ImageReferenceExtension";
+import { LinkExtension, type LinkExtensionOptions } from "./link/LinkExtension";
+import { LinkReferenceExtension } from "./link/LinkReferenceExtension";
+import { ListItemExtension } from "./list/ListItemExtension";
+import { OrderedListExtension } from "./list/OrderedListExtension";
+import { UnorderedListExtension } from "./list/UnorderedListExtension";
 
 export interface MarkdownExtensionOptions {
   image?: Omit<ImageExtensionOptions, "texts">;

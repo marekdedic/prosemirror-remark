@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
-import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { ListItemExtension } from "../../src/syntax-extensions/ListItemExtension";
-import { OrderedListExtension } from "../../src/syntax-extensions/OrderedListExtension";
-import { TaskListItemExtension } from "../../src/syntax-extensions/TaskListItemExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
+import { HeadingExtension } from "../../src/extensions/HeadingExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ListItemExtension } from "../../src/list/ListItemExtension";
+import { OrderedListExtension } from "../../src/list/OrderedListExtension";
+import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

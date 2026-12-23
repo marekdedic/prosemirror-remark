@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

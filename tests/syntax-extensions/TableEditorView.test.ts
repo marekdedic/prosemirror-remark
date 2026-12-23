@@ -4,11 +4,11 @@ import { NodeSelection } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 import { describe, expect, test } from "vitest";
 
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
 import {
   openTableEditor,
   TableExtension,
-} from "../../src/syntax-extensions/TableExtension";
+} from "../../src/table/TableExtension";
 import {
   type NodeViewFixture,
   pressKey,

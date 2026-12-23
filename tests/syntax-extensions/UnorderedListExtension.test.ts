@@ -13,20 +13,20 @@ import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
-import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { HorizontalRuleExtension } from "../../src/syntax-extensions/HorizontalRuleExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
+import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { HorizontalRuleExtension } from "../../src/extensions/HorizontalRuleExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
 import {
   ListItemExtension,
   listSpreadAt,
   setListSpread,
-} from "../../src/syntax-extensions/ListItemExtension";
-import { OrderedListExtension } from "../../src/syntax-extensions/OrderedListExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
-import { isLoosenessForced } from "../../src/utils/listSpread";
+} from "../../src/list/ListItemExtension";
+import { isLoosenessForced } from "../../src/list/listSpread";
+import { OrderedListExtension } from "../../src/list/OrderedListExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import {
   type BuiltNode,
   createExtensionFixture,

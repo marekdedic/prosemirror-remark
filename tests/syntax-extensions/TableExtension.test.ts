@@ -15,19 +15,19 @@ import { ProseMirrorUnified } from "prosemirror-unified";
 import { describe, expect, test, vi } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
-import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
-import { ImageReferenceExtension } from "../../src/syntax-extensions/ImageReferenceExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
-import { LinkReferenceExtension } from "../../src/syntax-extensions/LinkReferenceExtension";
-import { RootExtension } from "../../src/syntax-extensions/RootExtension";
-import { TableExtension } from "../../src/syntax-extensions/TableExtension";
-import { TextExtension } from "../../src/syntax-extensions/TextExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
+import { RootExtension } from "../../src/extensions/RootExtension";
+import { TextExtension } from "../../src/extensions/TextExtension";
+import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
+import { ImageReferenceExtension } from "../../src/image/ImageReferenceExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
+import { LinkReferenceExtension } from "../../src/link/LinkReferenceExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
+import { TableExtension } from "../../src/table/TableExtension";
 import {
   type BuiltNode,
   createExtensionFixture,

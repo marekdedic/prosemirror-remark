@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { TableExtension } from "../../src/syntax-extensions/TableExtension";
-import { TableHeaderRowExtension } from "../../src/syntax-extensions/TableHeaderRowExtension";
+import { TableExtension } from "../../src/table/TableExtension";
+import { TableHeaderRowExtension } from "../../src/table/TableHeaderRowExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

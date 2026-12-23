@@ -12,12 +12,12 @@ import { CellSelection } from "prosemirror-tables";
 import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 
-import { BlockquoteExtension } from "../src/syntax-extensions/BlockquoteExtension";
-import { HorizontalRuleExtension } from "../src/syntax-extensions/HorizontalRuleExtension";
-import { TableExtension } from "../src/syntax-extensions/TableExtension";
-import { UnorderedListExtension } from "../src/syntax-extensions/UnorderedListExtension";
-import { normalize } from "../src/utils/tableNormalize";
-import { inCell } from "../src/utils/tableSelection";
+import { BlockquoteExtension } from "../src/extensions/BlockquoteExtension";
+import { HorizontalRuleExtension } from "../src/extensions/HorizontalRuleExtension";
+import { UnorderedListExtension } from "../src/list/UnorderedListExtension";
+import { TableExtension } from "../src/table/TableExtension";
+import { normalize } from "../src/table/tableNormalize";
+import { inCell } from "../src/table/tableSelection";
 import {
   type BuiltNode,
   createExtensionFixture,

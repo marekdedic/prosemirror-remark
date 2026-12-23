@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { ParagraphExtension } from "../../src/syntax-extensions/ParagraphExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { ParagraphExtension } from "../../src/extensions/ParagraphExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

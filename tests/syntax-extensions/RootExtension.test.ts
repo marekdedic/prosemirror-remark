@@ -2,7 +2,7 @@ import type { Node as ProseMirrorNode } from "prosemirror-model";
 
 import { describe, expect, test } from "vitest";
 
-import { RootExtension } from "../../src/syntax-extensions/RootExtension";
+import { RootExtension } from "../../src/extensions/RootExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

@@ -1,16 +1,16 @@
 import { Extension } from "prosemirror-unified";
 
+import { StrikethroughExtension } from "./extensions/StrikethroughExtension";
+import { ExtendedAutolinkExtension } from "./link/ExtendedAutolinkExtension";
+import { TaskListItemExtension } from "./list/TaskListItemExtension";
 import {
   MarkdownExtension,
   type MarkdownExtensionOptions,
 } from "./MarkdownExtension";
-import { ExtendedAutolinkExtension } from "./syntax-extensions/ExtendedAutolinkExtension";
-import { StrikethroughExtension } from "./syntax-extensions/StrikethroughExtension";
 import {
   TableExtension,
   type TableExtensionOptions,
-} from "./syntax-extensions/TableExtension";
-import { TaskListItemExtension } from "./syntax-extensions/TaskListItemExtension";
+} from "./table/TableExtension";
 
 export interface GFMExtensionOptions extends MarkdownExtensionOptions {
   table?: Omit<TableExtensionOptions, "texts">;

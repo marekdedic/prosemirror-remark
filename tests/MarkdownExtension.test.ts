@@ -5,9 +5,9 @@ import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
+import { openImageEditor } from "../src/image/ImageExtension";
+import { openLinkEditor } from "../src/link/LinkExtension";
 import { MarkdownExtension } from "../src/MarkdownExtension";
-import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
-import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
 import { createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
 

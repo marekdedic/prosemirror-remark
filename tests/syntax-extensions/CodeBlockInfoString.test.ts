@@ -5,7 +5,7 @@ import { unified } from "unified";
 import { describe, expect, test } from "vitest";
 import { parseHTML, renderProseMirror } from "vitest-prosemirror";
 
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { handleTextInput } from "../utils/input";
 

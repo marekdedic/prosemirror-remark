@@ -3,15 +3,9 @@ import type { Extension } from "prosemirror-unified";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { describe, expect, test, vi } from "vitest";
 
-import {
-  ImageExtension,
-  openImageEditor,
-} from "../src/syntax-extensions/ImageExtension";
-import {
-  LinkExtension,
-  openLinkEditor,
-} from "../src/syntax-extensions/LinkExtension";
-import { TableExtension } from "../src/syntax-extensions/TableExtension";
+import { ImageExtension, openImageEditor } from "../src/image/ImageExtension";
+import { LinkExtension, openLinkEditor } from "../src/link/LinkExtension";
+import { TableExtension } from "../src/table/TableExtension";
 import {
   type NodeViewFixture,
   pressKey,

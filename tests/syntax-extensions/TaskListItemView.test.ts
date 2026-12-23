@@ -8,9 +8,9 @@ import {
 } from "prosemirror-view";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 
-import { ListItemExtension } from "../../src/syntax-extensions/ListItemExtension";
-import { TaskListItemExtension } from "../../src/syntax-extensions/TaskListItemExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+import { ListItemExtension } from "../../src/list/ListItemExtension";
+import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import {
   type NodeViewFixture,
   pressKey,

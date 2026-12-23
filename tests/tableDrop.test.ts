@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { GFMExtension } from "../src/GFMExtension";
 import { HTMLExtension } from "../src/HTMLExtension";
-import { TableExtension } from "../src/syntax-extensions/TableExtension";
+import { TableExtension } from "../src/table/TableExtension";
 import {
   type BuiltNode,
   createExtensionFixture,

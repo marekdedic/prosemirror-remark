@@ -14,7 +14,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../src/GFMExtension";
-import { handleTableKey } from "../src/utils/tableKeys";
+import { handleTableKey } from "../src/table/tableKeys";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { pressKey } from "./utils/node-view";
 

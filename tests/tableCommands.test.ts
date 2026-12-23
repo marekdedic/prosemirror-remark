@@ -23,7 +23,7 @@ import {
   deleteTableRow,
   insertTable,
   setTableColumnAlign,
-} from "../src/syntax-extensions/TableExtension";
+} from "../src/table/TableExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);

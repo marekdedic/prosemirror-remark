@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { setListSpread } from "../../src/syntax-extensions/ListItemExtension";
-import { OrderedListExtension } from "../../src/syntax-extensions/OrderedListExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { setListSpread } from "../../src/list/ListItemExtension";
+import { OrderedListExtension } from "../../src/list/OrderedListExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

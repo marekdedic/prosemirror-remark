@@ -6,10 +6,10 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { GFMExtension } from "../src/GFMExtension";
 import { HTMLExtension } from "../src/HTMLExtension";
+import { LinkExtension } from "../src/link/LinkExtension";
+import { setListSpread } from "../src/list/ListItemExtension";
+import { isLoosenessForced } from "../src/list/listSpread";
 import { MarkdownExtension } from "../src/MarkdownExtension";
-import { LinkExtension } from "../src/syntax-extensions/LinkExtension";
-import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
-import { isLoosenessForced } from "../src/utils/listSpread";
 import { createBuilders } from "./utils/fixture";
 
 const markdown =

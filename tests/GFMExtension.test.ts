@@ -6,11 +6,11 @@ import { expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../src/GFMExtension";
-import { openImageEditor } from "../src/syntax-extensions/ImageExtension";
-import { openLinkEditor } from "../src/syntax-extensions/LinkExtension";
-import { setListSpread } from "../src/syntax-extensions/ListItemExtension";
-import { openTableEditor } from "../src/syntax-extensions/TableExtension";
-import { isLoosenessForced } from "../src/utils/listSpread";
+import { openImageEditor } from "../src/image/ImageExtension";
+import { openLinkEditor } from "../src/link/LinkExtension";
+import { setListSpread } from "../src/list/ListItemExtension";
+import { isLoosenessForced } from "../src/list/listSpread";
+import { openTableEditor } from "../src/table/TableExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
 import { enterImageUrl } from "./utils/node-view";
 

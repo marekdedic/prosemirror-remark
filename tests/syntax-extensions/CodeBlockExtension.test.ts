@@ -3,22 +3,22 @@ import type { NodeSpec, Node as ProseMirrorNode } from "prosemirror-model";
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { describe, expect, test, vi } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
 import {
   CodeBlockExtension,
   setCodeBlockLanguage,
   setCodeBlockMeta,
-} from "../../src/syntax-extensions/CodeBlockExtension";
-import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
-import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
-import { ListItemExtension } from "../../src/syntax-extensions/ListItemExtension";
-import { StrikethroughExtension } from "../../src/syntax-extensions/StrikethroughExtension";
-import { TaskListItemExtension } from "../../src/syntax-extensions/TaskListItemExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+} from "../../src/code-block/CodeBlockExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { HeadingExtension } from "../../src/extensions/HeadingExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
+import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
+import { ListItemExtension } from "../../src/list/ListItemExtension";
+import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

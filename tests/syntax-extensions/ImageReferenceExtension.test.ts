@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { ImageReferenceExtension } from "../../src/syntax-extensions/ImageReferenceExtension";
+import { ImageReferenceExtension } from "../../src/image/ImageReferenceExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

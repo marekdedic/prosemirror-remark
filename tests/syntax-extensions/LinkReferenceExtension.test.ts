@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { LinkReferenceExtension } from "../../src/syntax-extensions/LinkReferenceExtension";
+import { LinkReferenceExtension } from "../../src/link/LinkReferenceExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

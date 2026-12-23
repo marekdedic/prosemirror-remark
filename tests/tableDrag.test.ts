@@ -5,7 +5,7 @@ import { CellSelection } from "prosemirror-tables";
 import { EditorView } from "prosemirror-view";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { TableExtension } from "../src/syntax-extensions/TableExtension";
+import { TableExtension } from "../src/table/TableExtension";
 import { createExtensionFixture } from "./utils/fixture";
 
 const { b, pmu } = createExtensionFixture(

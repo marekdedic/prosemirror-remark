@@ -7,13 +7,13 @@ import {
 } from "prosemirror-state";
 import { describe, expect, test } from "vitest";
 
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import {
   ImageExtension,
   openImageEditor,
   setImage,
-} from "../../src/syntax-extensions/ImageExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
+} from "../../src/image/ImageExtension";
 import {
   createExtensionFixture,
   createTestProseMirrorUnified,

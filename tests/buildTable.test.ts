@@ -8,14 +8,14 @@ import {
 import { NodeExtension } from "prosemirror-unified";
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../src/syntax-extensions/BreakExtension";
-import { CodeBlockExtension } from "../src/syntax-extensions/CodeBlockExtension";
-import { HorizontalRuleExtension } from "../src/syntax-extensions/HorizontalRuleExtension";
-import { ImageExtension } from "../src/syntax-extensions/ImageExtension";
-import { TableExtension } from "../src/syntax-extensions/TableExtension";
-import { UnorderedListExtension } from "../src/syntax-extensions/UnorderedListExtension";
-import { buildTable, toCellContent } from "../src/utils/buildTable";
+import { CodeBlockExtension } from "../src/code-block/CodeBlockExtension";
+import { BoldExtension } from "../src/extensions/BoldExtension";
+import { BreakExtension } from "../src/extensions/BreakExtension";
+import { HorizontalRuleExtension } from "../src/extensions/HorizontalRuleExtension";
+import { ImageExtension } from "../src/image/ImageExtension";
+import { UnorderedListExtension } from "../src/list/UnorderedListExtension";
+import { buildTable, toCellContent } from "../src/table/buildTable";
+import { TableExtension } from "../src/table/TableExtension";
 import {
   type BuiltNode,
   createExtensionFixture,

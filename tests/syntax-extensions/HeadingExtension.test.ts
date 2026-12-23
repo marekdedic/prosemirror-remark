@@ -1,14 +1,14 @@
 import { toggleMark } from "prosemirror-commands";
 import { describe, expect, test } from "vitest";
 
-import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
-import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
-import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
+import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { HeadingExtension } from "../../src/extensions/HeadingExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

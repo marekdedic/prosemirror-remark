@@ -1,11 +1,11 @@
 import { NodeSelection } from "prosemirror-state";
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
-import { HorizontalRuleExtension } from "../../src/syntax-extensions/HorizontalRuleExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { HorizontalRuleExtension } from "../../src/extensions/HorizontalRuleExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

@@ -1,0 +1,82 @@
+import type { Html } from "mdast";
+import type {
+  DOMOutputSpec,
+  NodeSpec,
+  Node as ProseMirrorNode,
+  Schema,
+} from "prosemirror-model";
+import type { Node as UnistNode } from "unist";
+
+import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
+
+import { isBlockHTML, markBlockHTML } from "./blockHTML";
+import { breakBeforeHTML } from "./breakBeforeHTML";
+
+export class HTMLInlineExtension extends NodeExtension<Html> {
+  public override proseMirrorNodeName(): string {
+    return "html_inline";
+  }
+
+  public override proseMirrorNodeSpec(): NodeSpec {
+    return {
+      attrs: { value: {} },
+      group: "inline table_inline",
+      inline: true,
+      leafText: (node: ProseMirrorNode): string =>
+        node.attrs["value"] as string,
+      parseDOM: [
+        {
+          // Anything else would be written out as Markdown
+          getAttrs: (dom: HTMLElement): false | { value: string } => {
+            const value = dom.textContent;
+            return value.startsWith("<") && { value };
+          },
+          // Above InlineCodeExtension's `code`
+          priority: 60,
+          tag: "code.prosemirror-remark-html-inline",
+        },
+      ],
+      toDOM: (node: ProseMirrorNode): DOMOutputSpec => [
+        "code",
+        { class: "prosemirror-remark-html-inline" },
+        node.attrs["value"] as string,
+      ],
+    };
+  }
+
+  public override proseMirrorNodeToUnistNodes(
+    node: ProseMirrorNode,
+  ): Array<Html> {
+    return [
+      { type: this.unistNodeName(), value: node.attrs["value"] as string },
+    ];
+  }
+
+  public override unifiedInitializationHook(
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
+    return processor.use(markBlockHTML).use(breakBeforeHTML);
+  }
+
+  public override unistNodeName(): "html" {
+    return "html";
+  }
+
+  public override unistNodeToProseMirrorNodes(
+    node: Html,
+    proseMirrorSchema: Schema<string, string>,
+  ): Array<ProseMirrorNode> {
+    return createProseMirrorNode(
+      this.proseMirrorNodeName(),
+      proseMirrorSchema,
+      [],
+      { value: node.value },
+    );
+  }
+
+  public override unistToProseMirrorTest(node: UnistNode): boolean {
+    return node.type === this.unistNodeName() && !isBlockHTML(node);
+  }
+}

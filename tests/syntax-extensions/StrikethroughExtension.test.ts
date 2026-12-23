@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
-import { StrikethroughExtension } from "../../src/syntax-extensions/StrikethroughExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
+import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

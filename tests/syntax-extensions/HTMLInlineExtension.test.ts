@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { HeadingExtension } from "../../src/syntax-extensions/HeadingExtension";
-import { HTMLBlockExtension } from "../../src/syntax-extensions/HTMLBlockExtension";
-import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { LinkExtension } from "../../src/syntax-extensions/LinkExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { HeadingExtension } from "../../src/extensions/HeadingExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { HTMLBlockExtension } from "../../src/html/HTMLBlockExtension";
+import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

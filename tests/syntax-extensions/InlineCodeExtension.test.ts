@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { BoldExtension } from "../../src/syntax-extensions/BoldExtension";
-import { BreakExtension } from "../../src/syntax-extensions/BreakExtension";
-import { ImageExtension } from "../../src/syntax-extensions/ImageExtension";
-import { InlineCodeExtension } from "../../src/syntax-extensions/InlineCodeExtension";
-import { ItalicExtension } from "../../src/syntax-extensions/ItalicExtension";
-import { StrikethroughExtension } from "../../src/syntax-extensions/StrikethroughExtension";
+import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
+import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
+import { ItalicExtension } from "../../src/extensions/ItalicExtension";
+import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
+import { ImageExtension } from "../../src/image/ImageExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 

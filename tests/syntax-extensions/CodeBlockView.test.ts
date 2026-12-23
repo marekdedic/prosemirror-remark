@@ -8,7 +8,7 @@ import {
   CodeBlockExtension,
   setCodeBlockLanguage,
   setCodeBlockMeta,
-} from "../../src/syntax-extensions/CodeBlockExtension";
+} from "../../src/code-block/CodeBlockExtension";
 import {
   type NodeViewFixture,
   pasteText,

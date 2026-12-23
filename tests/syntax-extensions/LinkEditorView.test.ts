@@ -6,11 +6,8 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { Texts } from "../../src/texts";
 
-import { CodeBlockExtension } from "../../src/syntax-extensions/CodeBlockExtension";
-import {
-  LinkExtension,
-  openLinkEditor,
-} from "../../src/syntax-extensions/LinkExtension";
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { LinkExtension, openLinkEditor } from "../../src/link/LinkExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
   type NodeViewFixture,

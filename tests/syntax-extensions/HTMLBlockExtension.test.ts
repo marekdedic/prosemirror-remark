@@ -2,11 +2,11 @@ import type { Node as ProseMirrorNode } from "prosemirror-model";
 
 import { describe, expect, test } from "vitest";
 
-import { BlockquoteExtension } from "../../src/syntax-extensions/BlockquoteExtension";
-import { HTMLBlockExtension } from "../../src/syntax-extensions/HTMLBlockExtension";
-import { HTMLInlineExtension } from "../../src/syntax-extensions/HTMLInlineExtension";
-import { UnorderedListExtension } from "../../src/syntax-extensions/UnorderedListExtension";
-import { htmlKind } from "../../src/utils/htmlKind";
+import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
+import { HTMLBlockExtension } from "../../src/html/HTMLBlockExtension";
+import { HTMLInlineExtension } from "../../src/html/HTMLInlineExtension";
+import { htmlKind } from "../../src/html/htmlKind";
+import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import "../utils/matchers";
 
