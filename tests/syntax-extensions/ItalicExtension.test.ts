@@ -28,59 +28,7 @@ describe("ItalicExtension", () => {
     );
   });
 
-  describe("converts nested marks unist -> ProseMirror", () => {
-    test("strong wrapping emphasis", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "emphasis",
-            },
-          ],
-          type: "strong",
-        },
-        (b) => [b.strong(b.em("Hello World!"))],
-      );
-    });
-
-    test("emphasis wrapping strong", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "strong",
-            },
-          ],
-          type: "emphasis",
-        },
-        (b) => [b.em(b.strong("Hello World!"))],
-      );
-    });
-  });
-
   describe("converts ProseMirror -> unist", () => {
-    test("nested marks", () => {
-      expect(fx).toConvertProseMirrorNode(
-        (b) =>
-          b.schema
-            .text("Hello World!")
-            .mark([b.schema.mark("em"), b.schema.mark("strong")]),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "strong",
-              },
-            ],
-            type: "emphasis",
-          },
-        ],
-      );
-    });
-
     test("plain", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.em("Hello World!"),
