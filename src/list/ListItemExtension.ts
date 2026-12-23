@@ -19,6 +19,7 @@ import {
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
 import { fixLoadedDoc } from "../utils/fixLoadedDoc";
+import { transactionCommand } from "../utils/transactionCommand";
 import { listItemKeymap } from "./listItemKeymap";
 import { isList } from "./listNodes";
 import { isLoosenessForced, writtenChildren } from "./listSpread";
@@ -131,17 +132,15 @@ export function listSpreadAt(state: EditorState): boolean | null {
  * loose, but Markdown writes it as tight until it has a second item or block.
  */
 export function setListSpread(spread: boolean): Command {
-  return (state, dispatch): boolean => {
+  return transactionCommand((state) => {
     const list = findList(state.selection);
     if (list === null || (!spread && isLoosenessForced(list.node))) {
-      return false;
+      return null;
     }
-    // A toolbar mustn't create empty undo steps
-    if (dispatch && list.node.attrs["spread"] !== spread) {
-      dispatch(state.tr.setNodeAttribute(list.pos, "spread", spread));
-    }
-    return true;
-  };
+    return list.node.attrs["spread"] === spread
+      ? state.tr
+      : state.tr.setNodeAttribute(list.pos, "spread", spread);
+  });
 }
 
 // A range of the new document covering everything the transactions changed,

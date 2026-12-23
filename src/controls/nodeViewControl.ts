@@ -3,6 +3,7 @@ import type { Selection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 import { isRightToLeft } from "../utils/isRightToLeft";
+import { select } from "../utils/select";
 
 // The input in a node view's control, reached from the node's DOM through
 // children with the given classes, one per level
@@ -72,6 +73,6 @@ export function moveFromControl(
     return;
   }
   event.preventDefault();
-  view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+  select(view, selection);
   view.focus();
 }

@@ -8,6 +8,7 @@ import { addRow, CellSelection, deleteCellSelection } from "prosemirror-tables";
 import { isAtStart } from "../utils/isAtStart";
 import { isRightToLeft } from "../utils/isRightToLeft";
 import { isCompositionKey, isMac } from "../utils/keyboard";
+import { select } from "../utils/select";
 import { isIgnoringDOMChange } from "./tableDOMChange";
 import { isTable, tableDepth } from "./tableRole";
 import {
@@ -166,11 +167,7 @@ function extendSelectionPastTables(
   }
   const $target = textOutsideTables(doc, pos, direction);
   if ($target !== null) {
-    view.dispatch(
-      tr
-        .setSelection(TextSelection.create(doc, selection.anchor, $target.pos))
-        .scrollIntoView(),
-    );
+    select(view, TextSelection.create(doc, selection.anchor, $target.pos), tr);
   }
   return true;
 }
@@ -314,11 +311,7 @@ function moveByTab(
   const $cell = tr.doc.resolve(
     cellPos(tr.doc, tablePos, Math.floor(index / width), index % width) + 1,
   );
-  view.dispatch(
-    tr
-      .setSelection(TextSelection.create(tr.doc, $cell.start(), $cell.end()))
-      .scrollIntoView(),
-  );
+  select(view, TextSelection.create(tr.doc, $cell.start(), $cell.end()), tr);
   return true;
 }
 
@@ -334,15 +327,10 @@ function moveFromCell(
   const $cell = doc.resolve(cellPos(doc, tablePos, headRow, headColumn) + 1);
   const direction = arrowDirection(view, key, $cell.pos);
   if (selection instanceof CellSelection) {
-    view.dispatch(
-      tr
-        .setSelection(
-          TextSelection.create(
-            doc,
-            direction < 0 ? $cell.start() : $cell.end(),
-          ),
-        )
-        .scrollIntoView(),
+    select(
+      view,
+      TextSelection.create(doc, direction < 0 ? $cell.start() : $cell.end()),
+      tr,
     );
     return true;
   }
@@ -365,7 +353,7 @@ function moveFromCell(
   if (target === null) {
     return false;
   }
-  view.dispatch(tr.setSelection(target).scrollIntoView());
+  select(view, target, tr);
   return true;
 }
 
@@ -378,9 +366,7 @@ function moveToCellBelow(view: EditorView, rect: CellRect): void {
   const $cell = tr.doc.resolve(
     cellPos(tr.doc, tablePos, headRow + 1, headColumn) + 1,
   );
-  view.dispatch(
-    tr.setSelection(TextSelection.create(tr.doc, $cell.end())).scrollIntoView(),
-  );
+  select(view, TextSelection.create(tr.doc, $cell.end()), tr);
 }
 
 // Starts a cell selection from the head's cell, or extends one, to the next
@@ -410,15 +396,13 @@ function selectCells(
     column >= 0 &&
     column < table.child(0).childCount
   ) {
-    view.dispatch(
-      tr
-        .setSelection(
-          new CellSelection(
-            $anchorCell,
-            doc.resolve(cellPos(doc, tablePos, row, column)),
-          ),
-        )
-        .scrollIntoView(),
+    select(
+      view,
+      new CellSelection(
+        $anchorCell,
+        doc.resolve(cellPos(doc, tablePos, row, column)),
+      ),
+      tr,
     );
   }
   return true;
@@ -445,8 +429,6 @@ function selectTableFromFirstCell(
   ) {
     return false;
   }
-  view.dispatch(
-    tr.setSelection(NodeSelection.create(doc, tablePos)).scrollIntoView(),
-  );
+  select(view, NodeSelection.create(doc, tablePos), tr);
   return true;
 }

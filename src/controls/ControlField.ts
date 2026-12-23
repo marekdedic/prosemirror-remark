@@ -1,6 +1,7 @@
 import type { EditorView } from "prosemirror-view";
 
 import { isCompositionKey } from "../utils/keyboard";
+import { renderElement } from "../utils/renderElement";
 
 export interface ControlFieldOptions {
   // The input's accessible name when there's no visible label
@@ -39,13 +40,15 @@ export class ControlField {
     this.view = view;
     this.options = options;
 
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-    this.input = doc.createElement("input");
-    this.input.setAttribute("type", "text");
-    for (const [name, value] of Object.entries(options.attributes)) {
-      this.input.setAttribute(name, value);
-    }
+    // Only a visible label is the name, so that the two can't differ
+    this.input = renderElement(view, [
+      "input",
+      {
+        type: "text",
+        ...options.attributes,
+        "aria-label": options.label === "" ? options.ariaLabel : null,
+      },
+    ]) as HTMLInputElement;
     this.input.addEventListener("beforeinput", (e) => {
       if (
         !view.editable ||
@@ -110,18 +113,14 @@ export class ControlField {
       this.syncEditable();
     });
 
-    this.dom = doc.createElement("label");
-    this.dom.setAttribute("class", options.className);
-    // Only a visible label is the name, so that the two can't differ
-    if (options.label === "") {
-      this.input.setAttribute("aria-label", options.ariaLabel);
-    } else {
-      const label = doc.createElement("span");
-      label.setAttribute("class", `${options.className}-label`);
-      label.textContent = options.label;
-      this.dom.appendChild(label);
-    }
-    this.dom.appendChild(this.input);
+    this.dom = renderElement(view, [
+      "label",
+      { class: options.className },
+      ...(options.label === ""
+        ? []
+        : [["span", { class: `${options.className}-label` }, options.label]]),
+      this.input,
+    ]);
   }
 
   public render(): void {

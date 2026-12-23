@@ -24,6 +24,7 @@ import { PopoverStack } from "../controls/PopoverStack";
 import { ParagraphExtension } from "../extensions/ParagraphExtension";
 import { normaliseHref, normaliseTitle } from "../link/linkTransaction";
 import { resolveTexts, type Texts } from "../texts";
+import { transactionCommand } from "../utils/transactionCommand";
 import { imageAtSelection } from "./imageAtSelection";
 import { imageEditorKey } from "./imageEditorState";
 import { imageEditorPlugin } from "./ImageEditorView";
@@ -163,20 +164,13 @@ export function setImage(attrs: {
   src: string;
   title?: string | null;
 }): Command {
-  return (state, dispatch): boolean => {
-    const tr = setImageTransaction(state, {
+  return transactionCommand((state) =>
+    setImageTransaction(state, {
       src: normaliseHref(attrs.src),
       ...(attrs.alt !== undefined && { alt: normaliseTitle(attrs.alt) }),
       ...(attrs.title !== undefined && { title: normaliseTitle(attrs.title) }),
-    });
-    if (tr === null) {
-      return false;
-    }
-    if (tr.docChanged) {
-      dispatch?.(tr);
-    }
-    return true;
-  };
+    }),
+  );
 }
 
 // Applies even when the popover can't take the focus, as splitBlock would

@@ -1,41 +1,33 @@
 import type { Node as ProseMirrorNode } from "prosemirror-model";
-import type {
-  EditorView,
-  NodeView,
-  ViewMutationRecord,
-} from "prosemirror-view";
+import type { EditorView } from "prosemirror-view";
 
-import { Selection, TextSelection } from "prosemirror-state";
+import { TextSelection } from "prosemirror-state";
 
+import { ControlNodeView } from "../controls/ControlNodeView";
 import { isBackwardKey, moveFromControl } from "../controls/nodeViewControl";
+import { renderElement } from "../utils/renderElement";
 import { uniqueId } from "../utils/uniqueId";
 
-export class TaskListItemView implements NodeView {
+export class TaskListItemView extends ControlNodeView {
   public readonly contentDOM: HTMLElement;
   public readonly dom: HTMLElement;
+  protected readonly control: HTMLElement;
   private readonly checkbox: HTMLInputElement;
-  private readonly checkboxContainer: HTMLElement;
   private readonly editableObserver: MutationObserver;
-  private readonly getPos: () => number | undefined;
-  private node: ProseMirrorNode;
-  private readonly view: EditorView;
 
   public constructor(
     node: ProseMirrorNode,
     view: EditorView,
     getPos: () => number | undefined,
   ) {
-    this.node = node;
-    this.view = view;
-    this.getPos = getPos;
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
+    super(node, view, getPos);
     // The checkbox takes its accessible name from the item's content
     const id = contentId();
-    const checkbox = doc.createElement("input");
+    const checkbox = renderElement(view, [
+      "input",
+      { "aria-labelledby": id, type: "checkbox" },
+    ]) as HTMLInputElement;
     this.checkbox = checkbox;
-    checkbox.setAttribute("type", "checkbox");
-    checkbox.setAttribute("aria-labelledby", id);
     checkbox.disabled = !view.editable;
     checkbox.addEventListener("click", (e) => {
       const pos = getPos();
@@ -63,31 +55,31 @@ export class TaskListItemView implements NodeView {
       this.handleArrowKey(e);
     });
 
-    this.checkboxContainer = doc.createElement("span");
-    this.checkboxContainer.setAttribute("contenteditable", "false");
-    this.checkboxContainer.setAttribute(
-      "class",
-      "prosemirror-remark-task-list-item-checkbox",
-    );
-    this.checkboxContainer.appendChild(checkbox);
-
-    this.contentDOM = doc.createElement("div");
-    this.contentDOM.setAttribute(
-      "class",
-      "prosemirror-remark-task-list-item-content",
-    );
-    this.contentDOM.setAttribute("id", id);
-
-    this.dom = doc.createElement("li");
-    this.dom.setAttribute("class", "prosemirror-remark-task-list-item");
-    this.dom.appendChild(this.checkboxContainer);
-    this.dom.appendChild(this.contentDOM);
+    this.control = renderElement(view, [
+      "span",
+      {
+        class: "prosemirror-remark-task-list-item-checkbox",
+        contenteditable: "false",
+      },
+      checkbox,
+    ]);
+    this.contentDOM = renderElement(view, [
+      "div",
+      { class: "prosemirror-remark-task-list-item-content", id },
+    ]);
+    this.dom = renderElement(view, [
+      "li",
+      { class: "prosemirror-remark-task-list-item" },
+      this.control,
+      this.contentDOM,
+    ]);
 
     // The node view isn't updated when only the editor's editable prop
     // changes, and a disabled checkbox gets no events of its own to catch up
     // on. ProseMirror mirrors the prop in the editor's contenteditable
     // attribute, so the checkbox follows that
-    const Observer = doc.defaultView?.MutationObserver ?? MutationObserver;
+    const Observer =
+      view.dom.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
     this.editableObserver = new Observer(() => {
       checkbox.disabled = !view.editable;
     });
@@ -102,27 +94,15 @@ export class TaskListItemView implements NodeView {
     this.editableObserver.disconnect();
   }
 
-  // Changes to the checkbox, such as disabling it in a read-only editor, aren't
-  // content for ProseMirror to read back
-  public ignoreMutation(mutation: ViewMutationRecord): boolean {
-    return this.checkboxContainer.contains(mutation.target);
-  }
-
-  // No instanceof checks: in an iframe, events and nodes come from another
-  // window than the global classes
-  public stopEvent(event: Event): boolean {
-    return this.checkboxContainer.contains(event.target as Node | null);
-  }
-
-  // Updated in place rather than redrawn, so the checkbox keeps the focus
-  // when it's toggled from the keyboard
-  public update(node: ProseMirrorNode): boolean {
-    if (node.type !== this.node.type) {
-      return false;
+  protected render(): void {
+    const checked = this.node.attrs["checked"] as boolean;
+    this.checkbox.checked = checked;
+    if (checked) {
+      this.checkbox.setAttribute("checked", "checked");
+    } else {
+      this.checkbox.removeAttribute("checked");
     }
-    this.node = node;
-    this.render();
-    return true;
+    this.dom.setAttribute("data-checked", String(checked));
   }
 
   private handleArrowKey(e: KeyboardEvent): void {
@@ -133,12 +113,9 @@ export class TaskListItemView implements NodeView {
     if (pos === undefined) {
       return;
     }
-    const { doc } = this.view.state;
     // Built only for the keys that move, not for every key on the checkbox
-    const toText = (): Selection => TextSelection.create(doc, pos + 2);
-    // With nothing above, the checkbox keeps the focus
-    const above = (): Selection | null =>
-      Selection.findFrom(doc.resolve(pos), -1);
+    const toText = (): TextSelection =>
+      TextSelection.create(this.view.state.doc, pos + 2);
     switch (e.key) {
       case "ArrowDown":
         moveFromControl(this.view, e, toText());
@@ -148,26 +125,15 @@ export class TaskListItemView implements NodeView {
         moveFromControl(
           this.view,
           e,
-          isBackwardKey(e.key, this.checkboxContainer) ? above() : toText(),
+          isBackwardKey(e.key, this.control) ? this.above(pos) : toText(),
         );
         break;
       case "ArrowUp":
-        moveFromControl(this.view, e, above());
+        moveFromControl(this.view, e, this.above(pos));
         break;
       default:
         break;
     }
-  }
-
-  private render(): void {
-    const checked = this.node.attrs["checked"] as boolean;
-    this.checkbox.checked = checked;
-    if (checked) {
-      this.checkbox.setAttribute("checked", "checked");
-    } else {
-      this.checkbox.removeAttribute("checked");
-    }
-    this.dom.setAttribute("data-checked", String(checked));
   }
 }
 

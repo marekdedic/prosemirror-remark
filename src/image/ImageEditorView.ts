@@ -16,6 +16,7 @@ import { textField, urlField } from "../controls/popoverFields";
 import { openLinkEditor } from "../link/LinkExtension";
 import { linkAtSelection, linkAttrs } from "../link/linkRange";
 import { isLinkKey } from "../utils/keyboard";
+import { renderElement } from "../utils/renderElement";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { uniqueId } from "../utils/uniqueId";
 import {
@@ -38,14 +39,11 @@ interface ImageEditorMeta {
   loadedSrc?: string | null;
 }
 
-export class ImageEditorView extends EditorPopover {
+export class ImageEditorView extends EditorPopover<ImageAtSelection> {
   private readonly alt: ControlField;
   // The image whose URL is deferred, as of the last update, to show it when
   // the popover is destroyed
   private deferred: ProseMirrorNode | null = null;
-  // The image at the selection, as of the last render. Only kept up to date
-  // while the editor or the popover has the focus.
-  private image: ImageAtSelection = { applies: false, image: null };
   // Where a linked image's link goes, as the popover's description
   private readonly linkedTo: HTMLElement;
   private readonly linkedToText: string;
@@ -56,24 +54,27 @@ export class ImageEditorView extends EditorPopover {
   private readonly title: ControlField;
 
   public constructor(view: EditorView, texts: Texts) {
-    super(view, "prosemirror-remark-image-editor", texts.imageEditor);
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-
+    super(
+      view,
+      "prosemirror-remark-image-editor",
+      texts.imageEditor,
+      (state) =>
+        state === null
+          ? { applies: false, image: null }
+          : imageAtSelection(state),
+    );
     this.src = urlField(view, {
       ariaLabel: texts.imageURLAriaLabel,
       className: "prosemirror-remark-image-editor-src",
       commit: (src): boolean => this.setImage({ src }),
       current: (): string => this.currentAttr("src") ?? "",
       label: texts.imageURL,
-      onKeyDown: (e): void => {
-        this.handleFieldKeyDown(e);
-      },
+      onKeyDown: this.handleFieldKeyDown,
       placeholder: texts.imageURLPlaceholder,
     });
     // Switching to another window leaves the field focused
     this.src.input.addEventListener("blur", () => {
-      if (doc.hasFocus()) {
+      if (view.dom.ownerDocument.hasFocus()) {
         this.loadSrc();
       }
     });
@@ -89,21 +90,14 @@ export class ImageEditorView extends EditorPopover {
     });
 
     this.linkedToText = texts.imageLinkedTo;
-    this.linkedTo = doc.createElement("span");
-    this.linkedTo.setAttribute(
-      "class",
-      "prosemirror-remark-image-editor-linked-to",
-    );
-    this.linkedTo.setAttribute(
-      "id",
-      uniqueId("prosemirror-remark-image-editor-linked-to"),
-    );
-    this.linkedTo.hidden = true;
+    const linkedToName = "prosemirror-remark-image-editor-linked-to";
+    this.linkedTo = renderElement(view, [
+      "span",
+      { class: linkedToName, hidden: "", id: uniqueId(linkedToName) },
+    ]);
 
-    this.dom.appendChild(this.linkedTo);
-    this.dom.appendChild(this.src.dom);
-    this.dom.appendChild(this.alt.dom);
-    this.dom.appendChild(this.title.dom);
+    this.fields = [this.src, this.alt, this.title];
+    this.dom.append(this.linkedTo, this.src.dom, this.alt.dom, this.title.dom);
 
     // An image deferred by a popover this one replaces, as when the plugin
     // views are recreated, would otherwise keep its old src
@@ -144,28 +138,11 @@ export class ImageEditorView extends EditorPopover {
   }
 
   protected anchor(state: EditorState): number {
-    return this.image.image?.pos ?? state.selection.from;
+    return this.target.image?.pos ?? state.selection.from;
   }
 
   protected applies(): boolean {
-    return this.image.applies;
-  }
-
-  // Below the anchor's line
-  protected override block(): undefined {
-    return undefined;
-  }
-
-  protected clearTarget(): void {
-    this.image = { applies: false, image: null };
-  }
-
-  protected override fields(): Array<ControlField> {
-    return [this.src, this.alt, this.title];
-  }
-
-  protected findTarget(state: EditorState): void {
-    this.image = imageAtSelection(state);
+    return this.target.applies;
   }
 
   protected firstControl(): HTMLInputElement {
@@ -174,14 +151,14 @@ export class ImageEditorView extends EditorPopover {
 
   // The image the popover inserted is no longer its own, and the image shows
   // its URL
-  protected forget(): void {
+  protected override forget(): void {
     this.ownsInserted = false;
     this.loadSrc();
   }
 
   // The key is taken even without a link editor to open, as the browser would
   // otherwise move the focus to its search or address bar
-  protected handleShortcut(e: KeyboardEvent): boolean {
+  protected override handleShortcut(e: KeyboardEvent): boolean {
     if (!isLinkKey(e)) {
       return false;
     }
@@ -195,7 +172,7 @@ export class ImageEditorView extends EditorPopover {
   protected loses(active: Element | null): boolean {
     return (
       (active === this.alt.input || active === this.title.input) &&
-      this.image.image === null
+      this.target.image === null
     );
   }
 
@@ -207,17 +184,17 @@ export class ImageEditorView extends EditorPopover {
     this.alt.render();
     this.title.render();
     // Only the URL field inserts an image
-    this.alt.input.disabled = this.image.image === null;
-    this.title.input.disabled = this.image.image === null;
+    this.alt.input.disabled = this.target.image === null;
+    this.title.input.disabled = this.target.image === null;
   }
 
   protected showsUnfocused(): boolean {
-    return this.image.image !== null;
+    return this.target.image !== null;
   }
 
   private currentAttr(name: keyof ImageAttrs): string | null {
     return (
-      (this.image.image?.node.attrs[name] as string | null | undefined) ?? null
+      (this.target.image?.node.attrs[name] as string | null | undefined) ?? null
     );
   }
 
@@ -244,7 +221,7 @@ export class ImageEditorView extends EditorPopover {
 
   private renderLinkedTo(): void {
     const href =
-      this.image.image === null
+      this.target.image === null
         ? null
         : linkAttrs(linkAtSelection(this.view.state).range).href;
     const linked = href !== null && href !== "";
@@ -260,7 +237,7 @@ export class ImageEditorView extends EditorPopover {
 
   private setImage(attrs: Partial<ImageAttrs>): boolean {
     const { state } = this.view;
-    const { image } = this.image;
+    const { image } = this.target;
     // Clearing the URL of the image the popover inserted removes it, so that
     // typing a new URL inserts a new one
     if (attrs.src === "" && image?.pos === this.ownInserted()) {
@@ -271,7 +248,7 @@ export class ImageEditorView extends EditorPopover {
       this.view.dispatch(tr);
       return true;
     }
-    const tr = setImageTransaction(state, attrs, this.image);
+    const tr = setImageTransaction(state, attrs, this.target);
     if (tr === null) {
       return false;
     }
@@ -304,11 +281,9 @@ export class ImageEditorView extends EditorPopover {
       ...texts,
       className: `prosemirror-remark-image-editor-${name}`,
       commit: (value): boolean =>
-        this.image.image !== null && this.setImage({ [name]: value }),
+        this.target.image !== null && this.setImage({ [name]: value }),
       current: (): string | null => this.currentAttr(name),
-      onKeyDown: (e): void => {
-        this.handleFieldKeyDown(e);
-      },
+      onKeyDown: this.handleFieldKeyDown,
     });
   }
 }
