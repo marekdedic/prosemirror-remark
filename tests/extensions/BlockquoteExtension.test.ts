@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
 import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("BlockquoteExtension", () => {
   const fx = createExtensionFixture(new BlockquoteExtension());
@@ -22,15 +22,7 @@ describe("BlockquoteExtension", () => {
   describe("converts unist -> ProseMirror", () => {
     test("single paragraph", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "paragraph",
-            },
-          ],
-          type: "blockquote",
-        },
+        u("blockquote", u("paragraph", "Hello World!")),
         (b) => [b.blockquote(b.p("Hello World!"))],
       );
     });
@@ -40,17 +32,7 @@ describe("BlockquoteExtension", () => {
     test("single paragraph", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.blockquote(b.p("Hello World!")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "paragraph",
-              },
-            ],
-            type: "blockquote",
-          },
-        ],
+        [u("blockquote", u("paragraph", "Hello World!"))],
       );
     });
   });

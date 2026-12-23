@@ -8,7 +8,7 @@ import { OrderedListExtension } from "../../src/list/OrderedListExtension";
 import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 function renderedTaskList(
   checked: boolean,
@@ -47,22 +47,14 @@ describe("TaskListExtension", () => {
   describe("converts unist -> ProseMirror", () => {
     test("unchecked task item", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ checked: false, children: [], type: "listItem" }],
-          ordered: false,
-          type: "list",
-        },
+        u("list", { ordered: false }, u("listItem", { checked: false })),
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p()))],
       );
     });
 
     test("checked task item", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ checked: true, children: [], type: "listItem" }],
-          ordered: false,
-          type: "list",
-        },
+        u("list", { ordered: false }, u("listItem", { checked: true })),
         (b) => [b.ul(b.taskListItem({ checked: true }, b.p()))],
       );
     });
@@ -71,22 +63,11 @@ describe("TaskListExtension", () => {
       "task item with checked %s whose text is a single space is empty",
       (checked) => {
         expect(fx).toConvertUnistNode(
-          {
-            children: [
-              {
-                checked,
-                children: [
-                  {
-                    children: [{ type: "text", value: " " }],
-                    type: "paragraph",
-                  },
-                ],
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false },
+            u("listItem", { checked }, u("paragraph", " ")),
+          ),
           (b) => [b.ul(b.taskListItem({ checked }, b.p()))],
         );
       },
@@ -94,150 +75,75 @@ describe("TaskListExtension", () => {
 
     test("task item whose text is a single space keeps its other children", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              checked: false,
-              children: [
-                {
-                  children: [{ type: "text", value: " " }],
-                  type: "paragraph",
-                },
-                {
-                  children: [{ type: "text", value: "Hello" }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u(
+            "listItem",
+            { checked: false },
+            u("paragraph", " "),
+            u("paragraph", "Hello"),
+          ),
+        ),
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p(), b.p("Hello")))],
       );
     });
 
     test("task item whose text is two spaces keeps them", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              checked: false,
-              children: [
-                {
-                  children: [{ type: "text", value: "  " }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u("listItem", { checked: false }, u("paragraph", "  ")),
+        ),
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p("  ")))],
       );
     });
 
     test("regular list item whose text is a single space keeps it", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [
-                {
-                  children: [{ type: "text", value: " " }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u("list", { ordered: false }, u("listItem", u("paragraph", " "))),
         (b) => [b.ul(b.li(b.p(" ")))],
       );
     });
 
     test("unchecked task item with content", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              checked: false,
-              children: [
-                {
-                  children: [{ type: "text", value: "Hello World!" }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u("listItem", { checked: false }, u("paragraph", "Hello World!")),
+        ),
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p("Hello World!")))],
       );
     });
 
     test("checked task item with content", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              checked: true,
-              children: [
-                {
-                  children: [{ type: "text", value: "Hello World!" }],
-                  type: "paragraph",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u("listItem", { checked: true }, u("paragraph", "Hello World!")),
+        ),
         (b) => [b.ul(b.taskListItem({ checked: true }, b.p("Hello World!")))],
       );
     });
 
     test("regular list item with a nested task list", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [
-                {
-                  children: [{ type: "text", value: "Hello" }],
-                  type: "paragraph",
-                },
-                {
-                  children: [
-                    {
-                      checked: true,
-                      children: [
-                        {
-                          children: [{ type: "text", value: "World" }],
-                          type: "paragraph",
-                        },
-                      ],
-                      type: "listItem",
-                    },
-                  ],
-                  ordered: false,
-                  type: "list",
-                },
-              ],
-              type: "listItem",
-            },
-          ],
-          ordered: false,
-          type: "list",
-        },
+        u(
+          "list",
+          { ordered: false },
+          u(
+            "listItem",
+            u("paragraph", "Hello"),
+            u(
+              "list",
+              { ordered: false },
+              u("listItem", { checked: true }, u("paragraph", "World")),
+            ),
+          ),
+        ),
         (b) => [
           b.ul(
             b.li(
@@ -255,19 +161,11 @@ describe("TaskListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.taskListItem(b.p())),
         [
-          {
-            children: [
-              {
-                checked: false,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { checked: false, spread: false }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -276,19 +174,11 @@ describe("TaskListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.taskListItem({ checked: false }, b.p())),
         [
-          {
-            children: [
-              {
-                checked: false,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { checked: false, spread: false }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -297,19 +187,11 @@ describe("TaskListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.taskListItem({ checked: true }, b.p())),
         [
-          {
-            children: [
-              {
-                checked: true,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { checked: true, spread: false }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -318,19 +200,11 @@ describe("TaskListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul({ spread: true }, b.taskListItem({ checked: true }, b.p())),
         [
-          {
-            children: [
-              {
-                checked: true,
-                children: [{ children: [], type: "paragraph" }],
-                spread: true,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: true,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: true },
+            u("listItem", { checked: true, spread: true }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -344,35 +218,13 @@ describe("TaskListExtension", () => {
             b.taskListItem({ checked: true }, b.p()),
           ),
         [
-          {
-            children: [
-              {
-                checked: false,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "a" }],
-                    type: "paragraph",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-              {
-                checked: true,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { checked: false, spread: false }, u("paragraph")),
+            u("listItem", { spread: false }, u("paragraph", "a")),
+            u("listItem", { checked: true, spread: false }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -382,24 +234,12 @@ describe("TaskListExtension", () => {
         (b) =>
           b.ul(b.li(b.p()), b.taskListItem({ checked: true }, b.p(), b.p())),
         [
-          {
-            children: [
-              {
-                children: [],
-                spread: false,
-                type: "listItem",
-              },
-              {
-                checked: true,
-                children: [{ children: [], type: "paragraph" }],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u("listItem", { spread: false }),
+            u("listItem", { checked: true, spread: false }, u("paragraph")),
+          ),
         ],
       );
     });
@@ -408,24 +248,15 @@ describe("TaskListExtension", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.ul(b.taskListItem({ checked: true }, b.p("Hello World!"))),
         [
-          {
-            children: [
-              {
-                checked: true,
-                children: [
-                  {
-                    children: [{ type: "text", value: "Hello World!" }],
-                    type: "paragraph",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u(
+              "listItem",
+              { checked: true, spread: false },
+              u("paragraph", "Hello World!"),
+            ),
+          ),
         ],
       );
     });
@@ -441,41 +272,20 @@ describe("TaskListExtension", () => {
             ),
           ),
         [
-          {
-            children: [
-              {
-                checked: true,
-                children: [
-                  {
-                    children: [{ type: "text", value: "Hello" }],
-                    type: "paragraph",
-                  },
-                  {
-                    children: [
-                      {
-                        children: [
-                          {
-                            children: [{ type: "text", value: "World" }],
-                            type: "paragraph",
-                          },
-                        ],
-                        spread: false,
-                        type: "listItem",
-                      },
-                    ],
-                    ordered: false,
-                    spread: false,
-                    type: "list",
-                  },
-                ],
-                spread: false,
-                type: "listItem",
-              },
-            ],
-            ordered: false,
-            spread: false,
-            type: "list",
-          },
+          u(
+            "list",
+            { ordered: false, spread: false },
+            u(
+              "listItem",
+              { checked: true, spread: false },
+              u("paragraph", "Hello"),
+              u(
+                "list",
+                { ordered: false, spread: false },
+                u("listItem", { spread: false }, u("paragraph", "World")),
+              ),
+            ),
+          ),
         ],
       );
     });

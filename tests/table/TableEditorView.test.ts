@@ -11,6 +11,7 @@ import {
 } from "../../src/table/TableExtension";
 import {
   type NodeViewFixture,
+  popoverOf,
   pressKey,
   renderNodeView,
 } from "../utils/node-view";
@@ -47,13 +48,7 @@ function disabled(fx: NodeViewFixture): Array<string> {
 }
 
 function popover(fx: NodeViewFixture): HTMLElement {
-  const found = fx.view.dom.parentElement?.querySelector(
-    ".prosemirror-remark-table-editor",
-  );
-  if (!(found instanceof HTMLElement)) {
-    throw new Error("There's no table popover");
-  }
-  return found;
+  return popoverOf(fx, "table");
 }
 
 function pressed(fx: NodeViewFixture): Array<string | null> {

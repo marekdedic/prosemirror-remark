@@ -13,7 +13,7 @@ import { TextExtension } from "../../src/extensions/TextExtension";
 import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { ParserProviderExtension } from "../utils/ParserProviderExtension";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 /*
  * The Ctrl-Enter binding depends on a global, so it can't be expressed through
@@ -101,16 +101,7 @@ describe("BreakExtension", () => {
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.p("a", b.br(), "b"),
-      [
-        {
-          children: [
-            { type: "text", value: "a" },
-            { type: "break" },
-            { type: "text", value: "b" },
-          ],
-          type: "paragraph",
-        },
-      ],
+      [u("paragraph", "a", { type: "break" }, "b")],
     );
   });
 
@@ -258,23 +249,7 @@ describe("BreakExtension", () => {
     test("is left out at the end of nested marks", () => {
       expect(fxWithMarks).toConvertProseMirrorNode(
         (b) => b.p("x", b.strong(b.em("a", b.br()), b.br()), b.br()),
-        [
-          {
-            children: [
-              { type: "text", value: "x" },
-              {
-                children: [
-                  {
-                    children: [{ type: "text", value: "a" }],
-                    type: "emphasis",
-                  },
-                ],
-                type: "strong",
-              },
-            ],
-            type: "paragraph",
-          },
-        ],
+        [u("paragraph", "x", u("strong", u("emphasis", "a")))],
       );
     });
 
@@ -291,7 +266,7 @@ describe("BreakExtension", () => {
     test("is left out with the mark when it ends the paragraph", () => {
       expect(fxWithMarks).toConvertProseMirrorNode(
         (b) => b.p("a", b.br(), b.strong(b.br())),
-        [{ children: [{ type: "text", value: "a" }], type: "paragraph" }],
+        [u("paragraph", "a")],
       );
     });
   });

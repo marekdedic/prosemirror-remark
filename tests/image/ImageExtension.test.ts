@@ -18,7 +18,6 @@ import {
   createExtensionFixture,
   createTestProseMirrorUnified,
 } from "../utils/fixture";
-import "../utils/matchers";
 
 const pmu = createTestProseMirrorUnified(new ImageExtension(), [
   new CodeBlockExtension(),

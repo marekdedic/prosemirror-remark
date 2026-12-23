@@ -6,16 +6,15 @@ import type {
 } from "prosemirror-model";
 import type { Node as UnistNode } from "unist";
 
-import { EditorState, Plugin, TextSelection } from "prosemirror-state";
+import { EditorState, TextSelection } from "prosemirror-state";
 import { NodeExtension, ProseMirrorUnified } from "prosemirror-unified";
 import { EditorView } from "prosemirror-view";
 import { expect, test } from "vitest";
-import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { innermostView } from "../../src/table/tableDOMChange";
-import { type BuiltNode, createBuilders } from "../utils/fixture";
-import { pressKey } from "../utils/node-view";
+import { createBuilders } from "../utils/fixture";
+import { mount, type MountedEditor, pressKey } from "../utils/node-view";
 
 class MentionExtension extends NodeExtension<UnistNode> {
   public override proseMirrorNodeName(): string {
@@ -53,10 +52,7 @@ const pmu = new ProseMirrorUnified([
 ]);
 const b = createBuilders(pmu.schema());
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
-const doc = buildDoc(
+const doc = b.doc(
   b.p("before"),
   b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b one"), b.td("b two"))),
   b.p("after"),
@@ -65,11 +61,6 @@ const startOfB2 = 28;
 const inB1 = 23;
 
 type Change = (cells: Array<HTMLElement>, root: HTMLElement) => void;
-
-interface Changed {
-  editor: ProseMirrorEditor;
-  view: EditorView;
-}
 
 interface ChangeOptions {
   anchor?: number;
@@ -93,24 +84,8 @@ async function changeDOM(
     source = doc,
     unified = pmu,
   }: ChangeOptions = {},
-): Promise<Changed> {
-  let view: EditorView | undefined;
-  const editor = renderProseMirror(source, {
-    editorProps: {
-      plugins: [
-        ...unified.plugins(),
-        new Plugin({
-          view: (editorView): Record<string, never> => {
-            view = editorView;
-            return {};
-          },
-        }),
-      ],
-    },
-  });
-  if (view === undefined) {
-    throw new Error("The editor wasn't mounted");
-  }
+): Promise<MountedEditor> {
+  const { editor, view } = mount(source, { plugins: unified.plugins() });
   view.focus();
   editor.setSelection(TextSelection.create(editor.doc, anchor, head));
   if (composing) {
@@ -266,7 +241,7 @@ test.each([false, true])(
     );
 
     expect(editor.doc).toEqualProseMirrorNode(
-      buildDoc(
+      b.doc(
         b.p("before"),
         b.table(
           b.thr(b.th("a1"), b.th("a2")),
@@ -286,7 +261,7 @@ test("applies a DOM change that empties one cell", async () => {
   });
 
   expect(editor.doc).toEqualProseMirrorNode(
-    buildDoc(
+    b.doc(
       b.p("before"),
       b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td(), b.td("b two"))),
       b.p("after"),
@@ -302,7 +277,7 @@ test("applies a DOM change outside a table", async () => {
   });
 
   expect(editor.doc).toEqualProseMirrorNode(
-    buildDoc(
+    b.doc(
       b.p("befor"),
       b.table(
         b.thr(b.th("a1"), b.th("a2")),
@@ -321,9 +296,7 @@ test("applies a DOM change that deletes a whole table", async () => {
     root.firstElementChild?.replaceChildren("before");
   });
 
-  expect(editor.doc).toEqualProseMirrorNode(
-    buildDoc(b.p("before"), b.p("after")),
-  );
+  expect(editor.doc).toEqualProseMirrorNode(b.doc(b.p("before"), b.p("after")));
 });
 
 test.each([0, 1])(
@@ -340,11 +313,11 @@ test.each([0, 1])(
       (_, root): void => {
         root.querySelectorAll("table")[index].remove();
       },
-      { source: buildDoc(b.p("x"), ...tables, b.p("y")) },
+      { source: b.doc(b.p("x"), ...tables, b.p("y")) },
     );
 
     expect(editor.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("x"), tables[1 - index], b.p("y")),
+      b.doc(b.p("x"), tables[1 - index], b.p("y")),
     );
   },
 );
@@ -357,7 +330,7 @@ test("empties a cell that a DOM change replaces with a line break", async () => 
   });
 
   expect(editor.doc).toEqualProseMirrorNode(
-    buildDoc(
+    b.doc(
       b.p("before"),
       b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td(), b.td("b two"))),
       b.p("after"),
@@ -374,7 +347,7 @@ test("deletes the last character of a cell that a DOM change replaces with a lin
       cells[2].replaceWith(document.createElement("br"));
     },
     {
-      source: buildDoc(
+      source: b.doc(
         b.p("before"),
         b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("x"), b.td("y"))),
         b.p("after"),
@@ -383,7 +356,7 @@ test("deletes the last character of a cell that a DOM change replaces with a lin
   );
 
   expect(editor.doc).toEqualProseMirrorNode(
-    buildDoc(
+    b.doc(
       b.p("before"),
       b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td(), b.td("y"))),
       b.p("after"),

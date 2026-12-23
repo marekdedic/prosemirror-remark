@@ -1,4 +1,4 @@
-import { type Node as ProseMirrorNode, Schema } from "prosemirror-model";
+import { Schema } from "prosemirror-model";
 import { describe, expect, test } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
@@ -8,7 +8,6 @@ import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
 import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("ExtendedAutolinkExtension", () => {
   const fx = createExtensionFixture(new LinkExtension(), [
@@ -225,10 +224,9 @@ describe("ExtendedAutolinkExtension", () => {
     });
 
     test("does not match when inline code is toggled for the space", () => {
-      const editor = renderProseMirror(
-        fx.b.doc(fx.b.p("https://a.test")) as unknown as ProseMirrorNode,
-        { editorProps: { plugins: fx.pmu.plugins() } },
-      );
+      const editor = renderProseMirror(fx.b.doc(fx.b.p("https://a.test")), {
+        editorProps: { plugins: fx.pmu.plugins() },
+      });
       editor.setSelection("end");
       editor.command((state, dispatch) => {
         dispatch?.(state.tr.addStoredMark(state.schema.marks["code"].create()));
@@ -237,9 +235,7 @@ describe("ExtendedAutolinkExtension", () => {
       editor.type(" ");
 
       expect(editor.doc).toEqualProseMirrorNode(
-        fx.b.doc(
-          fx.b.p("https://a.test", fx.b.code(" ")),
-        ) as unknown as ProseMirrorNode,
+        fx.b.doc(fx.b.p("https://a.test", fx.b.code(" "))),
       );
     });
 

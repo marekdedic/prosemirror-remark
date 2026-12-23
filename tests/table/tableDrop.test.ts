@@ -16,6 +16,7 @@ import {
   createExtensionFixture,
   type TestBuilders,
 } from "../utils/fixture";
+import { posOf, posOfNode } from "../utils/position";
 
 type Select = (doc: ProseMirrorNode) => Selection;
 
@@ -61,23 +62,7 @@ function cells(from: string, to = from): Select {
 }
 
 function node(name: string): Select {
-  return (doc) => NodeSelection.create(doc, posOf(doc, name));
-}
-
-function posOf(doc: ProseMirrorNode, search: string): number {
-  let found = -1;
-  doc.descendants((child, pos) => {
-    if (found !== -1) {
-      return false;
-    }
-    if (child.type.name === search) {
-      found = pos;
-    } else if (child.isText && child.text?.includes(search) === true) {
-      found = pos + child.text.indexOf(search);
-    }
-    return true;
-  });
-  return found;
+  return (doc) => NodeSelection.create(doc, posOfNode(doc, name));
 }
 
 function text(from: string, to = from): Select {
@@ -678,9 +663,7 @@ describe("a drop at the edge of a row", () => {
       text("before"),
       { at: position, copy: true },
       after,
-      fx.pmu
-        .serialize(fx.b.doc(...after(fx.b)) as unknown as ProseMirrorNode)
-        .trimEnd(),
+      fx.pmu.serialize(fx.b.doc(...after(fx.b))).trimEnd(),
     );
   });
 
@@ -1003,9 +986,7 @@ describe("a drop between blocks", () => {
       cells("b1", "b2"),
       { at: position, copy: true },
       after,
-      fx.pmu
-        .serialize(fx.b.doc(...after(fx.b)) as unknown as ProseMirrorNode)
-        .trimEnd(),
+      fx.pmu.serialize(fx.b.doc(...after(fx.b))).trimEnd(),
     );
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { TableExtension } from "../../src/table/TableExtension";
 import { TableHeaderExtension } from "../../src/table/TableHeaderExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("TableHeaderExtension", () => {
   const fx = createExtensionFixture(new TableHeaderExtension(), [
@@ -19,7 +19,7 @@ describe("TableHeaderExtension", () => {
   });
 
   test("does not match a `tableCell` outside a header", () => {
-    expect(fx).not.toMatchUnistNode({ children: [], type: "tableCell" });
+    expect(fx).not.toMatchUnistNode(u("tableCell"));
   });
 
   test("does not match other nodes", () => {
@@ -29,7 +29,7 @@ describe("TableHeaderExtension", () => {
   test("converts ProseMirror -> unist", () => {
     expect(fx).toConvertProseMirrorNode(
       (b) => b.th("a"),
-      [{ children: [{ type: "text", value: "a" }], type: "tableCell" }],
+      [u("tableCell", "a")],
     );
   });
 

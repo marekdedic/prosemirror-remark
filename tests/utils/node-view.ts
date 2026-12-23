@@ -1,3 +1,4 @@
+import type { Node as ProseMirrorNode } from "prosemirror-model";
 import type { Extension } from "prosemirror-unified";
 import type { EditorView } from "prosemirror-view";
 
@@ -10,11 +11,26 @@ import {
 
 import { createTestProseMirrorUnified } from "./fixture";
 
-export interface NodeViewFixture {
+export interface MountedEditor {
   editor: ProseMirrorEditor;
+  view: EditorView;
+}
+
+export interface NodeViewFixture extends MountedEditor {
   /** The markdown the editor currently holds, without the trailing newline. */
   markdown(): string;
-  view: EditorView;
+}
+
+export function controlOf<T extends HTMLElement>(
+  popover: HTMLElement,
+  selector: string,
+  elementType: new () => T,
+): T {
+  const element = popover.querySelector(selector);
+  if (!(element instanceof elementType)) {
+    throw new Error(`The popover has no ${selector}`);
+  }
+  return element;
 }
 
 export function enterImageUrl(
@@ -30,10 +46,32 @@ export function enterImageUrl(
     );
   const field = document.activeElement;
   if (field instanceof HTMLInputElement) {
-    field.value = src;
-    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    typeInField(field, src);
   }
   return field;
+}
+
+export function mount(
+  doc: ProseMirrorNode,
+  editorProps: Options["editorProps"] = {},
+): MountedEditor {
+  let view: EditorView | undefined;
+  const capture = new Plugin({
+    view: (editorView): PluginView => {
+      view = editorView;
+      return {};
+    },
+  });
+  const editor = renderProseMirror(doc, {
+    editorProps: {
+      ...editorProps,
+      plugins: [...(editorProps.plugins ?? []), capture],
+    },
+  });
+  if (view === undefined) {
+    throw new Error("The editor wasn't mounted");
+  }
+  return { editor, view };
 }
 
 export function pasteText(field: HTMLInputElement, text: string): boolean {
@@ -54,6 +92,16 @@ export function pasteText(field: HTMLInputElement, text: string): boolean {
     field.dispatchEvent(new InputEvent("input", { bubbles: true }));
   }
   return inserted;
+}
+
+export function popoverOf(fx: NodeViewFixture, name: string): HTMLElement {
+  const element = fx.view.dom.parentElement?.querySelector(
+    `.prosemirror-remark-${name}-editor`,
+  );
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`There's no ${name} popover`);
+  }
+  return element;
 }
 
 export function pressKey(
@@ -78,26 +126,19 @@ export function renderNodeView(
   editorProps: Options["editorProps"] = {},
 ): NodeViewFixture {
   const pmu = createTestProseMirrorUnified(extension, otherExtensions);
-  let view: EditorView | undefined;
-  const capture = new Plugin({
-    view: (editorView): PluginView => {
-      view = editorView;
-      return {};
-    },
+  const { editor, view } = mount(pmu.parse(markdown), {
+    ...editorProps,
+    nodeViews: pmu.nodeViews(),
+    plugins: [...(editorProps.plugins ?? []), ...pmu.plugins()],
   });
-  const editor = renderProseMirror(pmu.parse(markdown), {
-    editorProps: {
-      ...editorProps,
-      nodeViews: pmu.nodeViews(),
-      plugins: [...(editorProps.plugins ?? []), ...pmu.plugins(), capture],
-    },
-  });
-  if (view === undefined) {
-    throw new Error("The editor wasn't mounted");
-  }
   return {
     editor,
     markdown: (): string => pmu.serialize(editor.doc).trimEnd(),
     view,
   };
+}
+
+export function typeInField(field: HTMLInputElement, value: string): void {
+  field.value = value;
+  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }

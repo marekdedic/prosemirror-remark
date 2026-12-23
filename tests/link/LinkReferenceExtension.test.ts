@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { LinkReferenceExtension } from "../../src/link/LinkReferenceExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("LinkReferenceExtension", () => {
   const fx = createExtensionFixture(new LinkReferenceExtension(), []);
@@ -18,12 +18,11 @@ describe("LinkReferenceExtension", () => {
   describe("converts unist -> ProseMirror", () => {
     test("a `full` reference with a definition", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "full",
-          type: "linkReference",
-        },
+        u(
+          "linkReference",
+          { identifier: "linkId", referenceType: "full" },
+          "Click me!",
+        ),
         (b) => [b.link({ href: "https://example.test" }, "Click me!")],
         [
           {
@@ -37,12 +36,11 @@ describe("LinkReferenceExtension", () => {
 
     test("a `full` reference with a titled definition", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "full",
-          type: "linkReference",
-        },
+        u(
+          "linkReference",
+          { identifier: "linkId", referenceType: "full" },
+          "Click me!",
+        ),
         (b) => [
           b.link(
             {
@@ -65,12 +63,11 @@ describe("LinkReferenceExtension", () => {
 
     test("a `full` reference without a definition", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "full",
-          type: "linkReference",
-        },
+        u(
+          "linkReference",
+          { identifier: "linkId", referenceType: "full" },
+          "Click me!",
+        ),
         (b) => [
           b.link(
             {
@@ -86,12 +83,11 @@ describe("LinkReferenceExtension", () => {
     // Must be left with no href rather than picking up an unrelated definition.
     test("a `full` reference with only an unrelated definition", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "full",
-          type: "linkReference",
-        },
+        u(
+          "linkReference",
+          { identifier: "linkId", referenceType: "full" },
+          "Click me!",
+        ),
         (b) => [
           b.link(
             {
@@ -112,12 +108,11 @@ describe("LinkReferenceExtension", () => {
 
     test("a `full` reference with duplicate definitions", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "full",
-          type: "linkReference",
-        },
+        u(
+          "linkReference",
+          { identifier: "linkId", referenceType: "full" },
+          "Click me!",
+        ),
         (b) => [
           b.link(
             { href: "https://first.test", title: "First title" },
@@ -143,24 +138,20 @@ describe("LinkReferenceExtension", () => {
 
     test("several references sharing an identifier", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "a" }],
-              identifier: "linkId",
-              referenceType: "full",
-              type: "linkReference",
-            },
-            { type: "text", value: " and " },
-            {
-              children: [{ type: "text", value: "b" }],
-              identifier: "linkId",
-              referenceType: "full",
-              type: "linkReference",
-            },
-          ],
-          type: "paragraph",
-        },
+        u(
+          "paragraph",
+          u(
+            "linkReference",
+            { identifier: "linkId", referenceType: "full" },
+            "a",
+          ),
+          " and ",
+          u(
+            "linkReference",
+            { identifier: "linkId", referenceType: "full" },
+            "b",
+          ),
+        ),
         (b) => [
           b.p(
             b.link({ href: "https://example.test" }, "a"),
@@ -180,23 +171,19 @@ describe("LinkReferenceExtension", () => {
 
     test("adjacent references with different identifiers", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "a" }],
-              identifier: "firstId",
-              referenceType: "full",
-              type: "linkReference",
-            },
-            {
-              children: [{ type: "text", value: "b" }],
-              identifier: "secondId",
-              referenceType: "full",
-              type: "linkReference",
-            },
-          ],
-          type: "paragraph",
-        },
+        u(
+          "paragraph",
+          u(
+            "linkReference",
+            { identifier: "firstId", referenceType: "full" },
+            "a",
+          ),
+          u(
+            "linkReference",
+            { identifier: "secondId", referenceType: "full" },
+            "b",
+          ),
+        ),
         (b) => [
           b.p(
             b.link({ href: "https://first.test" }, "a"),

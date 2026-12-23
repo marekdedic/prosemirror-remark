@@ -1,4 +1,4 @@
-import type { NodeSpec, Node as ProseMirrorNode } from "prosemirror-model";
+import type { NodeSpec } from "prosemirror-model";
 
 import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { describe, expect, test, vi } from "vitest";
@@ -20,7 +20,6 @@ import { ListItemExtension } from "../../src/list/ListItemExtension";
 import { TaskListItemExtension } from "../../src/list/TaskListItemExtension";
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
 
 describe("CodeBlockExtension", () => {
   const fx = createExtensionFixture(new CodeBlockExtension());
@@ -461,7 +460,7 @@ describe("CodeBlockExtension", () => {
     test("does not dispatch when nothing changes", () => {
       const doc = fx.b.doc(
         fx.b.code_block({ lang: "js", meta: "x=1" }, "Hello"),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 2),
@@ -556,7 +555,7 @@ describe("CodeBlockExtension", () => {
     test("does not dispatch when nothing changes", () => {
       const doc = fx.b.doc(
         fx.b.code_block({ lang: "js", meta: "x=1" }, "Hello"),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 2),
@@ -570,7 +569,7 @@ describe("CodeBlockExtension", () => {
     test("does not dispatch when only an app-set value's normalisation would change", () => {
       const doc = fx.b.doc(
         fx.b.code_block({ lang: "js ts", meta: "  x=1" }, "Hello"),
-      ) as unknown as ProseMirrorNode;
+      );
       const state = EditorState.create({
         doc,
         selection: TextSelection.create(doc, 2),

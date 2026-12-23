@@ -21,49 +21,6 @@ import { RootExtension } from "../../src/extensions/RootExtension";
 import { TextExtension } from "../../src/extensions/TextExtension";
 import { ParserProviderExtension } from "./ParserProviderExtension";
 
-export type Builder = (
-  attrsOrFirstChild?: Attrs | BuiltNode,
-  ...children: Array<BuiltNode>
-) => BuiltNode;
-
-export type BuilderName =
-  | "blockquote"
-  | "br"
-  | "bullet_list"
-  | "code_block"
-  | "code"
-  | "doc"
-  | "em"
-  | "hard_break"
-  | "heading"
-  | "horizontal_rule"
-  | "hr"
-  | "html_block"
-  | "html_inline"
-  | "image"
-  | "img"
-  | "li"
-  | "link"
-  | "ol"
-  | "ordered_list"
-  | "p"
-  | "paragraph"
-  | "regular_list_item"
-  | "strikethrough"
-  | "strong"
-  | "table_cell"
-  | "table_header_row"
-  | "table_header"
-  | "table_row"
-  | "table"
-  | "task_list_item"
-  | "taskListItem"
-  | "td"
-  | "th"
-  | "thr"
-  | "tr"
-  | "ul";
-
 export type BuiltNode = ReturnType<MarkBuilder> | ReturnType<NodeBuilder>;
 
 /**
@@ -89,12 +46,46 @@ export interface ExtensionFixture<UNode extends UnistNode> {
   schema: Schema<string, string>;
 }
 
-export type TestBuilders = Record<BuilderName, Builder> & {
-  schema: Schema<string, string>;
-};
+export type TestBuilders = Record<MarkName, Builder<BuiltNode>> &
+  Record<NodeName, Builder<ProseMirrorNode>> & {
+    schema: Schema<string, string>;
+  };
 
 /** A raw unist node literal, permitting extra fields like `children`/`value`. */
 export type UnistLike = Record<string, unknown> & UnistNode;
+
+type Builder<Built> = (
+  attrsOrFirstChild?: Attrs | BuiltNode,
+  ...children: Array<BuiltNode>
+) => Built;
+
+type MarkName = "code" | "em" | "link" | "strikethrough" | "strong";
+
+type NodeName =
+  | "blockquote"
+  | "br"
+  | "bullet_list"
+  | "code_block"
+  | "doc"
+  | "heading"
+  | "hr"
+  | "html_block"
+  | "html_inline"
+  | "image"
+  | "img"
+  | "li"
+  | "ol"
+  | "p"
+  | "paragraph"
+  | "regular_list_item"
+  | "table"
+  | "task_list_item"
+  | "taskListItem"
+  | "td"
+  | "th"
+  | "thr"
+  | "tr"
+  | "ul";
 
 export function createBuilders(schema: Schema<string, string>): TestBuilders {
   return builders(schema, {

@@ -24,15 +24,13 @@ import {
   insertTable,
   setTableColumnAlign,
 } from "../../src/table/TableExtension";
-import { type BuiltNode, createBuilders } from "../utils/fixture";
+import { createBuilders } from "../utils/fixture";
+import { posOf } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
 
-const buildDoc = (...blocks: Array<BuiltNode>): ProseMirrorNode =>
-  b.doc(...blocks) as unknown as ProseMirrorNode;
-
-const doc = buildDoc(
+const doc = b.doc(
   b.p("x"),
   b.table(
     b.thr(b.th("a1"), b.th("a2")),
@@ -41,7 +39,7 @@ const doc = buildDoc(
   ),
   b.p("y"),
 );
-const headerOnly = buildDoc(
+const headerOnly = b.doc(
   b.p("x"),
   b.table(b.thr(b.th("a1"), b.th("a2"))),
   b.p("y"),
@@ -77,16 +75,6 @@ function cellText(state: EditorState): string {
   return state.selection.$head.parent.textContent;
 }
 
-function posOf(source: ProseMirrorNode, text: string): number {
-  let found = -1;
-  source.descendants((node, pos) => {
-    if (node.isText && node.text === text) {
-      found = pos;
-    }
-  });
-  return found;
-}
-
 function run(
   source: ProseMirrorNode,
   selection: Selection,
@@ -116,7 +104,7 @@ function tableNode(source: ProseMirrorNode): Selection {
 
 describe("insertTable", () => {
   test("replaces an empty paragraph with a table and puts the caret in it", () => {
-    const source = buildDoc(b.p("x"), b.p(), b.p("y"));
+    const source = b.doc(b.p("x"), b.p(), b.p("y"));
     const state = run(
       source,
       TextSelection.create(source, 4),
@@ -124,7 +112,7 @@ describe("insertTable", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(
+      b.doc(
         b.p("x"),
         b.table(b.thr(b.th(), b.th()), b.tr(b.td(), b.td())),
         b.p("y"),
@@ -136,7 +124,7 @@ describe("insertTable", () => {
   });
 
   test("has three columns and two body rows by default", () => {
-    const source = buildDoc(b.p("x"), b.p(), b.p("y"));
+    const source = b.doc(b.p("x"), b.p(), b.p("y"));
     const state = run(source, TextSelection.create(source, 4), insertTable());
 
     expect(pmu.serialize(state.doc)).toBe(
@@ -145,7 +133,7 @@ describe("insertTable", () => {
   });
 
   test("inserts a table with only a header", () => {
-    const source = buildDoc(b.p("x"), b.p(), b.p("y"));
+    const source = b.doc(b.p("x"), b.p(), b.p("y"));
     const state = run(
       source,
       TextSelection.create(source, 4),
@@ -153,12 +141,12 @@ describe("insertTable", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("x"), b.table(b.thr(b.th())), b.p("y")),
+      b.doc(b.p("x"), b.table(b.thr(b.th())), b.p("y")),
     );
   });
 
   test("splits a paragraph", () => {
-    const source = buildDoc(b.p("abcd"));
+    const source = b.doc(b.p("abcd"));
     const state = run(
       source,
       TextSelection.create(source, 3),
@@ -166,12 +154,12 @@ describe("insertTable", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("ab"), b.table(b.thr(b.th())), b.p("cd")),
+      b.doc(b.p("ab"), b.table(b.thr(b.th())), b.p("cd")),
     );
   });
 
   test("inserts a table after a paragraph at its end", () => {
-    const source = buildDoc(b.p("ab"), b.p("y"));
+    const source = b.doc(b.p("ab"), b.p("y"));
     const state = run(
       source,
       TextSelection.create(source, 3),
@@ -179,12 +167,12 @@ describe("insertTable", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("ab"), b.table(b.thr(b.th())), b.p("y")),
+      b.doc(b.p("ab"), b.table(b.thr(b.th())), b.p("y")),
     );
   });
 
   test("adds paragraphs around a table at the document's edges", () => {
-    const source = buildDoc(b.p());
+    const source = b.doc(b.p());
     const state = run(
       source,
       TextSelection.create(source, 1),
@@ -192,7 +180,7 @@ describe("insertTable", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(b.p(), b.table(b.thr(b.th())), b.p()),
+      b.doc(b.p(), b.table(b.thr(b.th())), b.p()),
     );
     expect(state.selection.$head.parent.type.name).toBe("table_header");
   });
@@ -211,7 +199,7 @@ describe("insertTable", () => {
     ["fractional rows", { rows: 0.5 }],
     ["infinite rows", { rows: Infinity }],
   ])("doesn't apply with %s", (_, options) => {
-    const source = buildDoc(b.p());
+    const source = b.doc(b.p());
 
     expect(
       applies(source, TextSelection.create(source, 1), insertTable(options)),
@@ -227,7 +215,7 @@ describe("insertTable", () => {
   });
 
   test("doesn't apply in a code block", () => {
-    const source = buildDoc(b.code_block("abc"));
+    const source = b.doc(b.code_block("abc"));
 
     expect(
       applies(source, TextSelection.create(source, 2), insertTable()),
@@ -277,7 +265,7 @@ describe("addTableRowAfter", () => {
     const state = run(doc, caret(doc, "a1"), addTableRowAfter());
 
     expect(state.doc.child(1).child(1)).toEqualProseMirrorNode(
-      b.tr(b.td(), b.td()) as unknown as ProseMirrorNode,
+      b.tr(b.td(), b.td()),
     );
   });
 
@@ -285,7 +273,7 @@ describe("addTableRowAfter", () => {
     const state = run(headerOnly, caret(headerOnly, "a2"), addTableRowAfter());
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(
+      b.doc(
         b.p("x"),
         b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td(), b.td())),
         b.p("y"),
@@ -327,7 +315,7 @@ describe("addTableColumnBefore", () => {
   });
 
   test("adds a header cell without alignment", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p("x"),
       b.table(b.thr(b.th({ align: "center" }, "a1")), b.tr(b.td("b1"))),
       b.p("y"),
@@ -335,7 +323,7 @@ describe("addTableColumnBefore", () => {
     const state = run(source, caret(source, "a1"), addTableColumnBefore());
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(
+      b.doc(
         b.p("x"),
         b.table(
           b.thr(b.th(), b.th({ align: "center" }, "a1")),
@@ -354,11 +342,7 @@ describe("addTableColumnBefore", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(
-        b.p("x"),
-        b.table(b.thr(b.th(), b.th("a1"), b.th("a2"))),
-        b.p("y"),
-      ),
+      b.doc(b.p("x"), b.table(b.thr(b.th(), b.th("a1"), b.th("a2"))), b.p("y")),
     );
   });
 
@@ -403,11 +387,7 @@ describe("addTableColumnAfter", () => {
     );
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(
-        b.p("x"),
-        b.table(b.thr(b.th("a1"), b.th("a2"), b.th())),
-        b.p("y"),
-      ),
+      b.doc(b.p("x"), b.table(b.thr(b.th("a1"), b.th("a2"), b.th())), b.p("y")),
     );
   });
 
@@ -479,7 +459,7 @@ describe("deleteTableColumn", () => {
   });
 
   test("deletes selected columns", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p("x"),
       b.table(
         b.thr(b.th("a1"), b.th("a2"), b.th("a3")),
@@ -506,7 +486,7 @@ describe("deleteTableColumn", () => {
     const state = run(headerOnly, caret(headerOnly, "a1"), deleteTableColumn());
 
     expect(state.doc).toEqualProseMirrorNode(
-      buildDoc(b.p("x"), b.table(b.thr(b.th("a2"))), b.p("y")),
+      b.doc(b.p("x"), b.table(b.thr(b.th("a2"))), b.p("y")),
     );
   });
 
@@ -514,7 +494,7 @@ describe("deleteTableColumn", () => {
     ["with every column selected", cells(doc, "a1", "c2")],
     [
       "in a table with one column",
-      caret(buildDoc(b.p("x"), b.table(b.thr(b.th("a1"))), b.p("y")), "a1"),
+      caret(b.doc(b.p("x"), b.table(b.thr(b.th("a1"))), b.p("y")), "a1"),
     ],
     ["outside a table", caret(doc, "x")],
   ])("doesn't apply %s", (_, selection) => {
@@ -532,7 +512,7 @@ describe("deleteTable", () => {
   ])("deletes %s", (_, selection) => {
     const state = run(doc, selection, deleteTable());
 
-    expect(state.doc).toEqualProseMirrorNode(buildDoc(b.p("x"), b.p("y")));
+    expect(state.doc).toEqualProseMirrorNode(b.doc(b.p("x"), b.p("y")));
   });
 
   test("doesn't apply outside a table", () => {
@@ -572,7 +552,7 @@ describe("setTableColumnAlign", () => {
   });
 
   test("removes the alignment", () => {
-    const source = buildDoc(
+    const source = b.doc(
       b.p("x"),
       b.table(b.thr(b.th({ align: "left" }, "a1")), b.tr(b.td("b1"))),
       b.p("y"),
@@ -606,7 +586,7 @@ describe("setTableColumnAlign", () => {
 });
 
 describe("in a table that isn't rectangular", () => {
-  const ragged = buildDoc(
+  const ragged = b.doc(
     b.p("x"),
     b.table(b.thr(b.th("a1"), b.th("a2")), b.tr(b.td("b1"))),
     b.p("y"),

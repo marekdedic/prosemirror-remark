@@ -4,7 +4,7 @@ import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { createExtensionFixture } from "../utils/fixture";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("StrikethroughExtension", () => {
   const fx = createExtensionFixture(new StrikethroughExtension(), [
@@ -22,71 +22,35 @@ describe("StrikethroughExtension", () => {
 
   describe("converts unist -> ProseMirror", () => {
     test("plain", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Hello World!" }],
-          type: "delete",
-        },
-        (b) => [b.strikethrough("Hello World!")],
-      );
+      expect(fx).toConvertUnistNode(u("delete", "Hello World!"), (b) => [
+        b.strikethrough("Hello World!"),
+      ]);
     });
 
     test("delete wrapping emphasis", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "emphasis",
-            },
-          ],
-          type: "delete",
-        },
+        u("delete", u("emphasis", "Hello World!")),
         (b) => [b.strikethrough(b.em("Hello World!"))],
       );
     });
 
     test("emphasis wrapping delete", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "delete",
-            },
-          ],
-          type: "emphasis",
-        },
+        u("emphasis", u("delete", "Hello World!")),
         (b) => [b.em(b.strikethrough("Hello World!"))],
       );
     });
 
     test("delete wrapping strong", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "strong",
-            },
-          ],
-          type: "delete",
-        },
+        u("delete", u("strong", "Hello World!")),
         (b) => [b.strikethrough(b.strong("Hello World!"))],
       );
     });
 
     test("strong wrapping delete", () => {
       expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "delete",
-            },
-          ],
-          type: "strong",
-        },
+        u("strong", u("delete", "Hello World!")),
         (b) => [b.strong(b.strikethrough("Hello World!"))],
       );
     });
@@ -96,29 +60,14 @@ describe("StrikethroughExtension", () => {
     test("plain", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.strikethrough("Hello World!"),
-        [
-          {
-            children: [{ type: "text", value: "Hello World!" }],
-            type: "delete",
-          },
-        ],
+        [u("delete", "Hello World!")],
       );
     });
 
     test("strikethrough wrapping emphasis", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.strikethrough(b.em("Hello World!")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "delete",
-              },
-            ],
-            type: "emphasis",
-          },
-        ],
+        [u("emphasis", u("delete", "Hello World!"))],
       );
     });
 
@@ -128,34 +77,14 @@ describe("StrikethroughExtension", () => {
           b.schema
             .text("Hello World!")
             .mark([b.schema.mark("strikethrough"), b.schema.mark("em")]),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "emphasis",
-              },
-            ],
-            type: "delete",
-          },
-        ],
+        [u("delete", u("emphasis", "Hello World!"))],
       );
     });
 
     test("strikethrough wrapping strong", () => {
       expect(fx).toConvertProseMirrorNode(
         (b) => b.strikethrough(b.strong("Hello World!")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "delete",
-              },
-            ],
-            type: "strong",
-          },
-        ],
+        [u("strong", u("delete", "Hello World!"))],
       );
     });
 
@@ -165,17 +94,7 @@ describe("StrikethroughExtension", () => {
           b.schema
             .text("Hello World!")
             .mark([b.schema.mark("strikethrough"), b.schema.mark("strong")]),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "strong",
-              },
-            ],
-            type: "delete",
-          },
-        ],
+        [u("delete", u("strong", "Hello World!"))],
       );
     });
   });

@@ -25,30 +25,21 @@ import {
 import { UnorderedListExtension } from "../../src/list/UnorderedListExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
+  controlOf,
   type NodeViewFixture,
   pasteText,
+  popoverOf,
   pressKey,
   renderNodeView,
+  typeInField,
 } from "../utils/node-view";
 
 function altInput(fx: NodeViewFixture): HTMLInputElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-image-editor-alt > input",
     HTMLInputElement,
   );
-}
-
-function control<T extends HTMLElement>(
-  fx: NodeViewFixture,
-  selector: string,
-  elementType: new () => T,
-): T {
-  const element = popover(fx).querySelector(selector);
-  if (!(element instanceof elementType)) {
-    throw new Error(`The popover has no ${selector}`);
-  }
-  return element;
 }
 
 function description(fx: NodeViewFixture): string | null {
@@ -71,13 +62,7 @@ function linkPopover(fx: NodeViewFixture): HTMLElement | null {
 }
 
 function popover(fx: NodeViewFixture): HTMLElement {
-  const element = fx.view.dom.parentElement?.querySelector(
-    ".prosemirror-remark-image-editor",
-  );
-  if (!(element instanceof HTMLElement)) {
-    throw new Error("There's no image popover");
-  }
-  return element;
+  return popoverOf(fx, "image");
 }
 
 function render(
@@ -108,8 +93,8 @@ function render(
 }
 
 function srcInput(fx: NodeViewFixture): HTMLInputElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-image-editor-src > input",
     HTMLInputElement,
   );
@@ -126,16 +111,11 @@ function srcInputIn(place: Element): HTMLInputElement {
 }
 
 function titleInput(fx: NodeViewFixture): HTMLInputElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-image-editor-title > input",
     HTMLInputElement,
   );
-}
-
-function type(field: HTMLInputElement, value: string): void {
-  field.value = value;
-  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }
 
 const selected = 'a ![alt](https://a.test/i.png "T") b\n';
@@ -328,14 +308,14 @@ describe("ImageEditorView", () => {
   describe("editing an image", () => {
     test("changes the URL as it's typed", () => {
       const fx = render(selected, { node: 3 });
-      type(srcInput(fx), "b.png");
+      typeInField(srcInput(fx), "b.png");
 
       expect(fx.markdown()).toBe('a ![alt](b.png "T") b');
     });
 
     test("changes the alt text as it's typed", () => {
       const fx = render(selected, { node: 3 });
-      type(altInput(fx), "New");
+      typeInField(altInput(fx), "New");
 
       expect(fx.markdown()).toBe('a ![New](https://a.test/i.png "T") b');
       expect(image(fx)?.getAttribute("alt")).toBe("New");
@@ -343,14 +323,14 @@ describe("ImageEditorView", () => {
 
     test("removes an emptied title", () => {
       const fx = render(selected, { node: 3 });
-      type(titleInput(fx), "");
+      typeInField(titleInput(fx), "");
 
       expect(fx.markdown()).toBe("a ![alt](https://a.test/i.png) b");
     });
 
     test("keeps an image with an emptied URL", () => {
       const fx = render(selected, { node: 3 });
-      type(srcInput(fx), "");
+      typeInField(srcInput(fx), "");
 
       expect(fx.markdown()).toBe('a ![alt](<> "T") b');
     });
@@ -365,7 +345,7 @@ describe("ImageEditorView", () => {
 
     test("keeps the image selected", () => {
       const fx = render(selected, { node: 3 });
-      type(altInput(fx), "New");
+      typeInField(altInput(fx), "New");
 
       expect(fx.view.state.selection).toBeInstanceOf(NodeSelection);
       expect(fx.view.state.selection.from).toBe(3);
@@ -373,7 +353,7 @@ describe("ImageEditorView", () => {
 
     test("undoes in the editor's history", () => {
       const fx = render(selected, { node: 3 });
-      type(altInput(fx), "New");
+      typeInField(altInput(fx), "New");
 
       expect(pressKey(altInput(fx), "z", { ctrlKey: true })).toBe(false);
       expect(fx.markdown()).toBe('a ![alt](https://a.test/i.png "T") b');
@@ -385,8 +365,8 @@ describe("ImageEditorView", () => {
     test("keeps showing the old URL while the URL is typed", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "h");
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "h");
+      typeInField(srcInput(fx), "https://b.test/i.png");
 
       expect(image(fx)?.getAttribute("src")).toBe("https://a.test/i.png");
       expect(fx.markdown()).toBe('a ![alt](https://b.test/i.png "T") b');
@@ -397,7 +377,7 @@ describe("ImageEditorView", () => {
 
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       pressKey(srcInput(fx), "Enter");
       await Promise.resolve();
 
@@ -409,7 +389,7 @@ describe("ImageEditorView", () => {
 
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       pressKey(srcInput(fx), "ArrowDown");
       await Promise.resolve();
 
@@ -421,11 +401,11 @@ describe("ImageEditorView", () => {
 
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "h");
+      typeInField(srcInput(fx), "h");
 
       expect(image(fx)?.hasAttribute("src")).toBe(false);
 
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "Escape");
       await Promise.resolve();
 
@@ -437,7 +417,7 @@ describe("ImageEditorView", () => {
 
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "z", { ctrlKey: true });
       pressKey(srcInput(fx), "z", { ctrlKey: true, shiftKey: true });
 
@@ -452,7 +432,7 @@ describe("ImageEditorView", () => {
     test("doesn't take an image after the undone one for it on a redo", () => {
       const fx = render("a ![](b.png)\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "z", { ctrlKey: true });
       pressKey(srcInput(fx), "z", { ctrlKey: true, shiftKey: true });
 
@@ -467,10 +447,10 @@ describe("ImageEditorView", () => {
     test("keeps an image after an undone inserted one when its URL is cleared", () => {
       const fx = render("a ![](b.png)\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "z", { ctrlKey: true });
       fx.editor.setSelection(NodeSelection.create(fx.view.state.doc, 3));
-      type(srcInput(fx), "");
+      typeInField(srcInput(fx), "");
 
       expect(fx.markdown()).toBe("a ![]()");
     });
@@ -503,7 +483,7 @@ describe("ImageEditorView", () => {
       const src = srcInputIn(place);
       view.focus();
       openImageEditor()(view.state, view.dispatch, view);
-      type(src, "https://b.test/i.png");
+      typeInField(src, "https://b.test/i.png");
       later = true;
       pressKey(src, "Escape");
       await Promise.resolve();
@@ -524,7 +504,7 @@ describe("ImageEditorView", () => {
     test("keeps showing the old URL in a view rebuilt while the URL is typed", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       const views = fx.view.props.nodeViews ?? {};
       fx.view.setProps({
         nodeViews: {
@@ -539,7 +519,7 @@ describe("ImageEditorView", () => {
     test("keeps deferring an image that other code replaces", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       const node = fx.view.state.doc.nodeAt(3);
       fx.view.dispatch(
         fx.view.state.tr.setNodeMarkup(3, undefined, {
@@ -555,15 +535,15 @@ describe("ImageEditorView", () => {
     test("keeps deferring a cleared inserted image that an undo brings back", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://a.te");
+      typeInField(srcInput(fx), "https://a.te");
       fx.view.dispatch(closeHistory(fx.view.state.tr));
-      type(srcInput(fx), "");
+      typeInField(srcInput(fx), "");
       pressKey(srcInput(fx), "z", { ctrlKey: true });
 
       expect(fx.markdown()).toBe("a ![](https://a.te) b");
       expect(image(fx)?.hasAttribute("src")).toBe(false);
 
-      type(srcInput(fx), "");
+      typeInField(srcInput(fx), "");
 
       expect(fx.markdown()).toBe("a  b");
     });
@@ -571,7 +551,7 @@ describe("ImageEditorView", () => {
     test("doesn't show another image's URL in a view moved to the deferred image", () => {
       const fx = render("![c](c.png)![a](a.png)\n", { node: 2 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "b.png");
+      typeInField(srcInput(fx), "b.png");
       fx.view.dispatch(
         fx.view.state.tr.delete(1, 2).setNodeAttribute(1, "src", "d.png"),
       );
@@ -582,7 +562,7 @@ describe("ImageEditorView", () => {
     test("loads the URL when the popover is removed in a change that moves the image", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       const { state } = fx.view;
       fx.view.updateState(
         state.apply(state.tr.insertText("xx", 1)).reconfigure({
@@ -601,7 +581,7 @@ describe("ImageEditorView", () => {
     test("loads the URL when the state is replaced", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       fx.view.updateState(
         EditorState.create({
           doc: fx.view.state.doc,
@@ -615,16 +595,16 @@ describe("ImageEditorView", () => {
     test("doesn't search the document while a deferred image is edited", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i");
+      typeInField(srcInput(fx), "https://b.test/i");
       const descendants = vi.spyOn(
         Object.getPrototypeOf(fx.view.state.doc) as {
           descendants(): void;
         },
         "descendants",
       );
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       pressKey(srcInput(fx), "ArrowDown");
-      type(altInput(fx), "New");
+      typeInField(altInput(fx), "New");
 
       expect(descendants).not.toHaveBeenCalled();
     });
@@ -632,7 +612,7 @@ describe("ImageEditorView", () => {
     test("loads the URL when the popover is removed", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       fx.view.updateState(
         fx.view.state.reconfigure({
           plugins: fx.view.state.plugins.filter(
@@ -652,7 +632,7 @@ describe("ImageEditorView", () => {
 
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
       fx.view.updateState(
         fx.view.state.reconfigure({
           plugins: [...fx.view.state.plugins, new Plugin({})],
@@ -672,7 +652,7 @@ describe("ImageEditorView", () => {
         },
       );
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "b.png");
+      typeInField(srcInput(fx), "b.png");
       fx.view.dispatch(
         fx.view.state.tr.delete(1, 3).setNodeAttribute(1, "src", "c.png"),
       );
@@ -689,7 +669,7 @@ describe("ImageEditorView", () => {
         },
       );
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "b.png");
+      typeInField(srcInput(fx), "b.png");
       fx.view.dispatch(
         fx.view.state.tr.delete(1, 3).setNodeAttribute(3, "src", "y.png"),
       );
@@ -705,7 +685,7 @@ describe("ImageEditorView", () => {
     test("keeps the clipboard's URL current", () => {
       const fx = render(selected, { node: 3 });
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "https://b.test/i.png");
+      typeInField(srcInput(fx), "https://b.test/i.png");
 
       expect(
         fx.view.serializeForClipboard(fx.view.state.selection.content()).dom
@@ -794,15 +774,15 @@ describe("ImageEditorView", () => {
     test("inserts an image on the first edit and selects it", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "h");
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "h");
+      typeInField(srcInput(fx), "i.png");
 
       expect(fx.markdown()).toBe("a ![](i.png) b");
       expect(fx.view.state.selection).toBeInstanceOf(NodeSelection);
       expect(altInput(fx).disabled).toBe(false);
 
       pressKey(srcInput(fx), "ArrowDown");
-      type(altInput(fx), "Alt");
+      typeInField(altInput(fx), "Alt");
 
       expect(fx.markdown()).toBe("a ![Alt](i.png) b");
     });
@@ -820,14 +800,14 @@ describe("ImageEditorView", () => {
     test("removes an inserted image when its URL is cleared, and keeps the focus", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "h");
-      type(srcInput(fx), "");
+      typeInField(srcInput(fx), "h");
+      typeInField(srcInput(fx), "");
 
       expect(fx.markdown()).toBe("a  b");
       expect(document.activeElement).toBe(srcInput(fx));
       expect(popover(fx).hidden).toBe(false);
 
-      type(srcInput(fx), "x");
+      typeInField(srcInput(fx), "x");
 
       expect(fx.markdown()).toBe("a ![](x) b");
     });
@@ -835,7 +815,7 @@ describe("ImageEditorView", () => {
     test("keeps the image selected when closed", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "Enter");
 
       expect(fx.view.hasFocus()).toBe(true);
@@ -848,7 +828,7 @@ describe("ImageEditorView", () => {
 
       const fx = render("a  b\n", 3);
       fx.editor.command(openImageEditor());
-      type(srcInput(fx), "i.png");
+      typeInField(srcInput(fx), "i.png");
       pressKey(srcInput(fx), "ArrowDown");
       pressKey(altInput(fx), "z", { ctrlKey: true });
       await Promise.resolve();

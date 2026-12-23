@@ -34,7 +34,7 @@ import {
   type TestBuilders,
 } from "../utils/fixture";
 import { handleTextInput } from "../utils/input";
-import "../utils/matchers";
+import { u } from "../utils/unist";
 
 describe("TableExtension", () => {
   const fx = createExtensionFixture(new TableExtension(), [
@@ -49,17 +49,6 @@ describe("TableExtension", () => {
     new InlineCodeExtension(),
     new UnorderedListExtension(),
   ]);
-
-  const cell = (
-    ...children: Array<Record<string, unknown>>
-  ): Record<string, unknown> => ({ children, type: "tableCell" });
-  const row = (
-    ...children: Array<Record<string, unknown>>
-  ): Record<string, unknown> => ({ children, type: "tableRow" });
-  const text = (value: string): Record<string, unknown> => ({
-    type: "text",
-    value,
-  });
 
   test("handles the `table` unist node", () => {
     expect(fx).toHandleUnistNode("table");
@@ -90,15 +79,13 @@ describe("TableExtension", () => {
           b.tr(b.td("f")),
         ),
       [
-        {
-          align: ["right", null],
-          children: [
-            row(cell(text("a")), cell(text("b"))),
-            row(cell(text("c")), cell(text("d"))),
-            row(cell(text("f"))),
-          ],
-          type: "table",
-        },
+        u(
+          "table",
+          { align: ["right", null] },
+          u("tableRow", u("tableCell", "a"), u("tableCell", "b")),
+          u("tableRow", u("tableCell", "c"), u("tableCell", "d")),
+          u("tableRow", u("tableCell", "f")),
+        ),
       ],
     );
   });
@@ -127,7 +114,7 @@ describe("TableExtension", () => {
       anchor: number,
       head = anchor,
     ): EditorState => {
-      const doc = b.doc(table) as unknown as ProseMirrorNode;
+      const doc = b.doc(table);
       return EditorState.create({
         doc,
         selection: CellSelection.create(doc, anchor, head),
@@ -160,18 +147,13 @@ describe("TableExtension", () => {
 
     test("adding a row before the header splits the table", () => {
       expect(run(state(table, 2), addRowBefore)).toEqualProseMirrorNode(
-        b.doc(
-          b.table(b.thr(b.th()), b.tr(b.td(), b.td())),
-          table,
-        ) as unknown as ProseMirrorNode,
+        b.doc(b.table(b.thr(b.th()), b.tr(b.td(), b.td())), table),
       );
     });
 
     test("deleting the header row adds an empty one", () => {
       expect(run(state(table, 2), deleteRow)).toEqualProseMirrorNode(
-        b.doc(
-          b.table(b.thr(b.th()), b.tr(b.td("c"), b.td("d"))),
-        ) as unknown as ProseMirrorNode,
+        b.doc(b.table(b.thr(b.th()), b.tr(b.td("c"), b.td("d")))),
       );
     });
 
@@ -187,7 +169,7 @@ describe("TableExtension", () => {
       (_, command, after) => {
         expect(
           run(state(b.table(b.thr(b.th("a"))), 2), command),
-        ).toEqualProseMirrorNode(after as unknown as ProseMirrorNode);
+        ).toEqualProseMirrorNode(after);
       },
     );
   });
@@ -227,7 +209,7 @@ describe("TableExtension", () => {
             b.tr(b.td("c"), b.td()),
             b.tr(b.td("d"), b.td("e")),
           ),
-        ) as unknown as ProseMirrorNode,
+        ),
       );
     });
 
@@ -239,7 +221,7 @@ describe("TableExtension", () => {
           b.tr(b.td("c")),
           b.tr(b.td("d"), b.td("e"), b.td("f")),
         ),
-      ) as unknown as ProseMirrorNode;
+      );
 
       expect(fx.pmu.serialize(doc)).toBe(
         "| a | b |\n| - | - |\n| c |   |\n| d | e |\n",
@@ -305,9 +287,7 @@ describe("TableExtension", () => {
       expect(
         fx.pmu.parse(`| ${markdown} |\n| - |\n| ${markdown} |\n`),
       ).toEqualProseMirrorNode(
-        b.doc(
-          b.table(b.thr(b.th(content(b))), b.tr(b.td(content(b)))),
-        ) as unknown as ProseMirrorNode,
+        b.doc(b.table(b.thr(b.th(content(b))), b.tr(b.td(content(b))))),
       );
     });
 
@@ -315,9 +295,7 @@ describe("TableExtension", () => {
       const { b } = fx;
 
       expect(fx.pmu.parse('a <b title="a\\|b">')).toEqualProseMirrorNode(
-        b.doc(
-          b.p("a ", b.html_inline({ value: '<b title="a\\|b">' })),
-        ) as unknown as ProseMirrorNode,
+        b.doc(b.p("a ", b.html_inline({ value: '<b title="a\\|b">' }))),
       );
     });
 
@@ -418,7 +396,7 @@ describe("TableExtension", () => {
             b.thr(b.th("x"), b.th("y")),
             b.tr(b.td(...content(b)), b.td()),
           ),
-        ) as unknown as ProseMirrorNode;
+        );
         const serialized = fx.pmu.serialize(doc);
 
         expect(
@@ -469,9 +447,7 @@ describe("TableExtension", () => {
         html: (): BuiltNode => b.html_inline({ value }),
         td: (): BuiltNode => value,
       }[kind]();
-      const serialized = fx.pmu.serialize(
-        b.doc(b.table(b.thr(b.th(content)))) as unknown as ProseMirrorNode,
-      );
+      const serialized = fx.pmu.serialize(b.doc(b.table(b.thr(b.th(content)))));
 
       expect(serialized.split("\n")[0]).toBe(`| ${markdown} |`);
       expect(
@@ -678,10 +654,7 @@ describe("TableExtension", () => {
     });
 
     test("text input ending in a line break is left to ProseMirror", () => {
-      const source = fx.b.doc(
-        fx.b.p("x"),
-        fx.b.p("| a |"),
-      ) as unknown as ProseMirrorNode;
+      const source = fx.b.doc(fx.b.p("x"), fx.b.p("| a |"));
       const editor = renderProseMirror(source, {
         editorProps: { plugins: fx.pmu.plugins() },
       });
@@ -698,7 +671,7 @@ describe("TableExtension", () => {
       ["end", [fx.b.p("x"), fx.b.p("| a |")], 9],
       ["start", [fx.b.p("| a |"), fx.b.p("x")], 6],
     ])("a table at the document's %s can be undone", (_, blocks, caret) => {
-      const source = fx.b.doc(...blocks) as unknown as ProseMirrorNode;
+      const source = fx.b.doc(...blocks);
       const editor = renderProseMirror(source, {
         editorProps: { plugins: fx.pmu.plugins() },
       });
