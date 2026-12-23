@@ -5,10 +5,9 @@ import { deleteSelection } from "prosemirror-commands";
 import { NodeSelection, Selection, TextSelection } from "prosemirror-state";
 import { addRow, CellSelection, deleteCellSelection } from "prosemirror-tables";
 
-import { isCompositionKey } from "./ControlField";
 import { isAtStart } from "./isAtStart";
-import { isMac } from "./isMac";
 import { isRightToLeft } from "./isRightToLeft";
+import { isCompositionKey, isMac } from "./keyboard";
 import { isIgnoringDOMChange } from "./tableDOMChange";
 import { isTable, tableDepth } from "./tableRole";
 import {

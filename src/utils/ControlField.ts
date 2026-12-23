@@ -1,5 +1,7 @@
 import type { EditorView } from "prosemirror-view";
 
+import { isCompositionKey } from "./keyboard";
+
 export interface ControlFieldOptions {
   // The input's accessible name when there's no visible label
   ariaLabel: string;
@@ -196,12 +198,4 @@ export class ControlField {
   private syncEditable(): void {
     this.input.readOnly = !this.view.editable;
   }
-}
-
-// Whether the key is part of an IME composition. Safari reports the Enter that
-// confirms a composition after the composition has ended, with the key code
-// 229, as ProseMirror checks too.
-export function isCompositionKey(e: KeyboardEvent): boolean {
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Nothing else identifies it
-  return e.isComposing || e.keyCode === 229;
 }

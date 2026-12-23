@@ -24,8 +24,8 @@ import {
   type TrackedImage,
 } from "../utils/imageEditorState";
 import { setImageTransaction } from "../utils/imageTransaction";
+import { isLinkKey } from "../utils/keyboard";
 import { linkAtSelection, linkAttrs } from "../utils/linkRange";
-import { isLinkKey } from "../utils/modShortcut";
 import { textField, urlField } from "../utils/popoverFields";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { uniqueId } from "../utils/uniqueId";

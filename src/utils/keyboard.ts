@@ -1,4 +1,10 @@
-import { isMac } from "./isMac";
+// Whether the key is part of an IME composition. Safari reports the Enter that
+// confirms a composition after the composition has ended, with the key code
+// 229, as ProseMirror checks too.
+export function isCompositionKey(e: KeyboardEvent): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Nothing else identifies it
+  return e.isComposing || e.keyCode === 229;
+}
 
 // Mod-Z, Mod-Shift-Z and Mod-Y, which undo and redo in the editor's history
 export function isHistoryKey(event: KeyboardEvent): boolean {
@@ -9,6 +15,13 @@ export function isHistoryKey(event: KeyboardEvent): boolean {
 // Mod-K, which opens the link editor
 export function isLinkKey(event: KeyboardEvent): boolean {
   return modShortcutKey(event) === "k" && !event.shiftKey;
+}
+
+export function isMac(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    /Mac|iP(?:[ao]d|hone)/u.test(navigator.platform)
+  );
 }
 
 // The key pressed with Mod and no other modifier than Shift, or null. Mod is

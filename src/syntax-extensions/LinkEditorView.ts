@@ -12,6 +12,7 @@ import type { Texts } from "../texts";
 import type { ControlField } from "../utils/ControlField";
 
 import { EditorPopover } from "../utils/EditorPopover";
+import { isLinkKey } from "../utils/keyboard";
 import { linkTextWritten } from "../utils/linkHrefSync";
 import {
   insertedLinkRange,
@@ -26,7 +27,6 @@ import {
   setInsertedLinkTransaction,
   setLinkTransaction,
 } from "../utils/linkTransaction";
-import { isLinkKey } from "../utils/modShortcut";
 import { openableHref } from "../utils/openableHref";
 import { textField, urlField } from "../utils/popoverFields";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";

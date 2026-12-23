@@ -25,8 +25,8 @@ import {
   focusCodeBlockField,
 } from "../utils/focusCodeBlockField";
 import { isRightToLeft } from "../utils/isRightToLeft";
+import { isHistoryKey } from "../utils/keyboard";
 import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
-import { isHistoryKey } from "../utils/modShortcut";
 import { isBackwardKey, moveFromControl } from "../utils/nodeViewControl";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 

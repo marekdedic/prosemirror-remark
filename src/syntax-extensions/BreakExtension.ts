@@ -11,7 +11,7 @@ import { chainCommands, exitCode } from "prosemirror-commands";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
 import { canInsertInline } from "../utils/insertNode";
-import { isMac } from "../utils/isMac";
+import { isMac } from "../utils/keyboard";
 
 export class BreakExtension extends NodeExtension<Break> {
   public override proseMirrorKeymap(

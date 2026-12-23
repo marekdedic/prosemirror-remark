@@ -1,8 +1,9 @@
 import type { EditorState, PluginView } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import { type ControlField, isCompositionKey } from "./ControlField";
-import { isHistoryKey } from "./modShortcut";
+import type { ControlField } from "./ControlField";
+
+import { isCompositionKey, isHistoryKey } from "./keyboard";
 import { focusControlInput } from "./nodeViewControl";
 import {
   type MeasuredPopover,
