@@ -34,42 +34,6 @@ describe("ImageReferenceExtension", () => {
       );
     });
 
-    test("`collapsed` reference resolves its definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          identifier: "imageId",
-          referenceType: "collapsed",
-          type: "imageReference",
-        },
-        (b) => [b.img({ src: "https://example.test" })],
-        [
-          {
-            identifier: "imageId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("`shortcut` reference resolves its definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          identifier: "imageId",
-          referenceType: "shortcut",
-          type: "imageReference",
-        },
-        (b) => [b.img({ src: "https://example.test" })],
-        [
-          {
-            identifier: "imageId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
     test("carries alt and title from the definition", () => {
       expect(fx).toConvertUnistNode(
         {

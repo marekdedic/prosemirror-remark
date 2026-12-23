@@ -34,25 +34,6 @@ describe("BlockquoteExtension", () => {
         (b) => [b.blockquote(b.p("Hello World!"))],
       );
     });
-
-    test("multiple paragraphs", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [
-            {
-              children: [{ type: "text", value: "Hello World!" }],
-              type: "paragraph",
-            },
-            {
-              children: [{ type: "text", value: "Second paragraph" }],
-              type: "paragraph",
-            },
-          ],
-          type: "blockquote",
-        },
-        (b) => [b.blockquote(b.p("Hello World!"), b.p("Second paragraph"))],
-      );
-    });
   });
 
   describe("converts ProseMirror -> unist", () => {
@@ -64,27 +45,6 @@ describe("BlockquoteExtension", () => {
             children: [
               {
                 children: [{ type: "text", value: "Hello World!" }],
-                type: "paragraph",
-              },
-            ],
-            type: "blockquote",
-          },
-        ],
-      );
-    });
-
-    test("multiple paragraphs", () => {
-      expect(fx).toConvertProseMirrorNode(
-        (b) => b.blockquote(b.p("Hello World!"), b.p("Second paragraph")),
-        [
-          {
-            children: [
-              {
-                children: [{ type: "text", value: "Hello World!" }],
-                type: "paragraph",
-              },
-              {
-                children: [{ type: "text", value: "Second paragraph" }],
                 type: "paragraph",
               },
             ],

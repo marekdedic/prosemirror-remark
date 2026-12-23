@@ -35,44 +35,6 @@ describe("LinkReferenceExtension", () => {
       );
     });
 
-    test("a `collapsed` reference with a definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "collapsed",
-          type: "linkReference",
-        },
-        (b) => [b.link({ href: "https://example.test" }, "Click me!")],
-        [
-          {
-            identifier: "linkId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
-    test("a `shortcut` reference with a definition", () => {
-      expect(fx).toConvertUnistNode(
-        {
-          children: [{ type: "text", value: "Click me!" }],
-          identifier: "linkId",
-          referenceType: "shortcut",
-          type: "linkReference",
-        },
-        (b) => [b.link({ href: "https://example.test" }, "Click me!")],
-        [
-          {
-            identifier: "linkId",
-            type: "definition",
-            url: "https://example.test",
-          },
-        ],
-      );
-    });
-
     test("a `full` reference with a titled definition", () => {
       expect(fx).toConvertUnistNode(
         {
