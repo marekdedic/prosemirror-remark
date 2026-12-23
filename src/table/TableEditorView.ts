@@ -10,7 +10,6 @@ import {
 } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 
-import type { ControlField } from "../controls/ControlField";
 import type { BlockBox, PopoverBlock } from "../controls/popoverPosition";
 import type { Texts } from "../texts";
 
@@ -38,19 +37,21 @@ interface Control {
 
 export const tableEditorKey = new PluginKey("prosemirrorRemarkTableEditor");
 
-export class TableEditorView extends EditorPopover {
+export class TableEditorView extends EditorPopover<CellRect | null> {
   private readonly aligns: Array<{
     align: AlignType;
     button: HTMLButtonElement;
   }>;
   // In the order of the DOM, which the focus moves along
   private readonly controls: Array<Control> = [];
-  // The cells with the selection, as of the last render. Only kept up to date
-  // while the editor or the popover has the focus.
-  private rect: CellRect | null = null;
 
   public constructor(view: EditorView, texts: Texts) {
-    super(view, "prosemirror-remark-table-editor", texts.tableEditor);
+    super(
+      view,
+      "prosemirror-remark-table-editor",
+      texts.tableEditor,
+      (state) => (state === null ? null : cellRect(state)),
+    );
     this.dom.appendChild(
       this.buttonGroup("row", texts.tableRow, texts.tableRowAriaLabel, [
         this.button(
@@ -143,33 +144,21 @@ export class TableEditorView extends EditorPopover {
   // Above the table rather than the cell, clear of the link and image popovers
   // for its content
   protected anchor(state: EditorState): number {
-    return this.rect?.tablePos ?? state.selection.from;
+    return this.target?.tablePos ?? state.selection.from;
   }
 
   protected applies(): boolean {
-    return this.rect !== null;
+    return this.target !== null;
   }
 
   // The anchor is the table's top edge, so below it would cover the header
   // row. Over a tall table, it keeps the line being edited clear.
   protected override block(): PopoverBlock | undefined {
     const dom =
-      this.rect === null ? null : this.view.nodeDOM(this.rect.tablePos);
+      this.target === null ? null : this.view.nodeDOM(this.target.tablePos);
     return dom !== null && dom.nodeType === dom.ELEMENT_NODE
       ? { element: dom as Element, keepClear: this.headBox() }
       : undefined;
-  }
-
-  protected clearTarget(): void {
-    this.rect = null;
-  }
-
-  protected override fields(): Array<ControlField> {
-    return [];
-  }
-
-  protected findTarget(state: EditorState): void {
-    this.rect = cellRect(state);
   }
 
   protected firstControl(): HTMLButtonElement | null {
@@ -181,14 +170,6 @@ export class TableEditorView extends EditorPopover {
       button.disabled = false;
     }
     return button;
-  }
-
-  protected override forget(): void {
-    // Nothing is edited across transactions
-  }
-
-  protected override handleShortcut(): boolean {
-    return false;
   }
 
   protected loses(active: Element | null): boolean {
@@ -222,12 +203,12 @@ export class TableEditorView extends EditorPopover {
     for (const control of this.controls) {
       control.button.disabled = !this.enabled(control);
     }
-    const header = this.rect?.table.child(0);
+    const header = this.target?.table.child(0);
     for (const { align, button } of this.aligns) {
-      let pressed = this.rect !== null;
+      let pressed = this.target !== null;
       for (
-        let column = this.rect?.left ?? 0;
-        pressed && column < (this.rect?.right ?? 0);
+        let column = this.target?.left ?? 0;
+        pressed && column < (this.target?.right ?? 0);
         column++
       ) {
         pressed = header?.child(column).attrs["align"] === align;
@@ -237,7 +218,7 @@ export class TableEditorView extends EditorPopover {
   }
 
   protected showsUnfocused(): boolean {
-    return this.rect !== null;
+    return this.target !== null;
   }
 
   private button(
@@ -322,7 +303,7 @@ export class TableEditorView extends EditorPopover {
 
   private rightToLeft(): boolean {
     const dom =
-      this.rect === null ? null : this.view.nodeDOM(this.rect.tablePos);
+      this.target === null ? null : this.view.nodeDOM(this.target.tablePos);
     return dom !== null && isRightToLeft(dom);
   }
 }

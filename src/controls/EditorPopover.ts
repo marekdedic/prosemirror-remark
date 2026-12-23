@@ -15,21 +15,35 @@ import { PopoverStack } from "./PopoverStack";
 // A popover for editing what's at the selection, drawn by a plugin view right
 // after the editor. It shows while the editor or any of its popovers has the
 // focus and there's something to edit, and follows the selection.
-export abstract class EditorPopover implements PluginView {
+export abstract class EditorPopover<Target = unknown> implements PluginView {
   public readonly className: string;
   public readonly dom: HTMLElement;
   // The popover's name, shown while it's stacked with others
   public readonly heading: HTMLElement;
   public popoverFocused = false;
   protected destroyed = false;
+  // The text fields, in the order the arrow keys move along
+  protected fields: ReadonlyArray<ControlField> = [];
+  // What's at the selection, as of the last render. Only kept up to date while
+  // the editor or the popover has the focus.
+  protected target: Target;
   protected readonly view: EditorView;
+  private readonly find: (state: EditorState | null) => Target;
   private readonly stack: PopoverStack;
   // The state the target was found in, to find it only when the document or
   // the selection changes
   private targetState: EditorState | null = null;
 
-  protected constructor(view: EditorView, className: string, label: string) {
+  // `find` gets null for no target
+  protected constructor(
+    view: EditorView,
+    className: string,
+    label: string,
+    find: (state: EditorState | null) => Target,
+  ) {
     this.view = view;
+    this.find = find;
+    this.target = find(null);
     this.className = className;
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
@@ -89,7 +103,7 @@ export abstract class EditorPopover implements PluginView {
   // Once the popover doesn't have the focus
   public endEditing(): void {
     this.popoverFocused = false;
-    this.forget();
+    this.forget?.();
   }
 
   // Focuses the first control, with a field's text selected. Returns false if
@@ -108,7 +122,7 @@ export abstract class EditorPopover implements PluginView {
       return false;
     }
     if (!wasFocused) {
-      this.forget();
+      this.forget?.();
     }
     if ("select" in control) {
       control.select();
@@ -135,7 +149,7 @@ export abstract class EditorPopover implements PluginView {
       this.dom,
       this.anchor(this.view.state),
       this.className,
-      this.block(),
+      this.block?.(),
     );
   }
 
@@ -157,14 +171,7 @@ export abstract class EditorPopover implements PluginView {
   protected abstract applies(): boolean;
 
   // The block whose top edge the anchor is, if any, see measurePopover
-  protected abstract block(): PopoverBlock | undefined;
-
-  protected abstract clearTarget(): void;
-
-  // The text fields, in the order the arrow keys move along
-  protected abstract fields(): Array<ControlField>;
-
-  protected abstract findTarget(state: EditorState): void;
+  protected block?(): PopoverBlock | undefined;
 
   // The control `focus` focuses, if any can take the focus
   protected abstract firstControl():
@@ -172,18 +179,17 @@ export abstract class EditorPopover implements PluginView {
 
   // Ends editing from the popover. Called while updating, so it may only
   // dispatch after the update, as from a microtask.
-  protected abstract forget(): void;
+  protected forget?(): void;
 
   // For the fields' onKeyDown
-  protected handleFieldKeyDown(e: KeyboardEvent): void {
+  protected readonly handleFieldKeyDown = (e: KeyboardEvent): void => {
     switch (e.key) {
       case "ArrowDown":
       case "ArrowUp": {
-        const fields = this.fields();
-        const index = fields.findIndex(
+        const index = this.fields.findIndex(
           ({ input }) => input === e.currentTarget,
         );
-        const next = fields[index + (e.key === "ArrowDown" ? 1 : -1)] as
+        const next = this.fields[index + (e.key === "ArrowDown" ? 1 : -1)] as
           ControlField | undefined;
         if (next !== undefined && !next.input.disabled) {
           e.preventDefault();
@@ -198,9 +204,9 @@ export abstract class EditorPopover implements PluginView {
         break;
       default:
     }
-  }
+  };
 
-  protected abstract handleShortcut(e: KeyboardEvent): boolean;
+  protected handleShortcut?(e: KeyboardEvent): boolean;
 
   // Whether the focused control would stop being able to take the focus with
   // the target at the selection
@@ -231,7 +237,7 @@ export abstract class EditorPopover implements PluginView {
     if (isCompositionKey(e)) {
       return;
     }
-    if (this.handleShortcut(e)) {
+    if (this.handleShortcut?.(e) === true) {
       e.preventDefault();
     } else if (
       // Undo and redo go to the editor's history, not the field's own
@@ -259,14 +265,14 @@ export abstract class EditorPopover implements PluginView {
       if (active !== null && this.dom.contains(active)) {
         active.blur();
       }
-      this.clearTarget();
+      this.target = this.find(null);
       this.targetState = null;
       this.dom.hidden = true;
       return;
     }
     const changed = !this.isCurrent();
     if (changed) {
-      this.findTarget(state);
+      this.target = this.find(state);
       this.targetState = state;
     }
     // Where nothing can be edited, as after an undo has moved the selection
@@ -276,7 +282,7 @@ export abstract class EditorPopover implements PluginView {
     if (this.popoverFocused && !this.applies()) {
       queueMicrotask(() => {
         if (!this.destroyed && this.popoverFocused && !this.applies()) {
-          this.forget();
+          this.forget?.();
           this.view.focus();
         }
       });

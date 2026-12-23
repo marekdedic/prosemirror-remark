@@ -36,12 +36,8 @@ export const linkEditorKey = new PluginKey<TextRange | null>(
   "prosemirrorRemarkLinkEditor",
 );
 
-export class LinkEditorView extends EditorPopover {
+export class LinkEditorView extends EditorPopover<LinkAtSelection> {
   private readonly href: ControlField;
-  // The link at the selection, as of the last render, which runs on every
-  // update. Only kept up to date while the editor or the popover has the
-  // focus.
-  private link: LinkAtSelection = { applies: false, range: null };
   private readonly open: HTMLAnchorElement;
   // Whether the plugin state holds text this popover wrote while it has had
   // the focus
@@ -54,7 +50,9 @@ export class LinkEditorView extends EditorPopover {
   private readonly title: ControlField;
 
   public constructor(view: EditorView, texts: Texts) {
-    super(view, "prosemirror-remark-link-editor", texts.linkEditor);
+    super(view, "prosemirror-remark-link-editor", texts.linkEditor, (state) =>
+      state === null ? { applies: false, range: null } : linkAtSelection(state),
+    );
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
@@ -65,9 +63,7 @@ export class LinkEditorView extends EditorPopover {
         this.setLink({ href, title: this.currentTitle() }),
       current: (): string => this.currentHref(),
       label: texts.linkURL,
-      onKeyDown: (e): void => {
-        this.handleFieldKeyDown(e);
-      },
+      onKeyDown: this.handleFieldKeyDown,
       placeholder: texts.linkURLPlaceholder,
     });
     this.title = textField(view, {
@@ -76,16 +72,14 @@ export class LinkEditorView extends EditorPopover {
       // The href is kept as it is, including the null of an unresolved
       // reference, which the URL field shows as empty
       commit: (title): boolean =>
-        this.link.range !== null &&
+        this.target.range !== null &&
         this.setLink({
-          href: this.link.range.mark.attrs["href"] as string | null,
+          href: this.target.range.mark.attrs["href"] as string | null,
           title,
         }),
       current: (): string | null => this.currentTitle(),
       label: texts.linkTitle,
-      onKeyDown: (e): void => {
-        this.handleFieldKeyDown(e);
-      },
+      onKeyDown: this.handleFieldKeyDown,
       placeholder: texts.linkTitlePlaceholder,
     });
 
@@ -107,7 +101,7 @@ export class LinkEditorView extends EditorPopover {
       const inserted = own === null ? null : insertedLinkRange(state, own);
       const tr = removeLinkTransaction(
         state,
-        inserted === null ? this.link : { applies: true, range: inserted },
+        inserted === null ? this.target : { applies: true, range: inserted },
       );
       if (tr !== null && this.view.editable) {
         this.dispatchLink(tr, false, own !== null);
@@ -115,6 +109,7 @@ export class LinkEditorView extends EditorPopover {
       this.returnFocus();
     });
 
+    this.fields = [this.href, this.title];
     this.dom.appendChild(this.href.dom);
     this.dom.appendChild(this.title.dom);
     this.dom.appendChild(this.open);
@@ -124,28 +119,11 @@ export class LinkEditorView extends EditorPopover {
   }
 
   protected anchor(state: EditorState): number {
-    return this.link.range?.from ?? state.selection.from;
+    return this.target.range?.from ?? state.selection.from;
   }
 
   protected applies(): boolean {
-    return this.link.applies;
-  }
-
-  // Below the anchor's line
-  protected override block(): undefined {
-    return undefined;
-  }
-
-  protected clearTarget(): void {
-    this.link = { applies: false, range: null };
-  }
-
-  protected override fields(): Array<ControlField> {
-    return [this.href, this.title];
-  }
-
-  protected findTarget(state: EditorState): void {
-    this.link = linkAtSelection(state);
+    return this.target.applies;
   }
 
   protected firstControl(): HTMLInputElement {
@@ -154,12 +132,12 @@ export class LinkEditorView extends EditorPopover {
 
   // Ends editing from the popover: the text it wrote is no longer its own.
   // The plugin state is left to the next write, so that this needn't dispatch.
-  protected forget(): void {
+  protected override forget(): void {
     this.selectedText = false;
     this.ownsInserted = false;
   }
 
-  protected handleShortcut(e: KeyboardEvent): boolean {
+  protected override handleShortcut(e: KeyboardEvent): boolean {
     if (!isLinkKey(e)) {
       return false;
     }
@@ -169,7 +147,7 @@ export class LinkEditorView extends EditorPopover {
 
   protected loses(active: Element | null): boolean {
     return (
-      (active === this.title.input && this.link.range === null) ||
+      (active === this.title.input && this.target.range === null) ||
       (active === this.remove && !this.removable()) ||
       (active === this.open && this.openHref() === null)
     );
@@ -182,7 +160,7 @@ export class LinkEditorView extends EditorPopover {
     this.href.render();
     this.title.render();
     // A title needs a link, which only the URL field adds
-    this.title.input.disabled = this.link.range === null;
+    this.title.input.disabled = this.target.range === null;
   }
 
   protected override returnFocus(): void {
@@ -199,15 +177,15 @@ export class LinkEditorView extends EditorPopover {
   }
 
   protected showsUnfocused(): boolean {
-    return this.link.range !== null;
+    return this.target.range !== null;
   }
 
   private currentHref(): string {
-    return linkAttrs(this.link.range).href ?? "";
+    return linkAttrs(this.target.range).href ?? "";
   }
 
   private currentTitle(): string | null {
-    return linkAttrs(this.link.range).title;
+    return linkAttrs(this.target.range).title;
   }
 
   // With writes, the transaction wrote the href as text, which later edits
@@ -237,7 +215,7 @@ export class LinkEditorView extends EditorPopover {
   // The href "Open" links to, if any
   private openHref(): string | null {
     return openableHref(
-      linkAttrs(this.link.range).href,
+      linkAttrs(this.target.range).href,
       this.view.dom.ownerDocument.baseURI,
     );
   }
@@ -252,7 +230,7 @@ export class LinkEditorView extends EditorPopover {
   // Whether Remove has anything to remove, as removeLink, which removes the
   // links in a selection that isn't one link too
   private removable(): boolean {
-    return removeLinkTransaction(this.view.state, this.link) !== null;
+    return removeLinkTransaction(this.view.state, this.target) !== null;
   }
 
   private renderLinkControls(): void {
@@ -277,7 +255,7 @@ export class LinkEditorView extends EditorPopover {
         return true;
       }
     }
-    const set = setLinkTransaction(state, attrs, true, this.link);
+    const set = setLinkTransaction(state, attrs, true, this.target);
     if (set === null) {
       return false;
     }
