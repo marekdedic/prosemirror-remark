@@ -53,24 +53,26 @@ The adapter gives you everything the editor needs:
 - `schema()`: the ProseMirror schema with every node and mark the extensions provide.
 - `parse(markdown)`: turns a Markdown string into a ProseMirror document, here used for the initial content.
 - `serialize(doc)`: turns the editor's document back into Markdown, here logged on every change.
-- `plugins()`: every plugin the editor needs, in the right order: the extensions' [input rules and keyboard shortcuts](/reference/extensions), such as typing `## ` to start a heading or pressing `Mod-b` for bold, pasting plain text as Markdown, the [link editor](/reference/extensions#linkextension) and the [image editor](/reference/extensions#imageextension), and ProseMirror's base keymap. A keymap of your own goes before them.
-- `nodeViews()`: the extensions' node views, such as the field for editing a [code block's language](/reference/extensions#codeblockextension), the clickable checkboxes of [GFM task lists](/guide/gfm), or images that wait to load a new URL until it's typed.
+- `plugins()`: everything that makes the editor interactive, such as typing `## ` to start a heading, pressing `Mod-b` for bold, pasting Markdown, and [popovers for editing links and images](/reference/extensions#popover-editors). It includes ProseMirror's base keymap, so put a keymap of your own before it.
+- `nodeViews()`: interactive elements inside the document, such as the language field of code blocks and the checkboxes of [task lists](/guide/gfm#task-list-checkboxes).
+
+Undo and redo aren't included. Add them with `history()` from [`prosemirror-history`](https://github.com/ProseMirror/prosemirror-history) and a keymap for its commands.
 
 See the [prosemirror-unified API reference](https://marekdedic.github.io/prosemirror-unified/guide/api) for details on each method.
 
 ## Styling
 
-The editor renders plain HTML elements (`p`, `h1`–`h6`, `strong`, `ul`, …), so it looks like whatever your page's CSS makes those elements look like. You should also load ProseMirror's own stylesheet, `prosemirror-view/style/prosemirror.css`, as with any ProseMirror editor.
-
-Elements that need more than a plain tag, such as [code blocks](/reference/extensions#codeblockextension), [task list items](/guide/gfm#task-list-checkboxes) and the [link editor](/reference/extensions#linkextension), carry classes starting with `prosemirror-remark-` and `data-*` attributes for their state, but no inline styles. prosemirror-remark ships an optional stylesheet with sensible defaults for them:
+Load ProseMirror's own stylesheet and the default styles of prosemirror-remark:
 
 ```ts
+import "prosemirror-view/style/prosemirror.css";
 import "prosemirror-remark/style.css";
 ```
 
-Its rules use only these classes and are easy to override with your own CSS. You can also skip it and style the elements yourself.
+The second one is optional, but without it or your own CSS, the popovers show up as plain blocks below the editor. See [Styling the editor](/guide/styling) for how to change the styles.
 
 ## Next steps
 
-- [GitHub Flavored Markdown](/guide/gfm): add strikethrough, task lists and extended autolinks.
+- [GitHub Flavored Markdown](/guide/gfm): add strikethrough, tables, task lists and extended autolinks.
 - [Markdown output and limitations](/guide/markdown-output): what the Markdown from `serialize` looks like.
+- [Extensions](/reference/extensions): the keyboard shortcuts, and the commands for building a toolbar.

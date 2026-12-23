@@ -15,7 +15,7 @@ hero:
 
 features:
   - title: CommonMark and GFM
-    details: One extension gives you CommonMark; another adds GitHub Flavored Markdown strikethrough, task lists and extended autolinks.
+    details: One extension gives you CommonMark; another adds GitHub Flavored Markdown strikethrough, tables, task lists and extended autolinks.
   - title: Powered by remark
     details: Markdown is parsed and serialized by remark, so what comes out of the editor is clean, consistently formatted Markdown.
   - title: Pick what you need
