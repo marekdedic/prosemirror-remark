@@ -28,8 +28,8 @@ export class HTMLInlineExtension extends NodeExtension<Html> {
       parseDOM: [
         {
           // Anything else would be written out as Markdown
-          getAttrs: (dom: Node | string): false | { value: string } => {
-            const value = (dom as HTMLElement).textContent;
+          getAttrs: (dom: HTMLElement): false | { value: string } => {
+            const value = dom.textContent;
             return value.startsWith("<") && { value };
           },
           // Above InlineCodeExtension's `code`

@@ -35,8 +35,8 @@ export class HTMLBlockExtension extends NodeExtension<Html> {
       parseDOM: [
         {
           // Anything else would be written out as Markdown
-          getAttrs: (dom: Node | string): false | { value: string } => {
-            const text = (dom as HTMLElement).textContent;
+          getAttrs: (dom: HTMLElement): false | { value: string } => {
+            const text = dom.textContent;
             // Indented by 4 or more columns (any tab reaches column 4), it
             // would be indented code
             const value = /^ {0,3}</u.test(text)

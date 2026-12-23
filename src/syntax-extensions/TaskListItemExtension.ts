@@ -320,12 +320,10 @@ export class TaskListItemExtension extends NodeExtension<ListItem> {
       group: "list_item",
       parseDOM: [
         {
-          getAttrs: (dom: Node | string): false | { checked: boolean } => {
+          getAttrs: (dom: HTMLElement): false | { checked: boolean } => {
             // No instanceof check: the DOM may come from another window, e.g.
             // an iframe
-            const checkbox = (
-              dom as HTMLElement
-            ).querySelector<HTMLInputElement>(
+            const checkbox = dom.querySelector<HTMLInputElement>(
               ":scope > input[type=checkbox], :scope > span > input[type=checkbox]",
             );
             if (checkbox === null) {

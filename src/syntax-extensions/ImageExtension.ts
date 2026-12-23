@@ -75,15 +75,15 @@ export class ImageExtension extends NodeExtension<Image> {
       parseDOM: [
         {
           getAttrs: (
-            dom: Node | string,
+            dom: HTMLElement,
           ): {
             alt: string | null;
             src: string | null;
             title: string | null;
           } => ({
-            alt: (dom as HTMLElement).getAttribute("alt"),
-            src: (dom as HTMLElement).getAttribute("src"),
-            title: (dom as HTMLElement).getAttribute("title"),
+            alt: dom.getAttribute("alt"),
+            src: dom.getAttribute("src"),
+            title: dom.getAttribute("title"),
           }),
           tag: "img[src]",
         },

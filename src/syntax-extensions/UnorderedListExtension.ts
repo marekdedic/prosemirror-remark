@@ -61,8 +61,8 @@ export class UnorderedListExtension extends NodeExtension<List> {
       group: "block",
       parseDOM: [
         {
-          getAttrs: (dom: Node | string): { spread: boolean } => ({
-            spread: parseListSpread(dom as HTMLElement),
+          getAttrs: (dom: HTMLElement): { spread: boolean } => ({
+            spread: parseListSpread(dom),
           }),
           tag: "ul",
         },
