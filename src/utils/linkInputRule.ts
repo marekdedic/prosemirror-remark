@@ -9,7 +9,7 @@ import {
   type Node as ProseMirrorNode,
 } from "prosemirror-model";
 
-import { hasCodeMark, isCodeMarkType } from "./hasCodeMark";
+import { hasCodeMark, includesCodeMark } from "./hasCodeMark";
 import { normaliseTitle } from "./linkTransaction";
 import {
   markdownInlineAutolinkLiteralParser,
@@ -386,7 +386,7 @@ function textForParsing(textblock: ProseMirrorNode, to: number): string {
       text += "\n";
     } else if (!node.isText) {
       text += "\ufffc".repeat(length);
-    } else if (node.marks.some((mark) => isCodeMarkType(mark.type))) {
+    } else if (includesCodeMark(node.marks)) {
       text += "\u00a7".repeat(length);
     } else {
       text += (node.text ?? "").slice(0, length);

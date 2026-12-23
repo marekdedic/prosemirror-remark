@@ -1,11 +1,9 @@
-import type { Processor } from "unified";
-import type { Node as UnistNode } from "unist";
-
 import { Extension } from "prosemirror-unified";
 import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 
 import type { Texts } from "./texts";
+import type { UnifiedProcessor } from "./utils/UnifiedProcessor";
 
 import { BlockquoteExtension } from "./syntax-extensions/BlockquoteExtension";
 import { BoldExtension } from "./syntax-extensions/BoldExtension";
@@ -84,18 +82,12 @@ export class MarkdownExtension extends Extension {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(remarkParse).use(remarkStringify, {
       fences: true,
       listItemIndent: "one",
       rule: "-",
-    }) as unknown as Processor<
-      UnistNode,
-      UnistNode,
-      UnistNode,
-      UnistNode,
-      string
-    >;
+    }) as unknown as UnifiedProcessor;
   }
 }

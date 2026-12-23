@@ -185,18 +185,17 @@ export class CodeBlockExtension extends NodeExtension<Code> {
       marks: "",
       parseDOM: [
         {
-          getAttrs: (dom: Node | string): CodeBlockAttrs => {
-            const element = dom as HTMLElement;
-            const code = element.querySelector(":scope > code");
+          getAttrs: (dom: HTMLElement): CodeBlockAttrs => {
+            const code = dom.querySelector(":scope > code");
             // Never the lang attribute, which is the content's natural language
             const lang = [
-              element.getAttribute("data-language"),
-              element.getAttribute("data-lang"),
+              dom.getAttribute("data-language"),
+              dom.getAttribute("data-lang"),
               code?.getAttribute("data-lang"),
-              languageFromClass(element),
+              languageFromClass(dom),
               languageFromClass(code),
             ].find((candidate) => normaliseLanguage(candidate) !== null);
-            return codeBlockAttrs(lang, element.getAttribute("data-meta"));
+            return codeBlockAttrs(lang, dom.getAttribute("data-meta"));
           },
           preserveWhitespace: "full",
           tag: "pre",

@@ -7,14 +7,14 @@ import type {
   Schema,
   Slice,
 } from "prosemirror-model";
-import type { Processor } from "unified";
-import type { Node as UnistNode } from "unist";
 
 import { gfmTableFromMarkdown, gfmTableToMarkdown } from "mdast-util-gfm-table";
 import { gfmTable } from "micromark-extension-gfm-table";
 import { type Command, Plugin } from "prosemirror-state";
 import { tableEditing } from "prosemirror-tables";
 import { type Extension, NodeExtension } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { resolveTexts, type Texts } from "../texts";
 import { buildTable } from "../utils/buildTable";
@@ -163,8 +163,8 @@ export class TableExtension extends NodeExtension<Table> {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor
       .use(markTableHeaders)
       .use(unescapeTablePipes)

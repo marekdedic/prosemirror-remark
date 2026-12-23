@@ -1,7 +1,7 @@
 import { Fragment, type ResolvedPos, Slice } from "prosemirror-model";
 
 import { buildTable } from "./buildTable";
-import { isCodeMarkType } from "./hasCodeMark";
+import { includesCodeMark } from "./hasCodeMark";
 import { lineEndingGlobal } from "./lineEnding";
 import { tableDepth } from "./tableRole";
 
@@ -22,10 +22,7 @@ export function parseTabSeparated(
   isPlain: boolean,
 ): Slice | null {
   const inTable = tableDepth($context) !== null;
-  if (
-    (isPlain && !inTable) ||
-    $context.marks().some(({ type }) => isCodeMarkType(type))
-  ) {
+  if ((isPlain && !inTable) || includesCodeMark($context.marks())) {
     return null;
   }
   const rows = tabSeparatedRows(text);

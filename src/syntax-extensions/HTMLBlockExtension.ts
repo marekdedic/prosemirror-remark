@@ -5,7 +5,6 @@ import type {
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
-import type { Processor } from "unified";
 import type { Node as UnistNode } from "unist";
 
 import {
@@ -13,6 +12,8 @@ import {
   type Extension,
   NodeExtension,
 } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { isBlockHTML, markBlockHTML } from "../utils/blockHTML";
 import { ParagraphExtension } from "./ParagraphExtension";
@@ -35,8 +36,8 @@ export class HTMLBlockExtension extends NodeExtension<Html> {
       parseDOM: [
         {
           // Anything else would be written out as Markdown
-          getAttrs: (dom: Node | string): false | { value: string } => {
-            const text = (dom as HTMLElement).textContent;
+          getAttrs: (dom: HTMLElement): false | { value: string } => {
+            const text = dom.textContent;
             // Indented by 4 or more columns (any tab reaches column 4), it
             // would be indented code
             const value = /^ {0,3}</u.test(text)
@@ -66,8 +67,8 @@ export class HTMLBlockExtension extends NodeExtension<Html> {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(markBlockHTML);
   }
 

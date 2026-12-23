@@ -1,4 +1,8 @@
-import type { MarkType, Node as ProseMirrorNode } from "prosemirror-model";
+import type {
+  Mark,
+  MarkType,
+  Node as ProseMirrorNode,
+} from "prosemirror-model";
 
 // Whether content between from and to has a mark whose spec sets `code`
 export function hasCodeMark(
@@ -11,6 +15,10 @@ export function hasCodeMark(
   );
 }
 
-export function isCodeMarkType(type: MarkType): boolean {
+export function includesCodeMark(marks: ReadonlyArray<Mark>): boolean {
+  return marks.some((mark) => isCodeMarkType(mark.type));
+}
+
+function isCodeMarkType(type: MarkType): boolean {
   return Boolean(type.spec.code);
 }

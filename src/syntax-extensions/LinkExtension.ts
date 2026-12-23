@@ -93,13 +93,13 @@ export class LinkExtension extends MarkExtension<Link> {
       parseDOM: [
         {
           getAttrs: (
-            dom: Node | string,
+            dom: HTMLElement,
           ): {
             href: string | null;
             title: string | null;
           } => ({
-            href: (dom as HTMLElement).getAttribute("href"),
-            title: (dom as HTMLElement).getAttribute("title"),
+            href: dom.getAttribute("href"),
+            title: dom.getAttribute("title"),
           }),
           tag: "a[href]",
         },

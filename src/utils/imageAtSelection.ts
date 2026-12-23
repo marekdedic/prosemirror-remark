@@ -6,7 +6,7 @@ import type {
 
 import { type EditorState, NodeSelection } from "prosemirror-state";
 
-import { isCodeMarkType } from "./hasCodeMark";
+import { includesCodeMark } from "./hasCodeMark";
 
 export interface ImageAtSelection {
   // Whether an image can be set at the selection
@@ -42,7 +42,7 @@ export function imageAtSelection(state: EditorState): ImageAtSelection {
   return {
     applies:
       $from.parent.canReplaceWith($from.index(), $from.index(), type) &&
-      !marks.some((mark) => isCodeMarkType(mark.type)),
+      !includesCodeMark(marks),
     image: null,
   };
 }

@@ -12,7 +12,6 @@ import type {
   NodeViewConstructor,
   ViewMutationRecord,
 } from "prosemirror-view";
-import type { Processor } from "unified";
 import type { Node as UnistNode } from "unist";
 
 import {
@@ -26,6 +25,8 @@ import {
   EnterInputRule,
   NodeExtension,
 } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
 import { isAtEndOfTextblock } from "../utils/isAtEndOfTextblock";
@@ -320,12 +321,10 @@ export class TaskListItemExtension extends NodeExtension<ListItem> {
       group: "list_item",
       parseDOM: [
         {
-          getAttrs: (dom: Node | string): false | { checked: boolean } => {
+          getAttrs: (dom: HTMLElement): false | { checked: boolean } => {
             // No instanceof check: the DOM may come from another window, e.g.
             // an iframe
-            const checkbox = (
-              dom as HTMLElement
-            ).querySelector<HTMLInputElement>(
+            const checkbox = dom.querySelector<HTMLInputElement>(
               ":scope > input[type=checkbox], :scope > span > input[type=checkbox]",
             );
             if (checkbox === null) {
@@ -394,8 +393,8 @@ export class TaskListItemExtension extends NodeExtension<ListItem> {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(
       buildUnifiedExtension(
         [gfmTaskListItem()],

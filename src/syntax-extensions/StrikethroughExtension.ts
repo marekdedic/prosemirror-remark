@@ -6,8 +6,6 @@ import type {
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
-import type { Processor } from "unified";
-import type { Node as UnistNode } from "unist";
 
 import {
   gfmStrikethroughFromMarkdown,
@@ -15,6 +13,8 @@ import {
 } from "mdast-util-gfm-strikethrough";
 import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
 import { MarkExtension, MarkInputRule } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
@@ -63,8 +63,8 @@ export class StrikethroughExtension extends MarkExtension<Delete> {
   }
 
   public override unifiedInitializationHook(
-    processor: Processor<UnistNode, UnistNode, UnistNode, UnistNode, string>,
-  ): Processor<UnistNode, UnistNode, UnistNode, UnistNode, string> {
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
     return processor.use(
       buildUnifiedExtension(
         [gfmStrikethrough()],
