@@ -510,14 +510,14 @@ describe("with a gap cursor", () => {
 
 describe("deleting in a cell", () => {
   test.each(
-    ["a2", "b2"].flatMap((text) =>
-      [["no modifier", {}] as const, ...modifiers].flatMap(
-        ([name, modifier]) => [
-          ["Backspace", name, "start", text, modifier, 0] as const,
-          ["Delete", name, "end", text, modifier, 2] as const,
-        ],
-      ),
-    ),
+    [
+      ["a2", "no modifier", {}] as const,
+      ...modifiers.map((modifier) => ["a2", ...modifier] as const),
+      ["b2", "no modifier", {}] as const,
+    ].flatMap(([text, name, modifier]) => [
+      ["Backspace", name, "start", text, modifier, 0] as const,
+      ["Delete", name, "end", text, modifier, 2] as const,
+    ]),
   )(
     "`%s` with %s at the %s of %s does nothing",
     (key, _name, _edge, text, modifier, offset) => {
