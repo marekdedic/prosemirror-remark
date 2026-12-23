@@ -14,6 +14,7 @@ import type { Texts } from "../texts";
 import { EditorPopover } from "../controls/EditorPopover";
 import { textField, urlField } from "../controls/popoverFields";
 import { isLinkKey } from "../utils/keyboard";
+import { renderElement } from "../utils/renderElement";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { linkTextWritten } from "./linkHrefSync";
 import {
@@ -53,9 +54,6 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
     super(view, "prosemirror-remark-link-editor", texts.linkEditor, (state) =>
       state === null ? { applies: false, range: null } : linkAtSelection(state),
     );
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-
     this.href = urlField(view, {
       ariaLabel: texts.linkURLAriaLabel,
       className: "prosemirror-remark-link-editor-href",
@@ -83,16 +81,21 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
       placeholder: texts.linkTitlePlaceholder,
     });
 
-    this.open = doc.createElement("a");
-    this.open.setAttribute("class", "prosemirror-remark-link-editor-open");
-    this.open.setAttribute("target", "_blank");
-    this.open.setAttribute("rel", "noopener noreferrer");
-    this.open.textContent = texts.linkOpen;
+    this.open = renderElement(view, [
+      "a",
+      {
+        class: "prosemirror-remark-link-editor-open",
+        rel: "noopener noreferrer",
+        target: "_blank",
+      },
+      texts.linkOpen,
+    ]) as HTMLAnchorElement;
 
-    this.remove = doc.createElement("button");
-    this.remove.setAttribute("type", "button");
-    this.remove.setAttribute("class", "prosemirror-remark-link-editor-remove");
-    this.remove.textContent = texts.linkRemove;
+    this.remove = renderElement(view, [
+      "button",
+      { class: "prosemirror-remark-link-editor-remove", type: "button" },
+      texts.linkRemove,
+    ]) as HTMLButtonElement;
     // Text the popover inserted loses only its own link, not that of an
     // identical link it merged with
     this.remove.addEventListener("click", () => {
@@ -110,10 +113,7 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
     });
 
     this.fields = [this.href, this.title];
-    this.dom.appendChild(this.href.dom);
-    this.dom.appendChild(this.title.dom);
-    this.dom.appendChild(this.open);
-    this.dom.appendChild(this.remove);
+    this.dom.append(this.href.dom, this.title.dom, this.open, this.remove);
 
     this.render();
   }

@@ -16,6 +16,7 @@ import type { Texts } from "../texts";
 import { EditorPopover } from "../controls/EditorPopover";
 import { focusControlInput } from "../controls/nodeViewControl";
 import { isRightToLeft } from "../utils/isRightToLeft";
+import { renderElement } from "../utils/renderElement";
 import { uniqueId } from "../utils/uniqueId";
 import {
   addTableColumnAfter,
@@ -227,18 +228,18 @@ export class TableEditorView extends EditorPopover<CellRect | null> {
     ariaLabel: string | null,
     command: () => Command,
   ): HTMLButtonElement {
-    const button = this.view.dom.ownerDocument.createElement("button");
-    button.setAttribute("type", "button");
-    if (className !== null) {
-      button.setAttribute(
-        "class",
-        `prosemirror-remark-table-editor-${className}`,
-      );
-    }
-    if (ariaLabel !== null) {
-      button.setAttribute("aria-label", ariaLabel);
-    }
-    button.textContent = text;
+    const button = renderElement(this.view, [
+      "button",
+      {
+        "aria-label": ariaLabel,
+        class:
+          className === null
+            ? null
+            : `prosemirror-remark-table-editor-${className}`,
+        type: "button",
+      },
+      text,
+    ]) as HTMLButtonElement;
     button.addEventListener("click", () => {
       if (this.view.editable) {
         command()(this.view.state, this.view.dispatch, this.view);
@@ -256,27 +257,22 @@ export class TableEditorView extends EditorPopover<CellRect | null> {
     ariaLabel: string,
     buttons: Array<HTMLButtonElement>,
   ): HTMLElement {
-    // The editor may be in another window, e.g. an iframe
-    const doc = this.view.dom.ownerDocument;
-    const group = doc.createElement("span");
     const className = `prosemirror-remark-table-editor-${name}`;
-    group.setAttribute("class", className);
-    group.setAttribute("role", "group");
-    if (label === "") {
-      group.setAttribute("aria-label", ariaLabel);
-    } else {
-      const labelElement = doc.createElement("span");
-      const id = uniqueId(`${className}-label`);
-      labelElement.setAttribute("class", `${className}-label`);
-      labelElement.setAttribute("id", id);
-      labelElement.textContent = label;
-      group.setAttribute("aria-labelledby", id);
-      group.appendChild(labelElement);
-    }
-    for (const button of buttons) {
-      group.appendChild(button);
-    }
-    return group;
+    const id = uniqueId(`${className}-label`);
+    return renderElement(this.view, [
+      "span",
+      {
+        class: className,
+        role: "group",
+        ...(label === ""
+          ? { "aria-label": ariaLabel }
+          : { "aria-labelledby": id }),
+      },
+      ...(label === ""
+        ? []
+        : [["span", { class: `${className}-label`, id }, label]]),
+      ...buttons,
+    ]);
   }
 
   private enabled(control: Control): boolean {

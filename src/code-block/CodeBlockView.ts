@@ -1,11 +1,7 @@
 import type { Node as ProseMirrorNode } from "prosemirror-model";
-import type {
-  EditorView,
-  NodeView,
-  ViewMutationRecord,
-} from "prosemirror-view";
+import type { EditorView } from "prosemirror-view";
 
-import { Selection, TextSelection } from "prosemirror-state";
+import { type Selection, TextSelection } from "prosemirror-state";
 
 import type { Texts } from "../texts";
 
@@ -13,10 +9,12 @@ import {
   ControlField,
   type ControlFieldOptions,
 } from "../controls/ControlField";
+import { ControlNodeView } from "../controls/ControlNodeView";
 import { isBackwardKey, moveFromControl } from "../controls/nodeViewControl";
 import { isRightToLeft } from "../utils/isRightToLeft";
 import { isHistoryKey } from "../utils/keyboard";
 import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
+import { renderElement } from "../utils/renderElement";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import {
   type CodeBlockAttrs,
@@ -42,15 +40,12 @@ interface CodeBlockFieldOptions extends Omit<
   placeholder: string;
 }
 
-export class CodeBlockView implements NodeView {
+export class CodeBlockView extends ControlNodeView {
   public readonly contentDOM: HTMLElement;
   public readonly dom: HTMLElement;
-  private readonly getPos: () => number | undefined;
-  private readonly info: HTMLElement;
+  protected readonly control: HTMLElement;
   private readonly language: ControlField;
   private readonly meta: ControlField;
-  private node: ProseMirrorNode;
-  private readonly view: EditorView;
 
   public constructor(
     node: ProseMirrorNode,
@@ -58,10 +53,7 @@ export class CodeBlockView implements NodeView {
     getPos: () => number | undefined,
     texts: Texts,
   ) {
-    this.node = node;
-    this.view = view;
-    this.getPos = getPos;
-
+    super(node, view, getPos);
     this.language = this.field({
       ariaLabel: texts.codeBlockLanguageAriaLabel,
       attribute: "lang",
@@ -94,45 +86,41 @@ export class CodeBlockView implements NodeView {
       strip: trimMetaStart,
     });
 
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-    this.info = doc.createElement("div");
-    this.info.setAttribute("contenteditable", "false");
-    this.info.setAttribute("class", "prosemirror-remark-code-block-info");
-    this.info.appendChild(this.language.dom);
-    this.info.appendChild(this.meta.dom);
-
-    this.contentDOM = doc.createElement("code");
-
-    this.dom = doc.createElement("pre");
-    this.dom.setAttribute("class", "prosemirror-remark-code-block");
-    this.dom.appendChild(this.info);
-    this.dom.appendChild(this.contentDOM);
+    this.control = renderElement(view, [
+      "div",
+      { class: "prosemirror-remark-code-block-info", contenteditable: "false" },
+      this.language.dom,
+      this.meta.dom,
+    ]);
+    this.contentDOM = renderElement(view, ["code"]);
+    this.dom = renderElement(view, [
+      "pre",
+      { class: "prosemirror-remark-code-block" },
+      this.control,
+      this.contentDOM,
+    ]);
 
     this.render();
   }
 
-  public ignoreMutation(mutation: ViewMutationRecord): boolean {
-    return this.info.contains(mutation.target);
-  }
-
-  // No instanceof checks: in an iframe, events and nodes come from another
-  // window than the global classes
-  public stopEvent(event: Event): boolean {
+  public override stopEvent(event: Event): boolean {
     return (
-      this.info.contains(event.target as Node | null) &&
+      super.stopEvent(event) &&
       // Undo and redo go to the editor's history, not the field's own
       !(event.type === "keydown" && isHistoryKey(event as KeyboardEvent))
     );
   }
 
-  public update(node: ProseMirrorNode): boolean {
-    if (node.type !== this.node.type) {
-      return false;
+  protected render(): void {
+    const dom = domAttrs(nodeAttrs(this.node));
+    for (const [name, value] of Object.entries(dom.pre)) {
+      setOrRemoveAttribute(this.dom, name, value);
     }
-    this.node = node;
-    this.render();
-    return true;
+    for (const [name, value] of Object.entries(dom.code)) {
+      setOrRemoveAttribute(this.contentDOM, name, value);
+    }
+    this.language.render();
+    this.meta.render();
   }
 
   private field(options: CodeBlockFieldOptions): ControlField {
@@ -168,9 +156,7 @@ export class CodeBlockView implements NodeView {
     const { doc } = this.view.state;
     // Built only for the keys that move, not for every key typed in the field
     const toCode = (): Selection => TextSelection.create(doc, pos + 1);
-    // With nothing above, the field keeps the focus
-    const above = (): Selection | null =>
-      Selection.findFrom(doc.resolve(pos), -1);
+    const above = (): Selection | null => this.above(pos);
     const { selectionEnd, selectionStart, value } = field.input;
     switch (e.key) {
       case "ArrowDown":
@@ -192,7 +178,7 @@ export class CodeBlockView implements NodeView {
         if (!atEdge) {
           return;
         }
-        const backward = isBackwardKey(e.key, this.info);
+        const backward = isBackwardKey(e.key, this.control);
         if (field === this.language) {
           if (backward) {
             moveFromControl(this.view, e, above());
@@ -249,17 +235,5 @@ export class CodeBlockView implements NodeView {
     } else {
       moveFromControl(this.view, e, past());
     }
-  }
-
-  private render(): void {
-    const dom = domAttrs(nodeAttrs(this.node));
-    for (const [name, value] of Object.entries(dom.pre)) {
-      setOrRemoveAttribute(this.dom, name, value);
-    }
-    for (const [name, value] of Object.entries(dom.code)) {
-      setOrRemoveAttribute(this.contentDOM, name, value);
-    }
-    this.language.render();
-    this.meta.render();
   }
 }

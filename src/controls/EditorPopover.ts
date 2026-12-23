@@ -4,6 +4,7 @@ import type { EditorView } from "prosemirror-view";
 import type { ControlField } from "./ControlField";
 
 import { isCompositionKey, isHistoryKey } from "../utils/keyboard";
+import { renderElement } from "../utils/renderElement";
 import { focusControlInput } from "./nodeViewControl";
 import {
   type MeasuredPopover,
@@ -45,21 +46,17 @@ export abstract class EditorPopover<Target = unknown> implements PluginView {
     this.find = find;
     this.target = find(null);
     this.className = className;
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-
-    this.dom = doc.createElement("div");
-    this.dom.setAttribute("class", className);
-    this.dom.setAttribute("role", "group");
-    this.dom.setAttribute("aria-label", label);
-    this.dom.hidden = true;
-    this.heading = doc.createElement("span");
-    this.heading.setAttribute("class", `${className}-heading`);
     // The group's label already names it
-    this.heading.setAttribute("aria-hidden", "true");
-    this.heading.textContent = label;
-    this.heading.hidden = true;
-    this.dom.appendChild(this.heading);
+    this.heading = renderElement(view, [
+      "span",
+      { "aria-hidden": "true", class: `${className}-heading`, hidden: "" },
+      label,
+    ]);
+    this.dom = renderElement(view, [
+      "div",
+      { "aria-label": label, class: className, hidden: "", role: "group" },
+      this.heading,
+    ]);
     // Clicking a button or a link doesn't take the focus from the editor,
     // which would hide the popover before the click, as Safari doesn't focus
     // buttons
@@ -81,7 +78,7 @@ export abstract class EditorPopover<Target = unknown> implements PluginView {
       // the focus back to the field
       if (
         !this.dom.contains(e.relatedTarget as Node | null) &&
-        doc.hasFocus()
+        view.dom.ownerDocument.hasFocus()
       ) {
         this.endEditing();
         this.stack.focusMovesTo(e.relatedTarget as Node | null);

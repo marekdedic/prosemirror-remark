@@ -16,6 +16,7 @@ import { textField, urlField } from "../controls/popoverFields";
 import { openLinkEditor } from "../link/LinkExtension";
 import { linkAtSelection, linkAttrs } from "../link/linkRange";
 import { isLinkKey } from "../utils/keyboard";
+import { renderElement } from "../utils/renderElement";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { uniqueId } from "../utils/uniqueId";
 import {
@@ -62,9 +63,6 @@ export class ImageEditorView extends EditorPopover<ImageAtSelection> {
           ? { applies: false, image: null }
           : imageAtSelection(state),
     );
-    // The editor may be in another window, e.g. an iframe
-    const doc = view.dom.ownerDocument;
-
     this.src = urlField(view, {
       ariaLabel: texts.imageURLAriaLabel,
       className: "prosemirror-remark-image-editor-src",
@@ -76,7 +74,7 @@ export class ImageEditorView extends EditorPopover<ImageAtSelection> {
     });
     // Switching to another window leaves the field focused
     this.src.input.addEventListener("blur", () => {
-      if (doc.hasFocus()) {
+      if (view.dom.ownerDocument.hasFocus()) {
         this.loadSrc();
       }
     });
@@ -92,22 +90,14 @@ export class ImageEditorView extends EditorPopover<ImageAtSelection> {
     });
 
     this.linkedToText = texts.imageLinkedTo;
-    this.linkedTo = doc.createElement("span");
-    this.linkedTo.setAttribute(
-      "class",
-      "prosemirror-remark-image-editor-linked-to",
-    );
-    this.linkedTo.setAttribute(
-      "id",
-      uniqueId("prosemirror-remark-image-editor-linked-to"),
-    );
-    this.linkedTo.hidden = true;
+    const linkedToName = "prosemirror-remark-image-editor-linked-to";
+    this.linkedTo = renderElement(view, [
+      "span",
+      { class: linkedToName, hidden: "", id: uniqueId(linkedToName) },
+    ]);
 
     this.fields = [this.src, this.alt, this.title];
-    this.dom.appendChild(this.linkedTo);
-    this.dom.appendChild(this.src.dom);
-    this.dom.appendChild(this.alt.dom);
-    this.dom.appendChild(this.title.dom);
+    this.dom.append(this.linkedTo, this.src.dom, this.alt.dom, this.title.dom);
 
     // An image deferred by a popover this one replaces, as when the plugin
     // views are recreated, would otherwise keep its old src
