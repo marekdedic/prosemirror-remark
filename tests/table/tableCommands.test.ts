@@ -25,6 +25,7 @@ import {
   setTableColumnAlign,
 } from "../../src/table/TableExtension";
 import { createBuilders } from "../utils/fixture";
+import { posOf } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
@@ -72,16 +73,6 @@ function cells(source: ProseMirrorNode, from: string, to: string): Selection {
 
 function cellText(state: EditorState): string {
   return state.selection.$head.parent.textContent;
-}
-
-function posOf(source: ProseMirrorNode, text: string): number {
-  let found = -1;
-  source.descendants((node, pos) => {
-    if (node.isText && node.text === text) {
-      found = pos;
-    }
-  });
-  return found;
 }
 
 function run(

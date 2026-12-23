@@ -18,6 +18,7 @@ import {
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { type BuiltNode, createBuilders } from "../utils/fixture";
+import { posOf } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
@@ -77,16 +78,6 @@ function mount(node: ProseMirrorNode, select: Select): ProseMirrorEditor {
   });
   editor.setSelection(select(node));
   return editor;
-}
-
-function posOf(node: ProseMirrorNode, search: string): number {
-  let found = -1;
-  node.descendants((child, pos) => {
-    if (found === -1 && child.isText && child.text?.includes(search) === true) {
-      found = pos + child.text.indexOf(search);
-    }
-  });
-  return found;
 }
 
 function selectedText({ state }: ProseMirrorEditor): string {

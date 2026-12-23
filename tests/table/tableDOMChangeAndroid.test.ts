@@ -1,12 +1,14 @@
 // @vitest-environment-options { "userAgent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" }
 
-import { Plugin, TextSelection } from "prosemirror-state";
+import type { ProseMirrorEditor } from "vitest-prosemirror";
+
+import { TextSelection } from "prosemirror-state";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { expect, test } from "vitest";
-import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { createBuilders } from "../utils/fixture";
+import { mount } from "../utils/node-view";
 
 const pmu = new ProseMirrorUnified([
   new GFMExtension({ image: { editor: false } }),
@@ -23,26 +25,10 @@ async function changeDOM(
   caret: number,
   change: (cells: Array<HTMLElement>) => void,
 ): Promise<ProseMirrorEditor> {
-  let dom: HTMLElement | undefined;
-  const editor = renderProseMirror(doc, {
-    editorProps: {
-      plugins: [
-        ...pmu.plugins(),
-        new Plugin({
-          view: (editorView): Record<string, never> => {
-            dom = editorView.dom;
-            editorView.focus();
-            return {};
-          },
-        }),
-      ],
-    },
-  });
-  if (dom === undefined) {
-    throw new Error("The editor wasn't mounted");
-  }
+  const { editor, view } = mount(doc, { plugins: pmu.plugins() });
+  view.focus();
   editor.setSelection(TextSelection.create(editor.doc, caret));
-  change(Array.from(dom.querySelectorAll("th, td")));
+  change(Array.from(view.dom.querySelectorAll("th, td")));
   await wait(50);
   return editor;
 }

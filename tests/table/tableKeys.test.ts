@@ -1,5 +1,4 @@
 import type { Node as ProseMirrorNode } from "prosemirror-model";
-import type { EditorView } from "prosemirror-view";
 
 import { GapCursor, gapCursor } from "prosemirror-gapcursor";
 import {
@@ -11,12 +10,16 @@ import {
 import { CellSelection } from "prosemirror-tables";
 import { ProseMirrorUnified } from "prosemirror-unified";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { handleTableKey } from "../../src/table/tableKeys";
 import { type BuiltNode, createBuilders } from "../utils/fixture";
-import { pressKey } from "../utils/node-view";
+import {
+  type MountedEditor,
+  mount as mountEditor,
+  pressKey,
+} from "../utils/node-view";
+import { posOf } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([
   new GFMExtension({ image: { editor: false } }),
@@ -33,11 +36,6 @@ const imageDoc = b.doc(
   b.table(b.thr(b.th("a", b.img({ src: "a.png" })))),
   b.p(),
 );
-
-interface Mounted {
-  editor: ProseMirrorEditor;
-  view: EditorView;
-}
 
 function cellSelection(
   source: ProseMirrorNode,
@@ -58,54 +56,28 @@ function mount(
     plugins?: Array<Plugin>;
     pluginsAfter?: Array<Plugin>;
   } = {},
-): Mounted {
-  let view: EditorView | undefined;
-  const editor = renderProseMirror(source, {
-    editorProps: {
-      ...props,
-      plugins: [
-        ...(props.plugins ?? []),
-        ...pmu.plugins(),
-        ...pluginsAfter,
-        new Plugin({
-          view: (editorView): Record<string, never> => {
-            view = editorView;
-            return {};
-          },
-        }),
-      ],
-    },
+): MountedEditor {
+  const mounted = mountEditor(source, {
+    ...props,
+    plugins: [...(props.plugins ?? []), ...pmu.plugins(), ...pluginsAfter],
   });
-  editor.setSelection(
+  mounted.editor.setSelection(
     typeof selection === "number"
       ? TextSelection.create(source, selection)
       : selection,
   );
-  if (view === undefined) {
-    throw new Error("The editor wasn't mounted");
-  }
-  return { editor, view };
-}
-
-function posOf(source: ProseMirrorNode, text: string): number {
-  let found = -1;
-  source.descendants((node, pos) => {
-    if (node.isText && node.text === text) {
-      found = pos;
-    }
-  });
-  return found;
+  return mounted;
 }
 
 function press(
-  { view }: Mounted,
+  { view }: MountedEditor,
   key: string,
   modifiers?: KeyboardEventInit,
 ): boolean {
   return !pressKey(view.dom, key, modifiers);
 }
 
-function textBeforeCaret({ editor }: Mounted): string {
+function textBeforeCaret({ editor }: MountedEditor): string {
   const { $head } = editor.state.selection;
   return $head.parent.textContent.slice(0, $head.parentOffset);
 }
@@ -383,7 +355,7 @@ describe("arrow keys at a cell's edge", () => {
 });
 
 describe("`Shift`-arrow keys at a cell's edge", () => {
-  function selectedCells({ editor }: Mounted): [number, number] {
+  function selectedCells({ editor }: MountedEditor): [number, number] {
     const { selection } = editor.state;
     if (!(selection instanceof CellSelection)) {
       throw new Error("The selection isn't a cell selection");

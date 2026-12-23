@@ -6,16 +6,15 @@ import type {
 } from "prosemirror-model";
 import type { Node as UnistNode } from "unist";
 
-import { EditorState, Plugin, TextSelection } from "prosemirror-state";
+import { EditorState, TextSelection } from "prosemirror-state";
 import { NodeExtension, ProseMirrorUnified } from "prosemirror-unified";
 import { EditorView } from "prosemirror-view";
 import { expect, test } from "vitest";
-import { type ProseMirrorEditor, renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { innermostView } from "../../src/table/tableDOMChange";
 import { createBuilders } from "../utils/fixture";
-import { pressKey } from "../utils/node-view";
+import { mount, type MountedEditor, pressKey } from "../utils/node-view";
 
 class MentionExtension extends NodeExtension<UnistNode> {
   public override proseMirrorNodeName(): string {
@@ -63,11 +62,6 @@ const inB1 = 23;
 
 type Change = (cells: Array<HTMLElement>, root: HTMLElement) => void;
 
-interface Changed {
-  editor: ProseMirrorEditor;
-  view: EditorView;
-}
-
 interface ChangeOptions {
   anchor?: number;
   composing?: boolean;
@@ -90,24 +84,8 @@ async function changeDOM(
     source = doc,
     unified = pmu,
   }: ChangeOptions = {},
-): Promise<Changed> {
-  let view: EditorView | undefined;
-  const editor = renderProseMirror(source, {
-    editorProps: {
-      plugins: [
-        ...unified.plugins(),
-        new Plugin({
-          view: (editorView): Record<string, never> => {
-            view = editorView;
-            return {};
-          },
-        }),
-      ],
-    },
-  });
-  if (view === undefined) {
-    throw new Error("The editor wasn't mounted");
-  }
+): Promise<MountedEditor> {
+  const { editor, view } = mount(source, { plugins: unified.plugins() });
   view.focus();
   editor.setSelection(TextSelection.create(editor.doc, anchor, head));
   if (composing) {

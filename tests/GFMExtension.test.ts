@@ -10,7 +10,8 @@ import { setListSpread } from "../src/list/ListItemExtension";
 import { isLoosenessForced } from "../src/list/listSpread";
 import { openTableEditor } from "../src/table/TableExtension";
 import { type BuiltNode, createBuilders } from "./utils/fixture";
-import { enterImageUrl } from "./utils/node-view";
+import { enterImageUrl, typeInField } from "./utils/node-view";
+import { posOfNode } from "./utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
@@ -351,9 +352,7 @@ test("`Mod-k` edits a bare URL's URL, keeping its text", () => {
     .dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, ctrlKey: true, key: "k" }),
     );
-  const input = document.activeElement as HTMLInputElement;
-  input.value = "https://b.test";
-  input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  typeInField(document.activeElement as HTMLInputElement, "https://b.test");
 
   expect(pmu.serialize(editor.doc)).toBe(
     "see [https://a.test](https://b.test) now\n",
@@ -375,13 +374,7 @@ test("`Enter` on an image in a table cell edits it", () => {
     pmu.parse("| ![alt](i.png) |\n| --- |\n| b |\n"),
     { editorProps: { plugins: pmu.plugins() } },
   );
-  let pos = -1;
-  editor.doc.descendants((node, nodePos) => {
-    if (node.type.name === "image") {
-      pos = nodePos;
-    }
-  });
-  enterImageUrl(editor, pos, "b.png");
+  enterImageUrl(editor, posOfNode(editor.doc, "image"), "b.png");
 
   expect(pmu.serialize(editor.doc)).toContain("![alt](b.png)");
 });

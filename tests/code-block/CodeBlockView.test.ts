@@ -14,6 +14,7 @@ import {
   pasteText,
   pressKey,
   renderNodeView,
+  typeInField,
 } from "../utils/node-view";
 
 function fakeView(view: object): EditorView {
@@ -72,13 +73,11 @@ function render(
 }
 
 function typeLanguage(fx: NodeViewFixture, value: string): void {
-  input(fx).value = value;
-  input(fx).dispatchEvent(new InputEvent("input", { bubbles: true }));
+  typeInField(input(fx), value);
 }
 
 function typeMeta(fx: NodeViewFixture, value: string): void {
-  metaInput(fx).value = value;
-  metaInput(fx).dispatchEvent(new InputEvent("input", { bubbles: true }));
+  typeInField(metaInput(fx), value);
 }
 
 function typeText(

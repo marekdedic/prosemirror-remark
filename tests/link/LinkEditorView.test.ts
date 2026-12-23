@@ -10,43 +10,38 @@ import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
 import { LinkExtension, openLinkEditor } from "../../src/link/LinkExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
+  controlOf,
   type NodeViewFixture,
   pasteText,
+  popoverOf,
   pressKey,
   renderNodeView,
+  typeInField,
 } from "../utils/node-view";
 
-function control<T extends HTMLElement>(
-  fx: NodeViewFixture,
-  selector: string,
-  elementType: new () => T,
-): T {
-  const element = popover(fx).querySelector(selector);
-  if (!(element instanceof elementType)) {
-    throw new Error(`The popover has no ${selector}`);
-  }
-  return element;
-}
-
 function hrefInput(fx: NodeViewFixture): HTMLInputElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-link-editor-href > input",
     HTMLInputElement,
   );
 }
 
 function open(fx: NodeViewFixture): HTMLAnchorElement {
-  return control(fx, ".prosemirror-remark-link-editor-open", HTMLAnchorElement);
+  return controlOf(
+    popover(fx),
+    ".prosemirror-remark-link-editor-open",
+    HTMLAnchorElement,
+  );
 }
 
 function popover(fx: NodeViewFixture): HTMLElement {
-  return fx.view.dom.nextElementSibling as HTMLElement;
+  return popoverOf(fx, "link");
 }
 
 function removeButton(fx: NodeViewFixture): HTMLButtonElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-link-editor-remove",
     HTMLButtonElement,
   );
@@ -72,16 +67,11 @@ function selectionOf(view: EditorView): [number, number] {
 }
 
 function titleInput(fx: NodeViewFixture): HTMLInputElement {
-  return control(
-    fx,
+  return controlOf(
+    popover(fx),
     ".prosemirror-remark-link-editor-title > input",
     HTMLInputElement,
   );
-}
-
-function type(field: HTMLInputElement, value: string): void {
-  field.value = value;
-  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }
 
 describe("LinkEditorView", () => {
@@ -388,35 +378,35 @@ describe("LinkEditorView", () => {
   describe("editing a link", () => {
     test("changes the URL as it's typed", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("a [link](https://b.test) b");
     });
 
     test("changes the title as it's typed", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(titleInput(fx), "T");
+      typeInField(titleInput(fx), "T");
 
       expect(fx.markdown()).toBe('a [link](https://a.test "T") b');
     });
 
     test("removes an emptied title", () => {
       const fx = render('a [link](https://a.test "T") b\n', 5);
-      type(titleInput(fx), "");
+      typeInField(titleInput(fx), "");
 
       expect(fx.markdown()).toBe("a [link](https://a.test) b");
     });
 
     test("keeps a link with an emptied URL", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), "");
+      typeInField(hrefInput(fx), "");
 
       expect(fx.markdown()).toBe("a [link]() b");
     });
 
     test("keeps a typed trailing space in the field without saving it", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), "https://b.test ");
+      typeInField(hrefInput(fx), "https://b.test ");
 
       expect(hrefInput(fx).value).toBe("https://b.test ");
       expect(fx.markdown()).toBe("a [link](https://b.test) b");
@@ -424,7 +414,7 @@ describe("LinkEditorView", () => {
 
     test("removes leading whitespace from the URL", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), " https://b.test");
+      typeInField(hrefInput(fx), " https://b.test");
 
       expect(hrefInput(fx).value).toBe("https://b.test");
     });
@@ -447,7 +437,7 @@ describe("LinkEditorView", () => {
 
     test("keeps the text of a link whose text is its URL", () => {
       const fx = render("a <https://a.test> b\n", 5);
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("a [https://a.test](https://b.test) b");
     });
@@ -455,8 +445,8 @@ describe("LinkEditorView", () => {
     test("doesn't change the text of a selection as its URL is typed", () => {
       const fx = render("a README b\n", { anchor: 3, head: 9 });
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "README");
-      type(hrefInput(fx), "README.md");
+      typeInField(hrefInput(fx), "README");
+      typeInField(hrefInput(fx), "README.md");
 
       expect(fx.markdown()).toBe("a [README](README.md) b");
     });
@@ -464,15 +454,15 @@ describe("LinkEditorView", () => {
     test("inserts an email URL as its address", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "mailto:c");
-      type(hrefInput(fx), "mailto:c@d.test");
+      typeInField(hrefInput(fx), "mailto:c");
+      typeInField(hrefInput(fx), "mailto:c@d.test");
 
       expect(fx.markdown()).toBe("a <c@d.test> b");
     });
 
     test("changes only the title of a link whose text is its URL", () => {
       const fx = render("a <https://a.test> b\n", 5);
-      type(titleInput(fx), "T");
+      typeInField(titleInput(fx), "T");
 
       expect(fx.markdown()).toBe('a [https://a.test](https://a.test "T") b');
       expect(selectionOf(fx.view)).toStrictEqual([5, 5]);
@@ -484,7 +474,7 @@ describe("LinkEditorView", () => {
       fx.view.dispatch(
         fx.view.state.tr.addMark(3, 7, link.create({ href: null })),
       );
-      type(titleInput(fx), "T");
+      typeInField(titleInput(fx), "T");
 
       expect({ ...fx.view.state.doc.nodeAt(3)?.marks[0].attrs }).toStrictEqual({
         href: null,
@@ -494,7 +484,7 @@ describe("LinkEditorView", () => {
 
     test("updates the fields after an undo", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
       pressKey(hrefInput(fx), "z", { ctrlKey: true });
 
       expect(fx.markdown()).toBe("a [link](https://a.test) b");
@@ -503,7 +493,7 @@ describe("LinkEditorView", () => {
 
     test("undoes in the editor's history, not the field's", () => {
       const fx = render("a [link](https://a.test) b\n", 5);
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(pressKey(hrefInput(fx), "z", { ctrlKey: true })).toBe(false);
     });
@@ -532,12 +522,12 @@ describe("LinkEditorView", () => {
     test("adds the link over the selection on the first edit", () => {
       const fx = render("a link b\n", { anchor: 3, head: 7 });
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "h");
+      typeInField(hrefInput(fx), "h");
 
       expect(fx.markdown()).toBe("a [link](h) b");
       expect(selectionOf(fx.view)).toStrictEqual([3, 7]);
 
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
 
       expect(fx.markdown()).toBe("a [link](https://a.test) b");
     });
@@ -556,8 +546,8 @@ describe("LinkEditorView", () => {
     test("inserts the URL as a link at an empty caret", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "h");
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "h");
+      typeInField(hrefInput(fx), "https://a.test");
 
       expect(fx.markdown()).toBe("a <https://a.test> b");
     });
@@ -565,7 +555,7 @@ describe("LinkEditorView", () => {
     test("puts the caret after an inserted link when closed", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       pressKey(hrefInput(fx), "Enter");
 
       expect(fx.view.hasFocus()).toBe(true);
@@ -575,14 +565,14 @@ describe("LinkEditorView", () => {
     test("removes an inserted link when its URL is cleared, and keeps the focus", () => {
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "h");
-      type(hrefInput(fx), "");
+      typeInField(hrefInput(fx), "h");
+      typeInField(hrefInput(fx), "");
 
       expect(fx.markdown()).toBe("a  b");
       expect(popover(fx).hidden).toBe(false);
       expect(document.activeElement).toBe(hrefInput(fx));
 
-      type(hrefInput(fx), "x");
+      typeInField(hrefInput(fx), "x");
 
       expect(fx.markdown()).toBe("a [x](x) b");
     });
@@ -593,7 +583,7 @@ describe("LinkEditorView", () => {
 
       expect(titleInput(fx).disabled).toBe(true);
 
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
 
       expect(titleInput(fx).disabled).toBe(false);
     });
@@ -601,12 +591,12 @@ describe("LinkEditorView", () => {
     test("keeps changing an inserted URL that merged with an identical link", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.tes");
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.tes");
+      typeInField(hrefInput(fx), "https://a.test");
 
       expect(fx.markdown()).toBe("[xhttps://a.test](https://a.test) b");
 
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("[x](https://a.test)<https://b.test> b");
       expect(hrefInput(fx).value).toBe("https://b.test");
@@ -615,8 +605,8 @@ describe("LinkEditorView", () => {
     test("removes only an inserted URL that merged with an identical link", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
-      type(hrefInput(fx), "");
+      typeInField(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "");
 
       expect(fx.markdown()).toBe("[x](https://a.test) b");
       expect(document.activeElement).toBe(hrefInput(fx));
@@ -625,7 +615,7 @@ describe("LinkEditorView", () => {
     test("unlinks only an inserted URL that merged with an identical link", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       removeButton(fx).click();
 
       expect(fx.markdown()).toBe("[x](https://a.test)https://a.test b");
@@ -635,9 +625,9 @@ describe("LinkEditorView", () => {
     test("sets the title of only an inserted URL that merged with an identical link", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       pressKey(hrefInput(fx), "ArrowDown");
-      type(titleInput(fx), "T");
+      typeInField(titleInput(fx), "T");
 
       expect(fx.markdown()).toBe(
         '[x](https://a.test)[https://a.test](https://a.test "T") b',
@@ -647,7 +637,7 @@ describe("LinkEditorView", () => {
     test("keeps changing an inserted URL after switching windows", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
       hrefInput(fx).blur();
       hasFocus.mockRestore();
@@ -655,7 +645,7 @@ describe("LinkEditorView", () => {
       expect(popover(fx).hidden).toBe(false);
 
       hrefInput(fx).focus();
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("[x](https://a.test)<https://b.test> b");
     });
@@ -663,8 +653,8 @@ describe("LinkEditorView", () => {
     test("keeps changing an inserted URL that merged with an identical autolink", () => {
       const fx = render("<https://a.test> b\n", 15);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("<https://a.test><https://b.test> b");
     });
@@ -672,7 +662,7 @@ describe("LinkEditorView", () => {
     test("ends editing when the window is focused again elsewhere", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
       hrefInput(fx).blur();
       hasFocus.mockRestore();
@@ -697,11 +687,11 @@ describe("LinkEditorView", () => {
     test("edits the whole merged link once closed", () => {
       const fx = render("[x](https://a.test) b\n", 2);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       pressKey(hrefInput(fx), "Enter");
       fx.editor.setSelection(3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://b.test");
+      typeInField(hrefInput(fx), "https://b.test");
 
       expect(fx.markdown()).toBe("[xhttps://a.test](https://b.test) b");
     });
@@ -712,7 +702,7 @@ describe("LinkEditorView", () => {
 
       expect(titleInput(fx).disabled).toBe(true);
 
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
 
       expect(titleInput(fx).disabled).toBe(false);
     });
@@ -722,7 +712,7 @@ describe("LinkEditorView", () => {
 
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       pressKey(hrefInput(fx), "ArrowDown");
       pressKey(titleInput(fx), "z", { ctrlKey: true });
 
@@ -739,8 +729,8 @@ describe("LinkEditorView", () => {
     test("adds a link over a selection across paragraphs", () => {
       const fx = render("abc\n\ndef\n", { anchor: 2, head: 7 });
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "h");
-      type(hrefInput(fx), "htt");
+      typeInField(hrefInput(fx), "h");
+      typeInField(hrefInput(fx), "htt");
 
       expect(fx.markdown()).toBe("a[bc](htt)\n\n[d](htt)ef");
       expect(hrefInput(fx).value).toBe("htt");
@@ -960,7 +950,7 @@ describe("LinkEditorView", () => {
 
       const fx = render("a  b\n", 3);
       fx.editor.command(openLinkEditor());
-      type(hrefInput(fx), "https://a.test");
+      typeInField(hrefInput(fx), "https://a.test");
       removeButton(fx).focus();
       pressKey(removeButton(fx), "z", { ctrlKey: true });
       await Promise.resolve();

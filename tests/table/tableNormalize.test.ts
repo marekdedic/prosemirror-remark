@@ -23,6 +23,7 @@ import {
   createExtensionFixture,
   type TestBuilders,
 } from "../utils/fixture";
+import { posOf } from "../utils/position";
 
 const fx = createExtensionFixture(new TableExtension(), [
   new BlockquoteExtension(),
@@ -47,16 +48,6 @@ function createState(doc: ProseMirrorNode, selection?: Selection): EditorState {
 
 function fixed(state: EditorState): EditorState {
   return state.apply(state.tr.setSelection(state.selection));
-}
-
-function posOf(doc: ProseMirrorNode, text: string): number {
-  let found = -1;
-  doc.descendants((node, pos) => {
-    if (node.isText && node.text?.includes(text) === true) {
-      found = pos + node.text.indexOf(text);
-    }
-  });
-  return found;
 }
 
 function selectedCells({ selection }: EditorState): Array<string | undefined> {

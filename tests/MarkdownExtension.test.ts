@@ -7,7 +7,7 @@ import { openImageEditor } from "../src/image/ImageExtension";
 import { openLinkEditor } from "../src/link/LinkExtension";
 import { MarkdownExtension } from "../src/MarkdownExtension";
 import { createBuilders } from "./utils/fixture";
-import { enterImageUrl } from "./utils/node-view";
+import { enterImageUrl, typeInField } from "./utils/node-view";
 
 const pmu = new ProseMirrorUnified([new MarkdownExtension()]);
 const b = createBuilders(pmu.schema());
@@ -522,9 +522,7 @@ test("`Mod-k` edits an autolink's URL, keeping its text", () => {
     .dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, ctrlKey: true, key: "k" }),
     );
-  const input = document.activeElement as HTMLInputElement;
-  input.value = "https://b.test";
-  input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  typeInField(document.activeElement as HTMLInputElement, "https://b.test");
 
   expect(pmu.serialize(editor.doc)).toBe(
     "see [https://a.test](https://b.test) now\n",

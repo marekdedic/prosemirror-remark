@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { TableExtension } from "../../src/table/TableExtension";
 import { createExtensionFixture } from "../utils/fixture";
+import { posOf } from "../utils/position";
 
 const { b, pmu } = createExtensionFixture(
   new TableExtension({ editor: false }),
@@ -72,16 +73,6 @@ function mouse(
   );
 }
 
-function posOf(text: string): number {
-  let found = -1;
-  doc.descendants((node, pos) => {
-    if (node.isText && node.text?.includes(text) === true) {
-      found = pos + node.text.indexOf(text);
-    }
-  });
-  return found;
-}
-
 function selectedCells(target: EditorView): Array<string | undefined> {
   const { selection } = target.state;
   return selection instanceof CellSelection
@@ -106,82 +97,93 @@ function textRange(target: EditorView): [number, number] | null {
     : null;
 }
 
-const beforeEnd = posOf("before") + "before".length;
-const afterStart = posOf("after");
+const beforeEnd = posOf(doc, "before") + "before".length;
+const afterStart = posOf(doc, "after");
 
 describe("a drag from a cell", () => {
   test("down out of the table takes in the table and the text up to the pointer", () => {
-    const target = drag(posOf("a1"), posOf("after") + 2);
+    const target = drag(posOf(doc, "a1"), posOf(doc, "after") + 2);
 
     expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 2]);
   });
 
   test("up out of the table takes in the table and the text up to the pointer", () => {
-    const target = drag(posOf("b2"), posOf("before") + 2);
+    const target = drag(posOf(doc, "b2"), posOf(doc, "before") + 2);
 
-    expect(textRange(target)).toStrictEqual([afterStart, posOf("before") + 2]);
+    expect(textRange(target)).toStrictEqual([
+      afterStart,
+      posOf(doc, "before") + 2,
+    ]);
   });
 
   test("through other cells and out of the table takes in the table", () => {
-    const target = drag(posOf("a1"), posOf("b2"), posOf("after") + 2);
+    const target = drag(
+      posOf(doc, "a1"),
+      posOf(doc, "b2"),
+      posOf(doc, "after") + 2,
+    );
 
     expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 2]);
   });
 
   test("out of the table and back into it selects cells", () => {
-    const target = drag(posOf("a1"), posOf("after") + 2, posOf("b2"));
+    const target = drag(
+      posOf(doc, "a1"),
+      posOf(doc, "after") + 2,
+      posOf(doc, "b2"),
+    );
 
     expect(selectedCells(target)).toStrictEqual(["a1", "b2"]);
   });
 
   test("out of the table, back in and out again takes in the table", () => {
     const target = drag(
-      posOf("a1"),
-      posOf("after") + 2,
-      posOf("b2"),
-      posOf("after") + 3,
+      posOf(doc, "a1"),
+      posOf(doc, "after") + 2,
+      posOf(doc, "b2"),
+      posOf(doc, "after") + 3,
     );
 
     expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 3]);
   });
 
   test("past the editor's top takes in everything up to the document's start", () => {
-    const target = drag(posOf("b1"), above);
+    const target = drag(posOf(doc, "b1"), above);
 
     expect(textRange(target)).toStrictEqual([afterStart, 1]);
   });
 
   test("past the editor's bottom takes in everything up to the document's end", () => {
-    const target = drag(posOf("a2"), below);
+    const target = drag(posOf(doc, "a2"), below);
 
     expect(textRange(target)).toStrictEqual([beforeEnd, doc.content.size - 1]);
   });
 
   test("beside the table selects cells", () => {
     const target = mount();
-    mouse(target, "mousedown", posOf("a1"));
-    mouse(target, "mousemove", posOf("b2"), 500);
+    mouse(target, "mousedown", posOf(doc, "a1"));
+    mouse(target, "mousemove", posOf(doc, "b2"), 500);
 
     expect(selectedCells(target)).toStrictEqual(["a1", "b2"]);
   });
 
   test("within the table selects cells", () => {
-    const target = drag(posOf("a1"), posOf("b2"));
+    const target = drag(posOf(doc, "a1"), posOf(doc, "b2"));
 
     expect(selectedCells(target)).toStrictEqual(["a1", "b2"]);
   });
 
   test("keeps its selection after the button is released", () => {
-    const target = drag(posOf("a1"), posOf("after") + 2);
-    mouse(target, "mouseup", posOf("after") + 2);
+    const target = drag(posOf(doc, "a1"), posOf(doc, "after") + 2);
+    mouse(target, "mouseup", posOf(doc, "after") + 2);
 
     expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 2]);
   });
 
   test("doesn't change the selection after the button is released", () => {
-    const target = drag(posOf("a1"), posOf("b2"));
-    mouse(target, "mouseup", posOf("b2"));
-    mouse(target, "mousemove", posOf("after") + 2);
+    const target = drag(posOf(doc, "a1"), posOf(doc, "b2"));
+    mouse(target, "mouseup", posOf(doc, "b2"));
+    mouse(target, "mousemove", posOf(doc, "after") + 2);
 
     expect(selectedCells(target)).toStrictEqual(["a1", "b2"]);
   });
