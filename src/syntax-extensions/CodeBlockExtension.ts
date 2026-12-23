@@ -32,11 +32,11 @@ import {
   normaliseMeta,
 } from "../utils/codeBlockAttrs";
 import { codeBlockInputRules } from "../utils/codeBlockInput";
+import { focusCodeBlockField } from "../utils/focusCodeBlockField";
 import {
   findControlInput,
   leavesTextblockStart,
 } from "../utils/nodeViewControl";
-import { focusCodeBlockField } from "./CodeBlockField";
 import { CodeBlockView } from "./CodeBlockView";
 import { TextExtension } from "./TextExtension";
 

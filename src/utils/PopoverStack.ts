@@ -46,6 +46,15 @@ export class PopoverStack implements EventListenerObject {
     doc.addEventListener("scroll", this, { capture: true, passive: true });
   }
 
+  public static find(
+    view: EditorView,
+    className: string,
+  ): EditorPopover | undefined {
+    return stacks
+      .get(view)
+      ?.popovers.find((popover) => popover.className === className);
+  }
+
   public static forView(view: EditorView): PopoverStack {
     let stack = stacks.get(view);
     if (stack === undefined) {

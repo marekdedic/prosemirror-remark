@@ -10,6 +10,7 @@ import { Selection, TextSelection } from "prosemirror-state";
 import type { Texts } from "../texts";
 
 import {
+  type CodeBlockAttrs,
   domAttrs,
   infoWhitespace,
   infoWhitespaceGlobal,
@@ -18,20 +19,33 @@ import {
   normaliseMeta,
   trimMetaStart,
 } from "../utils/codeBlockAttrs";
+import { ControlField, type ControlFieldOptions } from "../utils/ControlField";
+import {
+  type CodeBlockFieldCaret,
+  focusCodeBlockField,
+} from "../utils/focusCodeBlockField";
 import { isRightToLeft } from "../utils/isRightToLeft";
 import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
 import { isHistoryKey } from "../utils/modShortcut";
 import { isBackwardKey, moveFromControl } from "../utils/nodeViewControl";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
-import { CodeBlockField, type CodeBlockFieldCaret } from "./CodeBlockField";
+
+interface CodeBlockFieldOptions extends Omit<
+  ControlFieldOptions,
+  "attributes" | "autosize" | "commit" | "current"
+> {
+  attribute: keyof CodeBlockAttrs;
+  normalise(value: string): string | null;
+  placeholder: string;
+}
 
 export class CodeBlockView implements NodeView {
   public readonly contentDOM: HTMLElement;
   public readonly dom: HTMLElement;
   private readonly getPos: () => number | undefined;
   private readonly info: HTMLElement;
-  private readonly language: CodeBlockField;
-  private readonly meta: CodeBlockField;
+  private readonly language: ControlField;
+  private readonly meta: ControlField;
   private node: ProseMirrorNode;
   private readonly view: EditorView;
 
@@ -45,11 +59,10 @@ export class CodeBlockView implements NodeView {
     this.view = view;
     this.getPos = getPos;
 
-    this.language = new CodeBlockField(node, view, getPos, {
+    this.language = this.field({
       ariaLabel: texts.codeBlockLanguageAriaLabel,
       attribute: "lang",
       className: "prosemirror-remark-code-block-language",
-      display: (current): string => nodeAttrs(current).lang ?? "",
       // Of typed text with whitespace (predictive text, autocomplete) or
       // pasted text only the first word is inserted
       filterInsertion: (data): string | null =>
@@ -63,13 +76,10 @@ export class CodeBlockView implements NodeView {
       placeholder: texts.codeBlockLanguagePlaceholder,
       strip: (value): string => value.replace(infoWhitespaceGlobal, ""),
     });
-    this.meta = new CodeBlockField(node, view, getPos, {
+    this.meta = this.field({
       ariaLabel: texts.codeBlockMetaAriaLabel,
       attribute: "meta",
       className: "prosemirror-remark-code-block-meta",
-      // An input can't show line endings, so they're shown as spaces
-      display: (current): string =>
-        (nodeAttrs(current).meta ?? "").replace(lineEndingGlobal, " "),
       filterInsertion: (data): string | null =>
         lineEnding.test(data) ? data.replace(lineEndingGlobal, " ") : null,
       label: texts.codeBlockMeta,
@@ -122,7 +132,32 @@ export class CodeBlockView implements NodeView {
     return true;
   }
 
-  private handleKeyDown(e: KeyboardEvent, field: CodeBlockField): void {
+  private field(options: CodeBlockFieldOptions): ControlField {
+    const { attribute, placeholder } = options;
+    return new ControlField(this.view, {
+      ...options,
+      attributes: { dir: "auto", placeholder, spellcheck: "false" },
+      autosize: true,
+      commit: (value): boolean => {
+        const pos = this.getPos();
+        if (pos === undefined) {
+          return false;
+        }
+        const updated = options.normalise(value);
+        if (updated !== nodeAttrs(this.node)[attribute]) {
+          this.view.dispatch(
+            this.view.state.tr.setNodeAttribute(pos, attribute, updated),
+          );
+        }
+        return true;
+      },
+      // An input can't show line endings, so they're shown as spaces
+      current: (): string =>
+        (nodeAttrs(this.node)[attribute] ?? "").replace(lineEndingGlobal, " "),
+    });
+  }
+
+  private handleKeyDown(e: KeyboardEvent, field: ControlField): void {
     const pos = this.getPos();
     if (pos === undefined) {
       return;
@@ -195,18 +230,18 @@ export class CodeBlockView implements NodeView {
       return false;
     }
     e.preventDefault();
-    this.meta.focus("start");
+    focusCodeBlockField(this.view, this.meta.input, "start");
     return true;
   }
 
   // A field the app hides can't take the focus, which then goes on past it
   private moveToField(
     e: KeyboardEvent,
-    field: CodeBlockField,
+    field: ControlField,
     caret: CodeBlockFieldCaret,
     past: () => Selection | null,
   ): void {
-    if (field.focus(caret)) {
+    if (focusCodeBlockField(this.view, field.input, caret)) {
       e.preventDefault();
     } else {
       moveFromControl(this.view, e, past());
@@ -221,7 +256,7 @@ export class CodeBlockView implements NodeView {
     for (const [name, value] of Object.entries(dom.code)) {
       setOrRemoveAttribute(this.contentDOM, name, value);
     }
-    this.language.render(this.node);
-    this.meta.render(this.node);
+    this.language.render();
+    this.meta.render();
   }
 }

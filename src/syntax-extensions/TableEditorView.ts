@@ -11,6 +11,7 @@ import {
 import { CellSelection } from "prosemirror-tables";
 
 import type { Texts } from "../texts";
+import type { ControlField } from "../utils/ControlField";
 import type { BlockBox, PopoverBlock } from "../utils/popoverPosition";
 
 import { EditorPopover } from "../utils/EditorPopover";
@@ -35,10 +36,7 @@ interface Control {
   command(): Command;
 }
 
-// The popover of each editor, for openTableEditor
-const tableEditors = new WeakMap<EditorView, TableEditorView>();
-
-const tableEditorKey = new PluginKey("prosemirrorRemarkTableEditor");
+export const tableEditorKey = new PluginKey("prosemirrorRemarkTableEditor");
 
 export class TableEditorView extends EditorPopover {
   private readonly aligns: Array<{
@@ -139,19 +137,7 @@ export class TableEditorView extends EditorPopover {
     });
     this.dom.appendChild(remove);
 
-    tableEditors.set(view, this);
     this.render();
-  }
-
-  public static forView(view: EditorView): TableEditorView | undefined {
-    return tableEditors.get(view);
-  }
-
-  public override destroy(): void {
-    if (tableEditors.get(this.view) === this) {
-      tableEditors.delete(this.view);
-    }
-    super.destroy();
   }
 
   // Above the table rather than the cell, clear of the link and image popovers
@@ -176,6 +162,10 @@ export class TableEditorView extends EditorPopover {
 
   protected clearTarget(): void {
     this.rect = null;
+  }
+
+  protected override fields(): Array<ControlField> {
+    return [];
   }
 
   protected findTarget(state: EditorState): void {
@@ -335,10 +325,6 @@ export class TableEditorView extends EditorPopover {
       this.rect === null ? null : this.view.nodeDOM(this.rect.tablePos);
     return dom !== null && isRightToLeft(dom);
   }
-}
-
-export function hasTableEditor(state: EditorState): boolean {
-  return tableEditorKey.get(state) !== undefined;
 }
 
 export function tableEditorPlugin(texts: Texts): Plugin {

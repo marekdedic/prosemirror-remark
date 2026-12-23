@@ -20,6 +20,7 @@ import { resolveTexts, type Texts } from "../texts";
 import { buildTable } from "../utils/buildTable";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
 import { displayWidth } from "../utils/displayWidth";
+import { openPopover } from "../utils/openPopover";
 import { tableAlignPlugin } from "../utils/tableAlign";
 import { keepCutCells } from "../utils/tableCut";
 import { tableParseRules } from "../utils/tableDOM";
@@ -37,11 +38,7 @@ import { cellRect } from "../utils/tableSelection";
 import { parseTabSeparated } from "../utils/tabSeparated";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TableCellExtension } from "./TableCellExtension";
-import {
-  hasTableEditor,
-  tableEditorPlugin,
-  TableEditorView,
-} from "./TableEditorView";
+import { tableEditorKey, tableEditorPlugin } from "./TableEditorView";
 import { TableHeaderExtension } from "./TableHeaderExtension";
 import { TableHeaderRowExtension } from "./TableHeaderRowExtension";
 import { TableRowExtension } from "./TableRowExtension";
@@ -214,17 +211,9 @@ export class TableExtension extends NodeExtension<Table> {
  * view, only whether the selection is in a table is checked, as menus do.
  */
 export function openTableEditor(): Command {
-  return (state, dispatch, view): boolean => {
-    if (cellRect(state) === null) {
-      return false;
-    }
-    if (view === undefined) {
-      return dispatch === undefined && hasTableEditor(state);
-    }
-    const editor = TableEditorView.forView(view);
-    if (!view.editable || editor === undefined) {
-      return false;
-    }
-    return dispatch === undefined || editor.focus();
-  };
+  return openPopover(
+    tableEditorKey,
+    "prosemirror-remark-table-editor",
+    (state) => cellRect(state) !== null,
+  );
 }

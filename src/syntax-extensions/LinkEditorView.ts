@@ -9,10 +9,9 @@ import {
 } from "prosemirror-state";
 
 import type { Texts } from "../texts";
+import type { ControlField } from "../utils/ControlField";
 
-import { ControlField } from "../utils/ControlField";
 import { EditorPopover } from "../utils/EditorPopover";
-import { lineEnding, lineEndingGlobal } from "../utils/lineEnding";
 import { linkTextWritten } from "../utils/linkHrefSync";
 import {
   insertedLinkRange,
@@ -23,22 +22,17 @@ import {
   type TextRange,
 } from "../utils/linkRange";
 import {
-  normaliseHref,
-  normaliseTitle,
   removeLinkTransaction,
   setInsertedLinkTransaction,
   setLinkTransaction,
-  stripTypedHref,
 } from "../utils/linkTransaction";
 import { isLinkKey } from "../utils/modShortcut";
 import { openableHref } from "../utils/openableHref";
+import { textField, urlField } from "../utils/popoverFields";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 
-// The popover of each editor, for openLinkEditor
-const linkEditors = new WeakMap<EditorView, LinkEditorView>();
-
 // The popover's plugin, whose state is the text it inserted
-const linkEditorKey = new PluginKey<TextRange | null>(
+export const linkEditorKey = new PluginKey<TextRange | null>(
   "prosemirrorRemarkLinkEditor",
 );
 
@@ -64,64 +58,35 @@ export class LinkEditorView extends EditorPopover {
     // The editor may be in another window, e.g. an iframe
     const doc = view.dom.ownerDocument;
 
-    this.href = new ControlField(view, {
+    this.href = urlField(view, {
       ariaLabel: texts.linkURLAriaLabel,
-      attributes: {
-        autocomplete: "off",
-        dir: "ltr",
-        inputmode: "url",
-        placeholder: texts.linkURLPlaceholder,
-        spellcheck: "false",
-      },
-      autosize: false,
       className: "prosemirror-remark-link-editor-href",
-      commit: (value): boolean =>
-        this.setLink({
-          href: normaliseHref(value),
-          title: this.currentTitle(),
-        }),
+      commit: (href): boolean =>
+        this.setLink({ href, title: this.currentTitle() }),
       current: (): string => this.currentHref(),
-      // Pasted text is trimmed whole, typed spaces are kept, as in a URL with
-      // spaces, and trimmed when committed
-      filterInsertion: (data, inputType): string | null =>
-        lineEnding.test(data) ||
-        (inputType === "insertFromPaste" && data !== data.trim())
-          ? normaliseHref(data)
-          : null,
       label: texts.linkURL,
       onKeyDown: (e): void => {
-        this.handleKeyDown(e, "href");
+        this.handleFieldKeyDown(e);
       },
-      shows: (value): boolean => normaliseHref(value) === this.currentHref(),
-      strip: stripTypedHref,
+      placeholder: texts.linkURLPlaceholder,
     });
-    this.title = new ControlField(view, {
+    this.title = textField(view, {
       ariaLabel: texts.linkTitleAriaLabel,
-      attributes: {
-        autocomplete: "off",
-        dir: "auto",
-        placeholder: texts.linkTitlePlaceholder,
-      },
-      autosize: false,
       className: "prosemirror-remark-link-editor-title",
       // The href is kept as it is, including the null of an unresolved
       // reference, which the URL field shows as empty
-      commit: (value): boolean =>
+      commit: (title): boolean =>
         this.link.range !== null &&
         this.setLink({
           href: this.link.range.mark.attrs["href"] as string | null,
-          title: normaliseTitle(value),
+          title,
         }),
-      // An input can't show line endings, so they're shown as spaces
-      current: (): string =>
-        this.currentTitle()?.replace(lineEndingGlobal, " ") ?? "",
-      filterInsertion: (data): string | null =>
-        lineEnding.test(data) ? data.replace(lineEndingGlobal, " ") : null,
+      current: (): string | null => this.currentTitle(),
       label: texts.linkTitle,
       onKeyDown: (e): void => {
-        this.handleKeyDown(e, "title");
+        this.handleFieldKeyDown(e);
       },
-      strip: (value): string => value,
+      placeholder: texts.linkTitlePlaceholder,
     });
 
     this.open = doc.createElement("a");
@@ -155,19 +120,7 @@ export class LinkEditorView extends EditorPopover {
     this.dom.appendChild(this.open);
     this.dom.appendChild(this.remove);
 
-    linkEditors.set(view, this);
     this.render();
-  }
-
-  public static forView(view: EditorView): LinkEditorView | undefined {
-    return linkEditors.get(view);
-  }
-
-  public override destroy(): void {
-    if (linkEditors.get(this.view) === this) {
-      linkEditors.delete(this.view);
-    }
-    super.destroy();
   }
 
   protected anchor(state: EditorState): number {
@@ -185,6 +138,10 @@ export class LinkEditorView extends EditorPopover {
 
   protected clearTarget(): void {
     this.link = { applies: false, range: null };
+  }
+
+  protected override fields(): Array<ControlField> {
+    return [this.href, this.title];
   }
 
   protected findTarget(state: EditorState): void {
@@ -277,29 +234,6 @@ export class LinkEditorView extends EditorPopover {
     this.view.dispatch(tr);
   }
 
-  private handleKeyDown(e: KeyboardEvent, field: "href" | "title"): void {
-    switch (e.key) {
-      case "ArrowDown":
-        if (field === "href" && !this.title.input.disabled) {
-          e.preventDefault();
-          this.title.input.focus();
-        }
-        break;
-      case "ArrowUp":
-        if (field === "title") {
-          e.preventDefault();
-          this.href.input.focus();
-        }
-        break;
-      case "Enter":
-      case "Escape":
-        e.preventDefault();
-        this.returnFocus();
-        break;
-      default:
-    }
-  }
-
   // The href "Open" links to, if any
   private openHref(): string | null {
     return openableHref(
@@ -350,10 +284,6 @@ export class LinkEditorView extends EditorPopover {
     this.dispatchLink(set.tr, set.writesText, own !== null);
     return true;
   }
-}
-
-export function hasLinkEditor(state: EditorState): boolean {
-  return linkEditorKey.get(state) !== undefined;
 }
 
 // The popover, with the text it inserted as a link's href while it has the

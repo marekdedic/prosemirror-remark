@@ -21,10 +21,12 @@ import {
 
 import { resolveTexts, type Texts } from "../texts";
 import { imageAtSelection } from "../utils/imageAtSelection";
-import { hasImageEditor } from "../utils/imageEditorState";
+import { imageEditorKey } from "../utils/imageEditorState";
 import { setImageTransaction } from "../utils/imageTransaction";
 import { normaliseHref, normaliseTitle } from "../utils/linkTransaction";
-import { imageEditorPlugin, ImageEditorView } from "./ImageEditorView";
+import { openPopover } from "../utils/openPopover";
+import { PopoverStack } from "../utils/PopoverStack";
+import { imageEditorPlugin } from "./ImageEditorView";
 import { ImageView } from "./ImageView";
 import { ParagraphExtension } from "./ParagraphExtension";
 
@@ -144,19 +146,11 @@ export class ImageExtension extends NodeExtension<Image> {
  * whether an image can be set is checked, as menus do.
  */
 export function openImageEditor(): Command {
-  return (state, dispatch, view): boolean => {
-    if (!imageAtSelection(state).applies) {
-      return false;
-    }
-    if (view === undefined) {
-      return dispatch === undefined && hasImageEditor(state);
-    }
-    const editor = ImageEditorView.forView(view);
-    if (!view.editable || editor === undefined) {
-      return false;
-    }
-    return dispatch === undefined || editor.focus();
-  };
+  return openPopover(
+    imageEditorKey,
+    "prosemirror-remark-image-editor",
+    (state) => imageAtSelection(state).applies,
+  );
 }
 
 /**
@@ -196,7 +190,7 @@ function editSelectedImage(
     return false;
   }
   if (dispatch !== undefined && view !== undefined) {
-    ImageEditorView.forView(view)?.focus();
+    PopoverStack.find(view, "prosemirror-remark-image-editor")?.focus();
   }
   return true;
 }
