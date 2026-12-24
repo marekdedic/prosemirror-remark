@@ -5,6 +5,7 @@ import type { ControlField } from "./ControlField";
 
 import { isCompositionKey, isHistoryKey } from "../utils/keyboard";
 import { renderElement } from "../utils/renderElement";
+import { runInMicrotask } from "../utils/runInMicrotask";
 import { focusControlInput } from "./nodeViewControl";
 import {
   type MeasuredPopover,
@@ -277,7 +278,7 @@ export abstract class EditorPopover<Target = unknown> implements PluginView {
     // the update, which this may be part of, so that other views don't see the
     // focus move in the middle of it.
     if (this.popoverFocused && !this.applies()) {
-      queueMicrotask(() => {
+      runInMicrotask(() => {
         if (!this.destroyed && this.popoverFocused && !this.applies()) {
           this.forget?.();
           this.view.focus();
@@ -296,7 +297,7 @@ export abstract class EditorPopover<Target = unknown> implements PluginView {
     // the controls change after.
     if (this.loses(this.view.root.activeElement)) {
       this.targetState = null;
-      queueMicrotask(() => {
+      runInMicrotask(() => {
         const active = this.view.root.activeElement as HTMLElement | null;
         // Where no other control can take it, the focus is dropped, so that
         // this isn't repeated
