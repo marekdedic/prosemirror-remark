@@ -58,7 +58,7 @@ describe("HorizontalRuleExtension", () => {
         (b) => [b.p("abc<cursor>def")],
         "cursor",
         "{Mod-_}",
-        (b) => [b.p("abc"), b.hr(), b.p("def")],
+        (b) => [b.p("abc"), b.hr(), b.p("<cursor>def")],
         "abc\n\n---\n\ndef",
       );
     });
@@ -68,7 +68,7 @@ describe("HorizontalRuleExtension", () => {
         (b) => [b.p("ab<from>cd<to>ef")],
         { anchor: "from", head: "to" },
         "{Mod-_}",
-        (b) => [b.p("ab"), b.hr(), b.p("ef")],
+        (b) => [b.p("ab"), b.hr(), b.p("<cursor>ef")],
         "ab\n\n---\n\nef",
       );
     });
@@ -97,7 +97,7 @@ describe("HorizontalRuleExtension", () => {
       (b) => [b.p("a"), b.code_block("b"), b.p("c")],
       (doc) => NodeSelection.create(doc, 3),
       "{Mod-_}",
-      (b) => [b.p("a"), b.hr(), b.p("c")],
+      (b) => [b.p("a"), b.hr(), b.p("<cursor>c")],
       "a\n\n---\n\nc",
     );
   });
@@ -111,7 +111,11 @@ describe("HorizontalRuleExtension", () => {
       ["  ***{Enter}"],
       ["   ***{Enter}"],
     ])("matches %j", (input) => {
-      expect(fx).toTransformBlockInput(input, (b) => [b.hr(), b.p()], "---");
+      expect(fx).toTransformBlockInput(
+        input,
+        (b) => [b.hr(), b.p("<cursor>")],
+        "---",
+      );
     });
 
     test("the cursor moves to the paragraph after the rule", () => {
@@ -127,7 +131,7 @@ describe("HorizontalRuleExtension", () => {
         (b) => [b.p("---<cursor>a")],
         "cursor",
         "{Enter}",
-        (b) => [b.p("---"), b.p("a")],
+        (b) => [b.p("---"), b.p("<cursor>a")],
         "\\---\n\na",
       );
     });
@@ -135,7 +139,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `*-*`", () => {
       expect(fx).toTransformBlockInput(
         "*-*{Enter}",
-        (b) => [b.p(b.em("-")), b.p()],
+        (b) => [b.p(b.em("-")), b.p("<cursor>")],
         "*-*",
       );
     });
@@ -143,7 +147,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `*_*`", () => {
       expect(fx).toTransformBlockInput(
         "*_*{Enter}",
-        (b) => [b.p(b.em("_")), b.p()],
+        (b) => [b.p(b.em("_")), b.p("<cursor>")],
         "*\\_*",
       );
     });
@@ -151,7 +155,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `* **`", () => {
       expect(fx).toTransformBlockInput(
         "* **{Enter}",
-        (b) => [b.p("* **"), b.p()],
+        (b) => [b.p("* **"), b.p("<cursor>")],
         "\\* \\*\\*",
       );
     });
@@ -159,7 +163,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `** *`", () => {
       expect(fx).toTransformBlockInput(
         "** *{Enter}",
-        (b) => [b.p("** *"), b.p()],
+        (b) => [b.p("** *"), b.p("<cursor>")],
         "\\*\\* \\*",
       );
     });
@@ -167,7 +171,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `a***`", () => {
       expect(fx).toTransformBlockInput(
         "a***{Enter}",
-        (b) => [b.p("a***"), b.p()],
+        (b) => [b.p("a***"), b.p("<cursor>")],
         "a\\*\\*\\*",
       );
     });
@@ -175,7 +179,7 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `***bold italic***`", () => {
       expect(fx).toTransformBlockInput(
         "***bold italic***",
-        (b) => [b.p(b.strong("*bold italic"), "*")],
+        (b) => [b.p(b.strong("*bold italic"), "*<cursor>")],
         "**\\*bold italic**\\*",
       );
     });

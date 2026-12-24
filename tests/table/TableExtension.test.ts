@@ -504,7 +504,7 @@ describe("TableExtension", () => {
           b.p("x"),
           b.table(
             b.thr(b.th("a"), b.th("b"), b.th(b.img({ src: "i.png" }))),
-            b.tr(b.td(), b.td(), b.td()),
+            b.tr(b.td("<cursor>"), b.td(), b.td()),
           ),
           b.p(),
         ],
@@ -517,7 +517,11 @@ describe("TableExtension", () => {
         (b) => [b.p("x"), b.p("||<cursor>"), b.p("y")],
         "cursor",
         "{Enter}",
-        (b) => [b.p("x"), b.table(b.thr(b.th()), b.tr(b.td())), b.p("y")],
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th()), b.tr(b.td("<cursor>"))),
+          b.p("y"),
+        ],
         "x\n\n|   |\n| - |\n|   |\n\ny",
       );
     });
@@ -531,7 +535,7 @@ describe("TableExtension", () => {
           b.p("x"),
           b.table(
             b.thr(b.th(b.code("a | b")), b.th("c")),
-            b.tr(b.td(), b.td()),
+            b.tr(b.td("<cursor>"), b.td()),
           ),
           b.p(),
         ],
@@ -551,7 +555,7 @@ describe("TableExtension", () => {
           b.p("x"),
           b.table(
             b.thr(b.th(b.code(" a ")), b.th(b.code(" "))),
-            b.tr(b.td(), b.td()),
+            b.tr(b.td("<cursor>"), b.td()),
           ),
           b.p(),
         ],
@@ -563,19 +567,25 @@ describe("TableExtension", () => {
       [
         "no leading pipe",
         (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |<cursor>")],
-        (b: TestBuilders): Array<BuiltNode> => [b.p("a | b |"), b.p()],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("a | b |"),
+          b.p("<cursor>"),
+        ],
         "a | b |",
       ],
       [
         "no trailing pipe",
         (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b<cursor>")],
-        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b"), b.p()],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a | b"),
+          b.p("<cursor>"),
+        ],
         "\\| a | b",
       ],
       [
         "a single pipe",
         (b: TestBuilders): Array<BuiltNode> => [b.p("|<cursor>")],
-        (b: TestBuilders): Array<BuiltNode> => [b.p("|"), b.p()],
+        (b: TestBuilders): Array<BuiltNode> => [b.p("|"), b.p("<cursor>")],
         "|",
       ],
       [
@@ -585,7 +595,7 @@ describe("TableExtension", () => {
         ],
         (b: TestBuilders): Array<BuiltNode> => [
           b.p(b.code("|"), " a |"),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "`|` a |",
       ],
@@ -596,7 +606,7 @@ describe("TableExtension", () => {
         ],
         (b: TestBuilders): Array<BuiltNode> => [
           b.p("| a ", b.code("|")),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "\\| a `|`",
       ],
@@ -607,7 +617,7 @@ describe("TableExtension", () => {
         ],
         (b: TestBuilders): Array<BuiltNode> => [
           b.p("| a |", b.br(), "| b |"),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "\\| a |\\\n\\| b |",
       ],
@@ -618,7 +628,7 @@ describe("TableExtension", () => {
         ],
         (b: TestBuilders): Array<BuiltNode> => [
           b.p(b.code(" "), " | a |"),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "` ` | a |",
       ],
@@ -629,14 +639,17 @@ describe("TableExtension", () => {
         ],
         (b: TestBuilders): Array<BuiltNode> => [
           b.p("| a | ", b.code(" ")),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "\\| a | ` `",
       ],
       [
         "the caret mid-line",
         (b: TestBuilders): Array<BuiltNode> => [b.p("| a <cursor>| b |")],
-        (b: TestBuilders): Array<BuiltNode> => [b.p("| a "), b.p("| b |")],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a "),
+          b.p("<cursor>| b |"),
+        ],
         "\\| a&#x20;\n\n\\| b |",
       ],
     ])("`Enter` with %s splits the paragraph", (_, before, after, markdown) => {
@@ -648,7 +661,11 @@ describe("TableExtension", () => {
         (b) => [b.p("x"), b.p("| a |<cursor>")],
         "cursor",
         "\n",
-        (b) => [b.p("x"), b.table(b.thr(b.th("a")), b.tr(b.td())), b.p()],
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(b.th("a")), b.tr(b.td("<cursor>"))),
+          b.p(),
+        ],
         "x\n\n| a |\n| - |\n|   |",
       );
     });
@@ -690,7 +707,7 @@ describe("TableExtension", () => {
         "{Enter}",
         (b) => [
           b.p(),
-          b.ul(b.li(b.table(b.thr(b.th("a")), b.tr(b.td())))),
+          b.ul(b.li(b.table(b.thr(b.th("a")), b.tr(b.td("<cursor>"))))),
           b.p(),
         ],
         "* | a |\n  | - |\n  |   |",

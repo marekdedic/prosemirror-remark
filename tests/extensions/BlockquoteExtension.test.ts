@@ -43,7 +43,7 @@ describe("BlockquoteExtension", () => {
         (b) => [b.p()],
         "start",
         "{Mod->}",
-        (b) => [b.blockquote(b.p())],
+        (b) => [b.blockquote(b.p("<cursor>"))],
         ">",
       );
     });
@@ -53,7 +53,7 @@ describe("BlockquoteExtension", () => {
         (b) => [b.p("ab<cursor>cd")],
         "cursor",
         "{Mod->}",
-        (b) => [b.blockquote(b.p("abcd"))],
+        (b) => [b.blockquote(b.p("ab<cursor>cd"))],
         "> abcd",
       );
     });
@@ -63,7 +63,7 @@ describe("BlockquoteExtension", () => {
         (b) => [b.p("<from>ab<to>cd")],
         { anchor: "from", head: "to" },
         "{Mod->}",
-        (b) => [b.blockquote(b.p("abcd"))],
+        (b) => [b.blockquote(b.p("<anchor>ab<head>cd"))],
         "> abcd",
       );
     });
@@ -88,7 +88,7 @@ describe("BlockquoteExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         ">{Enter}",
-        (b) => [b.p(">"), b.p()],
+        (b) => [b.p(">"), b.p("<cursor>")],
         "\\>",
       );
     });
@@ -98,7 +98,7 @@ describe("BlockquoteExtension", () => {
         (b) => [b.p(b.code(">"), "<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p(b.code(">"), " ")],
+        (b) => [b.p(b.code(">"), " <cursor>")],
         "`>`&#x20;",
       );
     });

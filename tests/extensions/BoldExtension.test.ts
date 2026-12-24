@@ -72,7 +72,7 @@ describe("BoldExtension", () => {
         (b) => [b.p("ab<from>cd<to>ef")],
         { anchor: "from", head: "to" },
         key,
-        (b) => [b.p("ab", b.strong("cd"), "ef")],
+        (b) => [b.p("ab<anchor>", b.strong("cd"), "<head>ef")],
         "ab**cd**ef",
       );
     });

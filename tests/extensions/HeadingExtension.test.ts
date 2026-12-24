@@ -98,7 +98,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: from }, "Hello")],
         "start",
         "#",
-        (b) => [b.heading({ level: to }, "Hello")],
+        (b) => [b.heading({ level: to }, "<cursor>Hello")],
         `${"#".repeat(to)} Hello`,
       );
     });
@@ -108,7 +108,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: 6 }, "Hello")],
         "start",
         "#",
-        (b) => [b.heading({ level: 6 }, "#Hello")],
+        (b) => [b.heading({ level: 6 }, "#<cursor>Hello")],
         "###### #Hello",
       );
     });
@@ -120,7 +120,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: 2 }, "Hello")],
         "start",
         "{Shift-Tab}",
-        (b) => [b.heading({ level: 1 }, "Hello")],
+        (b) => [b.heading({ level: 1 }, "<cursor>Hello")],
         "# Hello",
       );
     });
@@ -130,7 +130,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: 1 }, "Hello")],
         "start",
         "{Shift-Tab}",
-        (b) => [b.p("Hello")],
+        (b) => [b.p("<cursor>Hello")],
         "Hello",
       );
     });
@@ -235,7 +235,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: 2 }, "a<cursor>b")],
         "cursor",
         "{Mod-Enter}",
-        (b) => [b.heading({ level: 2 }, "a", b.br(), "b")],
+        (b) => [b.heading({ level: 2 }, "a", b.br(), "<cursor>b")],
         "a\\\nb\n-",
       );
     });
@@ -245,7 +245,7 @@ describe("HeadingExtension", () => {
         (b) => [b.heading({ level: 3 }, "a<cursor>b")],
         "cursor",
         "{Mod-Enter}",
-        (b) => [b.heading({ level: 3 }, "a", b.br(), "b")],
+        (b) => [b.heading({ level: 3 }, "a", b.br(), "<cursor>b")],
         "### a b",
       );
     });
@@ -348,7 +348,11 @@ describe("HeadingExtension", () => {
         "cursor",
         "# ",
         (b) => [
-          b.heading({ level: 1 }, "a ", b.img({ src: "https://example.test" })),
+          b.heading(
+            { level: 1 },
+            "<cursor>a ",
+            b.img({ src: "https://example.test" }),
+          ),
         ],
         "# a ![](https://example.test)",
       );
@@ -408,7 +412,7 @@ describe("HeadingExtension", () => {
         (b) => [b.p("#<cursor>a")],
         "cursor",
         "{Enter}",
-        (b) => [b.p("#"), b.p("a")],
+        (b) => [b.p("#"), b.p("<cursor>a")],
         "\\#\n\na",
       );
     });
@@ -426,7 +430,7 @@ describe("HeadingExtension", () => {
         (b) => [b.p(b.code("#"), "<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p(b.code("#"), " ")],
+        (b) => [b.p(b.code("#"), " <cursor>")],
         "`#`&#x20;",
       );
     });

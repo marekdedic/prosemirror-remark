@@ -165,7 +165,11 @@ describe("OrderedListExtension", () => {
 
   describe("input rules", () => {
     test("`1. ` starts an empty ordered list", () => {
-      expect(fx).toTransformBlockInput("1. ", (b) => [b.ol(b.li(b.p()))], "1.");
+      expect(fx).toTransformBlockInput(
+        "1. ",
+        (b) => [b.ol(b.li(b.p("<cursor>")))],
+        "1.",
+      );
     });
 
     test("`1.` followed by `Enter` stays text", () => {
@@ -173,7 +177,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "1.{Enter}",
-        (b) => [b.p("1."), b.p()],
+        (b) => [b.p("1."), b.p("<cursor>")],
         "1\\.",
       );
     });
@@ -183,7 +187,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "1. {Enter}",
-        (b) => [b.ol(b.li(b.p())), b.p()],
+        (b) => [b.ol(b.li(b.p())), b.p("<cursor>")],
         "1.",
       );
     });
@@ -306,7 +310,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.p("He<cursor>llo")],
         "cursor",
         "{Mod-Shift-9}",
-        (b) => [b.ol(b.li(b.p("Hello")))],
+        (b) => [b.ol(b.li(b.p("He<cursor>llo")))],
         "1. Hello",
       );
     });
@@ -316,7 +320,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.ol(b.li(b.p("Hel<cursor>lo")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ol(b.li(b.p("Hel")), b.li(b.p("lo")))],
+        (b) => [b.ol(b.li(b.p("Hel")), b.li(b.p("<cursor>lo")))],
         "1. Hel\n2. lo",
       );
     });
@@ -326,7 +330,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.ol(b.li(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "cursor",
         "{Tab}",
-        (b) => [b.ol(b.li(b.p("Hello"), b.ol(b.li(b.p("World")))))],
+        (b) => [b.ol(b.li(b.p("Hello"), b.ol(b.li(b.p("<cursor>World")))))],
         "1. Hello\n   1. World",
       );
     });
@@ -336,7 +340,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.ol(b.li(b.p("Hello"), b.ol(b.li(b.p("<cursor>World")))))],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.ol(b.li(b.p("Hello")), b.li(b.p("World")))],
+        (b) => [b.ol(b.li(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "1. Hello\n2. World",
       );
     });
@@ -346,7 +350,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.ol(b.li(b.p("a"))), b.ol(b.li(b.p("<cursor>b")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ol(b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ol(b.li(b.p("a")), b.li(b.p("<cursor>b")))],
         "1. a\n2. b",
       );
     });
@@ -359,7 +363,7 @@ describe("OrderedListExtension", () => {
         ],
         "cursor",
         "{Backspace}",
-        (b) => [b.ol({ start: 5 }, b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ol({ start: 5 }, b.li(b.p("a")), b.li(b.p("<cursor>b")))],
         "5. a\n6. b",
       );
     });
@@ -369,7 +373,7 @@ describe("OrderedListExtension", () => {
         (b) => [b.ol(b.li(b.p("a<cursor>"))), b.ol(b.li(b.p("b")))],
         "cursor",
         "{Delete}",
-        (b) => [b.ol(b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ol(b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "1. a\n2. b",
       );
     });
@@ -382,7 +386,11 @@ describe("OrderedListExtension", () => {
         "cursor",
         setListSpread(true),
         (b) => [
-          b.ol({ spread: true, start: 3 }, b.li(b.p("a")), b.li(b.p("b"))),
+          b.ol(
+            { spread: true, start: 3 },
+            b.li(b.p("a<cursor>")),
+            b.li(b.p("b")),
+          ),
         ],
         "3. a\n\n4. b",
       );
@@ -462,7 +470,7 @@ describe("OrderedListExtension next to an unordered list", () => {
       (b) => [b.ul(b.li(b.p("a"))), b.ol(b.li(b.p("<cursor>b")))],
       "cursor",
       "{Backspace}",
-      (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
+      (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>b")))],
       "* a\n* b",
     );
   });

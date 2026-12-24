@@ -61,7 +61,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("ab<from>cd<to>ef")],
         { anchor: "from", head: "to" },
         "{Mod-`}",
-        (b) => [b.p("ab", b.code("cd"), "ef")],
+        (b) => [b.p("ab<anchor>", b.code("cd"), "<head>ef")],
         "ab`cd`ef",
       );
     });
@@ -71,7 +71,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("a<from>b", b.br(), "c<to>d")],
         { anchor: "from", head: "to" },
         "{Mod-`}",
-        (b) => [b.p("a", b.code("b"), b.br(), b.code("c"), "d")],
+        (b) => [b.p("a<anchor>", b.code("b"), b.br(), b.code("c"), "<head>d")],
         "a`b`\\\n`c`d",
       );
     });
@@ -85,11 +85,11 @@ describe("InlineCodeExtension", () => {
         "{Mod-`}",
         (b) => [
           b.p(
-            "a",
+            "a<anchor>",
             b.code("b"),
             b.img({ alt: "x", src: "https://i.test" }),
             b.code("c"),
-            "d",
+            "<head>d",
           ),
         ],
         "a`b`![x](https://i.test)`c`d",
@@ -116,7 +116,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p()],
         "start",
         "```{Enter}",
-        (b) => [b.p("```"), b.p()],
+        (b) => [b.p("```"), b.p("<cursor>")],
         "\\`\\`\\`",
       );
     });
@@ -194,7 +194,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p(b.code("x<cursor>y"))],
         "cursor",
         input,
-        (b) => [b.p(b.code(`x${input}y`))],
+        (b) => [b.p(b.code(`x${input}<cursor>y`))],
         markdown,
       );
     });
@@ -204,7 +204,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "`x*y` z* ",
-        (b) => [b.p(b.code("x*y"), " z* ")],
+        (b) => [b.p(b.code("x*y"), " z* <cursor>")],
         "`x*y` z\\*&#x20;",
       );
     });
@@ -214,7 +214,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("*a ", b.code("b*"), "<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p("*a ", b.code("b*"), " ")],
+        (b) => [b.p("*a ", b.code("b*"), " <cursor>")],
         "\\*a `b*`&#x20;",
       );
     });
@@ -224,7 +224,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "**`x`** ",
-        (b) => [b.p(b.strong(b.code("x")), " ")],
+        (b) => [b.p(b.strong(b.code("x")), " <cursor>")],
         "**`x`**&#x20;",
       );
     });
@@ -234,7 +234,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "*a `b` c* ",
-        (b) => [b.p(b.em("a ", b.code("b"), " c"), " ")],
+        (b) => [b.p(b.em("a ", b.code("b"), " c"), " <cursor>")],
         "*a `b` c*&#x20;",
       );
     });
@@ -247,7 +247,7 @@ describe("InlineCodeExtension", () => {
         (b) => [b.p(b.code("x<cursor>y"))],
         "cursor",
         text,
-        (b) => [b.p(b.code(`x${text}y`))],
+        (b) => [b.p(b.code(`x${text}<cursor>y`))],
         markdown,
       );
     });

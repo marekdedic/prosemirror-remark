@@ -63,7 +63,7 @@ describe("ExtendedAutolinkExtension", () => {
         "https://a.test{Enter}",
         (b) => [
           b.p(b.link({ href: "https://a.test" }, "https://a.test")),
-          b.p(),
+          b.p("<cursor>"),
         ],
         "<https://a.test>",
       );
@@ -120,7 +120,12 @@ describe("ExtendedAutolinkExtension", () => {
         "cursor",
         '[[text](https://a.test "A title")',
         (b) => [
-          b.p(b.link({ href: "https://a.test", title: "A title" }, "text")),
+          b.p(
+            b.link(
+              { href: "https://a.test", title: "A title" },
+              "text<cursor>",
+            ),
+          ),
         ],
         '[text](https://a.test "A title")',
       );
@@ -135,7 +140,7 @@ describe("ExtendedAutolinkExtension", () => {
           b.p(
             "foo\n- ",
             b.link({ href: "https://a.test" }, "https://a.test"),
-            " ",
+            " <cursor>",
           ),
         ],
         "foo\n\\- <https://a.test>&#x20;",
@@ -147,7 +152,12 @@ describe("ExtendedAutolinkExtension", () => {
         (b) => [b.p("https://a.test<a>xyz<b>")],
         { anchor: "a", head: "b" },
         " ",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "https://a.test"), " ")],
+        (b) => [
+          b.p(
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            " <cursor>",
+          ),
+        ],
         "<https://a.test>&#x20;",
       );
     });
@@ -158,7 +168,11 @@ describe("ExtendedAutolinkExtension", () => {
         "cursor",
         "st ",
         (b) => [
-          b.p("a ", b.link({ href: "http://www.a.test" }, "www.a.test"), " "),
+          b.p(
+            "a ",
+            b.link({ href: "http://www.a.test" }, "www.a.test"),
+            " <cursor>",
+          ),
         ],
         "a [www.a.test](http://www.a.test)&#x20;",
       );
@@ -169,7 +183,9 @@ describe("ExtendedAutolinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[see www.a.test now](https://b.test)",
-        (b) => [b.p(b.link({ href: "https://b.test" }, "see www.a.test now"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "see www.a.test now<cursor>")),
+        ],
         "[see www.a.test now](https://b.test)",
       );
     });
@@ -180,7 +196,9 @@ describe("ExtendedAutolinkExtension", () => {
         "cursor",
         "[[see www.a.test \\] now](https://b.test)",
         (b) => [
-          b.p(b.link({ href: "https://b.test" }, "see www.a.test ] now")),
+          b.p(
+            b.link({ href: "https://b.test" }, "see www.a.test ] now<cursor>"),
+          ),
         ],
         "[see www.a.test \\] now](https://b.test)",
       );
@@ -191,7 +209,9 @@ describe("ExtendedAutolinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "www.a.test/[[x](https://b.test)",
-        (b) => [b.p("www.a.test/", b.link({ href: "https://b.test" }, "x"))],
+        (b) => [
+          b.p("www.a.test/", b.link({ href: "https://b.test" }, "x<cursor>")),
+        ],
         "www\\.a.test/[x](https://b.test)",
       );
     });
@@ -201,7 +221,7 @@ describe("ExtendedAutolinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         '[[a](https://a.test "see www.b.test ',
-        (b) => [b.p('[a](https://a.test "see www.b.test ')],
+        (b) => [b.p('[a](https://a.test "see www.b.test <cursor>')],
         '\\[a]\\(https\\://a.test "see www\\.b.test&#x20;',
       );
     });
@@ -215,7 +235,7 @@ describe("ExtendedAutolinkExtension", () => {
           b.p(
             b.link(
               { href: "https://b.test", title: "see www.a.test now" },
-              "text",
+              "text<cursor>",
             ),
           ),
         ],

@@ -243,7 +243,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("\t```js<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p("\t```js ")],
+        (b) => [b.p("\t```js <cursor>")],
         "&#x9;\\`\\`\\`js&#x20;",
       );
     });
@@ -253,7 +253,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("```js<cursor>hello")],
         "cursor",
         " ",
-        (b) => [b.p("```js hello")],
+        (b) => [b.p("```js <cursor>hello")],
         "\\`\\`\\`js hello",
       );
     });
@@ -352,7 +352,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p(b.code("```js"), "<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p(b.code("```js"), " ")],
+        (b) => [b.p(b.code("```js"), " <cursor>")],
         "` ```js `&#x20;",
       );
     });
@@ -362,7 +362,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p(b.code("   "), "<cursor>")],
         "cursor",
         " ",
-        (b) => [b.p(b.code("   "), " ")],
+        (b) => [b.p(b.code("   "), " <cursor>")],
         "`   `&#x20;",
       );
     });
@@ -384,7 +384,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("He<cursor>llo")],
         "cursor",
         setCodeBlockLanguage("js"),
-        (b) => [b.code_block({ lang: "js" }, "Hello")],
+        (b) => [b.code_block({ lang: "js" }, "He<cursor>llo")],
         "```js\nHello\n```",
       );
     });
@@ -394,7 +394,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "ts", meta: "x=1" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockLanguage("js"),
-        (b) => [b.code_block({ lang: "js", meta: "x=1" }, "Hello")],
+        (b) => [b.code_block({ lang: "js", meta: "x=1" }, "He<cursor>llo")],
         "```js x=1\nHello\n```",
       );
     });
@@ -404,7 +404,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "ts", meta: "x=1" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockLanguage(null),
-        (b) => [b.code_block({ meta: "x=1" }, "Hello")],
+        (b) => [b.code_block({ meta: "x=1" }, "He<cursor>llo")],
         "```\nHello\n```",
       );
     });
@@ -414,7 +414,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "ts" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockLanguage(" "),
-        (b) => [b.code_block("Hello")],
+        (b) => [b.code_block("He<cursor>llo")],
         "```\nHello\n```",
       );
     });
@@ -452,7 +452,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "js", wrap: true }, "He<cursor>llo")],
         "cursor",
         setCodeBlockLanguage("ts"),
-        (b) => [b.code_block({ lang: "ts", wrap: true }, "Hello")],
+        (b) => [b.code_block({ lang: "ts", wrap: true }, "He<cursor>llo")],
         "```ts\nHello\n```",
       );
     });
@@ -488,7 +488,9 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "js" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockMeta('title="a.js"'),
-        (b) => [b.code_block({ lang: "js", meta: 'title="a.js"' }, "Hello")],
+        (b) => [
+          b.code_block({ lang: "js", meta: 'title="a.js"' }, "He<cursor>llo"),
+        ],
         '```js title="a.js"\nHello\n```',
       );
     });
@@ -498,7 +500,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "js", meta: "x=1" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockMeta("y=2"),
-        (b) => [b.code_block({ lang: "js", meta: "y=2" }, "Hello")],
+        (b) => [b.code_block({ lang: "js", meta: "y=2" }, "He<cursor>llo")],
         "```js y=2\nHello\n```",
       );
     });
@@ -508,7 +510,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "js", meta: "x=1" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockMeta(meta),
-        (b) => [b.code_block({ lang: "js" }, "Hello")],
+        (b) => [b.code_block({ lang: "js" }, "He<cursor>llo")],
         "```js\nHello\n```",
       );
     });
@@ -518,7 +520,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("He<cursor>llo")],
         "cursor",
         setCodeBlockMeta("x=1"),
-        (b) => [b.code_block({ meta: "x=1" }, "Hello")],
+        (b) => [b.code_block({ meta: "x=1" }, "He<cursor>llo")],
         "```\nHello\n```",
       );
     });
@@ -528,7 +530,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block({ lang: "js" }, "He<cursor>llo")],
         "cursor",
         setCodeBlockMeta(" \tx=1 "),
-        (b) => [b.code_block({ lang: "js", meta: "x=1 " }, "Hello")],
+        (b) => [b.code_block({ lang: "js", meta: "x=1 " }, "He<cursor>llo")],
         "```js x=1 \nHello\n```",
       );
     });
@@ -598,7 +600,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("He<cursor>llo")],
         "cursor",
         "{Mod-Shift-\\\\}",
-        (b) => [b.code_block("Hello")],
+        (b) => [b.code_block("He<cursor>llo")],
         "```\nHello\n```",
       );
     });
@@ -608,7 +610,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("He<cursor>llo"), b.p("World")],
         "cursor",
         "{Mod-Shift-\\\\}",
-        (b) => [b.code_block("Hello"), b.p("World")],
+        (b) => [b.code_block("He<cursor>llo"), b.p("World")],
         "```\nHello\n```\n\nWorld",
       );
     });
@@ -618,7 +620,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("Hel<cursor>lo")],
         "cursor",
         "{Enter}",
-        (b) => [b.code_block("Hel\nlo")],
+        (b) => [b.code_block("Hel\n<cursor>lo")],
         "```\nHel\nlo\n```",
       );
     });
@@ -628,7 +630,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("Hello<cursor>")],
         "cursor",
         "{Enter}",
-        (b) => [b.code_block("Hello\n")],
+        (b) => [b.code_block("Hello\n<cursor>")],
         "```\nHello\n\n```",
       );
     });
@@ -638,7 +640,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("Hello<cursor>\n")],
         "cursor",
         "{Enter}",
-        (b) => [b.code_block("Hello\n\n")],
+        (b) => [b.code_block("Hello\n<cursor>\n")],
         "```\nHello\n\n\n```",
       );
     });
@@ -648,7 +650,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.code_block("Hello\n\n<cursor>")],
         "cursor",
         "{Enter}",
-        (b) => [b.code_block("Hello"), b.p()],
+        (b) => [b.code_block("Hello"), b.p("<cursor>")],
         "```\nHello\n```",
       );
     });
@@ -677,7 +679,7 @@ describe("CodeBlockExtension", () => {
       (b) => [b.p("``` is the fence and <cursor>")],
       "cursor",
       "**this** ",
-      (b) => [b.p("``` is the fence and ", b.strong("this"), " ")],
+      (b) => [b.p("``` is the fence and ", b.strong("this"), " <cursor>")],
       "\\`\\`\\` is the fence and **this**&#x20;",
     );
   });
@@ -705,7 +707,7 @@ describe("CodeBlockExtension", () => {
       (b) => [b.heading({ level: 1 }, "<cursor>Hello")],
       "cursor",
       "    ",
-      (b) => [b.heading({ level: 1 }, "    Hello")],
+      (b) => [b.heading({ level: 1 }, "    <cursor>Hello")],
       "# &#x20;   Hello",
     );
   });
@@ -715,7 +717,7 @@ describe("CodeBlockExtension", () => {
       (b) => [b.heading({ level: 1 }, "```js<cursor>")],
       "cursor",
       " ",
-      (b) => [b.heading({ level: 1 }, "```js ")],
+      (b) => [b.heading({ level: 1 }, "```js <cursor>")],
       "# \\`\\`\\`js&#x20;",
     );
   });
@@ -729,7 +731,7 @@ describe("CodeBlockExtension", () => {
         (b) => [
           b.ul(
             b.task_list_item(b.p("```js")),
-            b.task_list_item({ checked: false }, b.p()),
+            b.task_list_item({ checked: false }, b.p("<cursor>")),
           ),
         ],
         "* [ ] \\`\\`\\`js\n* [ ] &#x20;",
@@ -741,7 +743,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p(b.img({ src: "a.png" }), "```js<cursor>")],
         "cursor",
         "{Enter}",
-        (b) => [b.p(b.img({ src: "a.png" }), "```js"), b.p()],
+        (b) => [b.p(b.img({ src: "a.png" }), "```js"), b.p("<cursor>")],
         "![](a.png)\\`\\`\\`js",
       );
     });
@@ -751,7 +753,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p(b.br(), "```js<cursor>")],
         "cursor",
         "{Enter}",
-        (b) => [b.p(b.br(), "```js"), b.p()],
+        (b) => [b.p(b.br(), "```js"), b.p("<cursor>")],
         "\\\n\\`\\`\\`js",
       );
     });
@@ -765,7 +767,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p(`${indent}\`\`\`js<cursor>`)],
         "cursor",
         "{Enter}",
-        (b) => [b.p(`${indent}\`\`\`js`), b.p()],
+        (b) => [b.p(`${indent}\`\`\`js`), b.p("<cursor>")],
         `${indentMarkdown}\\\`\\\`\\\`js`,
       );
     });
@@ -775,7 +777,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("   ```js<cursor>")],
         "cursor",
         "{Enter}",
-        (b) => [b.code_block({ lang: "js" })],
+        (b) => [b.code_block({ lang: "js" }, "<cursor>")],
         "```js\n```",
       );
     });
@@ -785,7 +787,7 @@ describe("CodeBlockExtension", () => {
         (b) => [b.p("```<cursor>js")],
         "cursor",
         "{Enter}",
-        (b) => [b.p("```"), b.p("js")],
+        (b) => [b.p("```"), b.p("<cursor>js")],
         "\\`\\`\\`\n\njs",
       );
     });
