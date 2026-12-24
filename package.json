@@ -125,7 +125,7 @@
     "prosemirror-test-builder": "^1.1.1",
     "prosemirror-transform": "^1.13.0",
     "prosemirror-unified": "^1.2.1",
-    "prosemirror-view": "^1.43.0",
+    "prosemirror-view": "^1.45.0",
     "rimraf": "^6.0.1",
     "rollup-plugin-webpack-stats": "^4.0.3",
     "stylelint": "^18.0.0",
@@ -146,7 +146,7 @@
     "prosemirror-tables": "^1.8.5",
     "prosemirror-transform": "^1.10.5",
     "prosemirror-unified": "^1.2.0",
-    "prosemirror-view": "^1.41.4"
+    "prosemirror-view": "^1.45.0"
   },
   "browserslist": [
     "baseline 2019",

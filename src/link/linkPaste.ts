@@ -20,17 +20,15 @@ import { addLinkToSelection, normaliseHref } from "./linkTransaction";
 // The paste happens first, as its own undo step, so that undo leaves the URL
 // pasted as text. A plain-text paste (Mod-Shift-V) pastes as usual.
 export function linkPastePlugin(): Plugin {
-  // Whether a paste is plain text is given to transformPasted, which
-  // ProseMirror calls just before handlePaste, but not to handlePaste. Before
-  // prosemirror-view 1.43.0, the flag is true for any paste without HTML too.
-  const plainPastes = new WeakMap<EditorView, boolean>();
   return new Plugin({
     props: {
-      handlePaste: (view, event, slice): boolean => {
-        // Cleared, as transformPasted isn't called for an empty clipboard
-        const plain = plainPastes.get(view) === true;
-        plainPastes.delete(view);
-        if (plain || event.clipboardData === null) {
+      handlePaste: (view, event, slice, forcedPlain): boolean => {
+        if (
+          forcedPlain ||
+          event.clipboardData === null ||
+          // ProseMirror pastes as text when the selection starts in a code block
+          view.state.selection.$from.parent.type.spec.code === true
+        ) {
           return false;
         }
         const text = clipboardText(event.clipboardData).trim();
@@ -62,10 +60,6 @@ export function linkPastePlugin(): Plugin {
             ? pastedLinkHref(slice, linkMarkType(view.state.schema))
             : null) ?? href,
         );
-      },
-      transformPasted: (slice, view, plain): Slice => {
-        plainPastes.set(view, plain);
-        return slice;
       },
     },
   });
