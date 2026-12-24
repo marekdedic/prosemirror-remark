@@ -1,5 +1,3 @@
-import type { Command, Plugin, Selection } from "prosemirror-state";
-
 import { history, undo } from "prosemirror-history";
 import {
   DOMParser,
@@ -7,6 +5,12 @@ import {
   Fragment,
   type Node as ProseMirrorNode,
 } from "prosemirror-model";
+import {
+  type Command,
+  type Plugin,
+  type Selection,
+  TextSelection,
+} from "prosemirror-state";
 import {
   MarkExtension,
   NodeExtension,
@@ -45,6 +49,10 @@ interface InputVariant {
   name: string;
 }
 
+type TaggedNode = ProseMirrorNode & {
+  tag: Partial<Record<string, number>>;
+};
+
 function assertMarkExtension(
   extension: SyntaxExtension<UnistLike>,
 ): asserts extension is MarkExtension<UnistLike> {
@@ -65,20 +73,46 @@ function assertNodeExtension(
   }
 }
 
-function nodesEqual(
-  actual: ProseMirrorNode,
+function expectedSelection(
+  doc: ProseMirrorNode,
   expected: ProseMirrorNode,
+): Selection | null {
+  const { anchor, cursor, head } = (expected as TaggedNode).tag;
+  if (cursor !== undefined) {
+    if (anchor !== undefined || head !== undefined) {
+      throw new Error("Expected either <cursor> or <anchor> and <head>");
+    }
+    return TextSelection.create(doc, cursor);
+  }
+  if (anchor === undefined && head === undefined) {
+    return null;
+  }
+  if (anchor === undefined || head === undefined) {
+    throw new Error("Expected both <anchor> and <head>");
+  }
+  return TextSelection.create(doc, anchor, head);
+}
+
+function matcherResult(
+  assertion: () => void,
+  notMessage: string,
 ): SyncMatcherResult {
   try {
-    expect(actual).toEqualProseMirrorNode(expected);
-    return {
-      message: () => "expected ProseMirror nodes to differ",
-      pass: true,
-    };
+    assertion();
+    return { message: () => notMessage, pass: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { message: () => message, pass: false };
   }
+}
+
+function nodesEqual(
+  actual: ProseMirrorNode,
+  expected: ProseMirrorNode,
+): SyncMatcherResult {
+  return matcherResult(() => {
+    expect(actual).toEqualProseMirrorNode(expected);
+  }, "expected ProseMirror nodes to differ");
 }
 
 function noWarningsLogged(
@@ -138,6 +172,10 @@ function runEditorInput(
     if (!nodes.pass) {
       return nodes;
     }
+    const selected = selectionMatches(editor, after);
+    if (!selected.pass) {
+      return selected;
+    }
     const serialized = fx.pmu.serialize(editor.doc).replace(/\n$/gu, "");
     if (serialized !== markdownOutput) {
       return {
@@ -177,6 +215,18 @@ function runInputVariants(
     }
   }
   return { message: () => "expected input not to match", pass: true };
+}
+
+function selectionMatches(
+  editor: ProseMirrorEditor,
+  expected: ProseMirrorNode,
+): SyncMatcherResult {
+  const selection = expectedSelection(editor.doc, expected);
+  return matcherResult(() => {
+    if (selection !== null) {
+      expect(editor).toHaveSelection(selection);
+    }
+  }, "expected the selection to differ");
 }
 
 function setSelection(
@@ -451,22 +501,22 @@ expect.extend({
     after: Build<Array<BuiltNode>>,
     markdownOutput: string,
   ): SyncMatcherResult {
-    const blocks = fx.resolveNodes(after(fx.b));
-    const { doc, paragraph } = fx.schema.nodes;
-    const begin = paragraph.create({}, [fx.schema.text("BEGIN")]);
+    const blocks = after(fx.b);
+    const { doc, paragraph } = fx.b;
+    const begin = paragraph("BEGIN");
     return runInputVariants(
       fx,
       [
         {
-          after: doc.create({}, blocks),
-          before: doc.create({}, [paragraph.create()]),
+          after: doc(...blocks),
+          before: doc(paragraph()),
           editorInput,
           markdown: markdownOutput,
           name: "in an empty document",
         },
         {
-          after: doc.create({}, [begin, ...blocks]),
-          before: doc.create({}, [begin, paragraph.create()]),
+          after: doc(begin, ...blocks),
+          before: doc(begin, paragraph()),
           editorInput,
           markdown: `BEGIN\n\n${markdownOutput}`,
           name: "after a paragraph",
@@ -493,7 +543,7 @@ expect.extend({
         message: () => "expected the command to apply",
         pass: editor.command(command),
       }),
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
     );
@@ -516,7 +566,7 @@ expect.extend({
         drop(editor, input);
         return { message: () => "expected the drop to apply", pass: true };
       },
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
     );
@@ -599,7 +649,7 @@ expect.extend({
       fx.b.doc(...before(fx.b)),
       selection,
       editorInput,
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
     );
@@ -622,7 +672,7 @@ expect.extend({
         editor.paste(content);
         return { message: () => "expected the paste to apply", pass: true };
       },
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
     );
@@ -654,7 +704,7 @@ expect.extend({
           ),
         };
       },
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
     );
@@ -680,7 +730,7 @@ expect.extend({
         }
         return { message: () => "expected undo not to apply", pass: true };
       },
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
       [history()],
@@ -707,7 +757,7 @@ expect.extend({
         }
         return { message: () => "expected undo not to apply", pass: true };
       },
-      fx.schema.nodes["doc"].create({}, fx.resolveNodes(after(fx.b))),
+      fx.b.doc(...after(fx.b)),
       markdownOutput,
       this,
       [history()],
