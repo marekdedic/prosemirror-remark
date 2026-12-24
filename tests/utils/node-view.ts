@@ -39,11 +39,7 @@ export function enterImageUrl(
   src: string,
 ): Element | null {
   editor.setSelection(NodeSelection.create(editor.doc, pos));
-  editor
-    .element("img")
-    .dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }),
-    );
+  editor.type("{Enter}");
   const field = document.activeElement;
   if (field instanceof HTMLInputElement) {
     typeInField(field, src);
