@@ -152,11 +152,17 @@
 .prosemirror-remark-image-editor,
 .prosemirror-remark-table-editor {
   align-items: center;
+
+  /* The colours are repeated for older Chrome, which lacks Canvas and CanvasText */
+  background:
+    linear-gradient(rgb(127 127 127 / 12%), rgb(127 127 127 / 12%)),
+    #fff;
   background:
     linear-gradient(rgb(127 127 127 / 12%), rgb(127 127 127 / 12%)),
     Canvas;
   border-radius: 0.375em;
   box-shadow: 0 0.125em 0.375em rgb(0 0 0 / 12%);
+  color: #000;
   color: CanvasText;
   display: flex;
   flex-wrap: wrap;

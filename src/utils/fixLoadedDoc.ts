@@ -1,6 +1,8 @@
 import type { EditorState, PluginView, Transaction } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
+import { runInMicrotask } from "./runInMicrotask";
+
 // A plugin's view that fixes the document once when the editor is created or
 // given a new state, or when it first becomes editable, as no transaction led to
 // what it was loaded with
@@ -19,7 +21,7 @@ export function fixLoadedDoc(
     // Not right away: the view may still be under construction, so an
     // app's `dispatchTransaction` couldn't reach it yet, or the app
     // may be in the middle of its own dispatch
-    queueMicrotask(() => {
+    runInMicrotask(() => {
       queued = false;
       // A read-only editor isn't changed just by showing a document
       if (destroyed || checked || !view.editable) {

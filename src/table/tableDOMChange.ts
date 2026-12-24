@@ -10,6 +10,7 @@ import {
 } from "prosemirror-model";
 import { Plugin, type PluginView } from "prosemirror-state";
 
+import { runInMicrotask } from "../utils/runInMicrotask";
 import { isTable, tableDepth } from "./tableRole";
 
 const ignoringViews = new WeakSet<EditorView>();
@@ -68,7 +69,7 @@ class TableDOMParser extends DOMParser {
     // ProseMirror sends the keys it takes the change for synchronously, after
     // parsing, and then redraws the DOM, which updates plugin views
     ignoringViews.add(view);
-    queueMicrotask(() => {
+    runInMicrotask(() => {
       ignoringViews.delete(view);
     });
     return topNode.type.create(topNode.attrs, original, topNode.marks);

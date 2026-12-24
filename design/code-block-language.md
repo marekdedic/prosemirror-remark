@@ -111,7 +111,7 @@ Apps that want a dropdown, a combobox with known languages, or highlighting repl
 #### The language field
 
 - **Whitespace can't be typed.** Of typed or pasted text that contains whitespace, such as predictive text or autocomplete inserting "python " or "objective c", only the first word is inserted. A paste of only whitespace changes nothing, rather than deleting the selected text. Whitespace means what the normalisation means: spaces, tabs and line endings, not a non-breaking space. Whitespace that arrives any other way is removed wherever it is, rather than cutting the field at it.
-- **A typed space at the end of a language** moves to the start of the `meta` field, as in the info string. It's recognised as a `beforeinput` of type `insertText` whose `data` is a single space, not as a keydown, so on-screen keyboards that send no key events work too. A space anywhere else does nothing, and so does a space in an empty field: a `meta` typed after it wouldn't be saved without a language.
+- **A typed space at the end of a language** moves to the start of the `meta` field, as in the info string. It's recognised as a `beforeinput` of type `insertText` whose `data` is a single space, not as a keydown, so on-screen keyboards that send no key events work too. Firefox before 87 has no `beforeinput`, so there `ControlField` handles `keypress` and `paste` in its place. A space anywhere else does nothing, and so does a space in an empty field: a `meta` typed after it wouldn't be saved without a language.
 
 #### The `meta` field
 

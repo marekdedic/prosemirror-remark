@@ -71,6 +71,12 @@ import "prosemirror-remark/style.css";
 
 The second one is optional, but without it or your own CSS, the popovers show up as plain blocks below the editor. See [Styling the editor](/guide/styling) for how to change the styles.
 
+## Browser support
+
+prosemirror-remark supports Chrome 66, Edge 79, Firefox 78 and Safari 16.4 (also on iOS), and newer versions of them.
+
+Some of its dependencies use newer JavaScript syntax. To support Chrome before 75, compile your dependencies in `node_modules` for the browsers you support, not only your own code. Many build tools leave them out by default. No polyfills are needed.
+
 ## Next steps
 
 - [GitHub Flavored Markdown](/guide/gfm): add strikethrough, tables, task lists and extended autolinks.

@@ -17,6 +17,7 @@ import { openLinkEditor } from "../link/LinkExtension";
 import { linkAtSelection, linkAttrs } from "../link/linkRange";
 import { isLinkKey } from "../utils/keyboard";
 import { renderElement } from "../utils/renderElement";
+import { runInMicrotask } from "../utils/runInMicrotask";
 import { setOrRemoveAttribute } from "../utils/setOrRemoveAttribute";
 import { uniqueId } from "../utils/uniqueId";
 import {
@@ -201,7 +202,7 @@ export class ImageEditorView extends EditorPopover<ImageAtSelection> {
   // Shows the URL of an image whose loading was deferred while it was typed.
   // That's done after the update, which this may be called from.
   private loadSrc(): void {
-    queueMicrotask(() => {
+    runInMicrotask(() => {
       const pos =
         imageEditorKey.getState(this.view.state)?.deferred?.pos ?? null;
       if (this.destroyed || pos === null) {

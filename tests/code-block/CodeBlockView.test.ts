@@ -375,6 +375,72 @@ describe("CodeBlockView", () => {
     },
   );
 
+  describe("without `beforeinput`", () => {
+    function pressCharacter(
+      fx: NodeViewFixture,
+      key: string,
+      modifiers: KeyboardEventInit = {},
+    ): boolean {
+      return input(fx).dispatchEvent(
+        new KeyboardEvent("keypress", { cancelable: true, key, ...modifiers }),
+      );
+    }
+
+    function pasteNatively(field: HTMLInputElement, text: string): boolean {
+      const event = new Event("paste", { cancelable: true });
+      Object.assign(event, { clipboardData: { getData: () => text } });
+      return field.dispatchEvent(event);
+    }
+
+    test("a typed space after the language moves to the meta", () => {
+      const fx = render("```js x\nHello\n```\n");
+      input(fx).focus();
+      input(fx).setSelectionRange(2, 2);
+
+      expect(pressCharacter(fx, " ")).toBe(false);
+      expect(document.activeElement).toBe(metaInput(fx));
+      expect(fx.markdown()).toBe("```js x\nHello\n```");
+    });
+
+    test.each([
+      ["a", {}],
+      ["Enter", {}],
+      [" ", { ctrlKey: true }],
+      [" ", { metaKey: true }],
+    ])("leaves the key %j with %j to the field", (key, modifiers) => {
+      const fx = render("```js\nHello\n```\n");
+      input(fx).focus();
+      input(fx).setSelectionRange(2, 2);
+
+      expect(pressCharacter(fx, key, modifiers)).toBe(true);
+      expect(document.activeElement).toBe(input(fx));
+    });
+
+    test("pasting replaces line endings in the meta", () => {
+      const fx = render("```js\nHello\n```\n");
+      metaInput(fx).focus();
+
+      expect(pasteNatively(metaInput(fx), "a\nb")).toBe(false);
+      expect(fx.markdown()).toBe("```js a b\nHello\n```");
+    });
+
+    test.each(["", "ab"])("pasting %j is left to the field", (text) => {
+      const fx = render("```js\nHello\n```\n");
+
+      expect(pasteNatively(metaInput(fx), text)).toBe(true);
+    });
+
+    test("isn't replaced where it's supported", () => {
+      Object.assign(InputEvent.prototype, { getTargetRanges: () => [] });
+      const fx = render("```js\nHello\n```\n");
+      Reflect.deleteProperty(InputEvent.prototype, "getTargetRanges");
+      input(fx).focus();
+      input(fx).setSelectionRange(2, 2);
+
+      expect(pressCharacter(fx, " ")).toBe(true);
+    });
+  });
+
   test("ignores the Enter that confirms a composition in Safari", () => {
     const fx = render("```js\nHello\n```\n");
     input(fx).focus();
