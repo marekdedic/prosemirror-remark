@@ -43,10 +43,17 @@ export function codeBlockInputRules(nodeType: NodeType): Array<InputRule> {
     // delimiters from the language.
     new EnterInputRule(
       fenceLineEnd,
-      (state, match, start, end) => {
+      (state, match, start, end, typed) => {
         // Typed text of any length (e.g. "js " from autocomplete) is read as
         // part of the line
-        const attrs = typedFenceAttrs(state, match, start, end, nodeType);
+        const attrs = typedFenceAttrs(
+          state,
+          match,
+          start,
+          end,
+          typed,
+          nodeType,
+        );
         return attrs === null
           ? null
           : toCodeBlock(state.tr, start, end, nodeType, attrs).scrollIntoView();
@@ -58,22 +65,24 @@ export function codeBlockInputRules(nodeType: NodeType): Array<InputRule> {
     // the language
     new InputRule(
       fenceLineInput,
-      (state, match, start, end) => {
-        const typed = typedIntoParagraph(state, match, start, end);
-        return typed !== null &&
-          canBecomeCodeBlock(state.doc.resolve(end), nodeType) &&
-          parseFenceLine(match[0]) !== null
-          ? state.tr.insertText(typed, end)
-          : null;
-      },
+      (state, match, start, end, typed) =>
+        startsTextblock(state, start, end) &&
+        canBecomeCodeBlock(state.doc.resolve(end), nodeType) &&
+        parseFenceLine(match[0]) !== null
+          ? state.tr.insertText(
+              typed,
+              start + match[0].length - typed.length,
+              end,
+            )
+          : null,
       { inCodeMark: false, undoable: false },
     ),
     // Like textblockTypeInputRule, but only in a paragraph, as with fences.
     // Text after the spaces becomes the code, as in CommonMark.
     new InputRule(
       new RegExp(`^${typedSpace}{4}$`, "u"),
-      (state, match, start, end) =>
-        typedIntoParagraph(state, match, start, end) !== null &&
+      (state, _, start, end) =>
+        startsTextblock(state, start, end) &&
         canBecomeCodeBlock(state.doc.resolve(start), nodeType)
           ? toCodeBlock(state.tr, start, end, nodeType)
           : null,
@@ -105,6 +114,17 @@ function parseFenceLine(text: string): CodeBlockAttrs | null {
   return codeBlockAttrs(node.lang, node.meta);
 }
 
+// Whether an input rule's match covers a textblock from its start, and the typed
+// text doesn't replace content across textblocks
+function startsTextblock(
+  state: EditorState,
+  start: number,
+  end: number,
+): boolean {
+  const $start = state.doc.resolve(start);
+  return $start.parentOffset === 0 && $start.sameParent(state.doc.resolve(end));
+}
+
 // `from` to `to` is the fence line or indentation that the code block replaces
 function toCodeBlock(
   tr: Transaction,
@@ -118,38 +138,23 @@ function toCodeBlock(
 
 // The attributes for the fence line an input rule's match completes at the end
 // of the paragraph, the match's last character being the space or line ending
-// that ends the line
+// that ends the line. Enter over a selection is left to the usual handling.
 function typedFenceAttrs(
   state: EditorState,
   match: RegExpMatchArray,
   start: number,
   end: number,
+  typed: string,
   nodeType: NodeType,
 ): CodeBlockAttrs | null {
-  return typedIntoParagraph(state, match, start, end) !== null &&
-    isAtEndOfTextblock(state, end) &&
-    canBecomeCodeBlock(state.doc.resolve(end), nodeType)
+  const $end = state.doc.resolve(end);
+  const isAtEnd =
+    typed === "\n"
+      ? isAtEndOfTextblock(state, end)
+      : $end.parentOffset === $end.parent.content.size;
+  return isAtEnd &&
+    startsTextblock(state, start, end) &&
+    canBecomeCodeBlock($end, nodeType)
     ? parseFenceLine(match[0].slice(0, -1))
     : null;
-}
-
-// The text an input rule's match adds to a paragraph, if the match covers the
-// paragraph from its start and the document up to the cursor is what the match
-// starts with. An input method replacing a range (autocorrect, Android
-// keyboards) breaks that, and is left to the default handling.
-function typedIntoParagraph(
-  state: EditorState,
-  match: RegExpMatchArray,
-  start: number,
-  end: number,
-): string | null {
-  const before = state.doc.textBetween(start, end, undefined, "\ufffc");
-  if (
-    !state.selection.empty ||
-    state.doc.resolve(start).parentOffset !== 0 ||
-    !match[0].startsWith(before)
-  ) {
-    return null;
-  }
-  return match[0].slice(before.length);
 }

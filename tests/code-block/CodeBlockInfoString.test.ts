@@ -103,32 +103,97 @@ describe("CodeBlockExtension info string", () => {
     });
   });
 
-  test("an input method replacing a range in a fence line is left to the default handling", () => {
+  test("an input method replacing a range in a fence line keeps the text literal", () => {
     const plugin = fx.pmu.inputRulesPlugin();
     const editor = renderProseMirror(fx.b.doc(fx.b.p("```js_teh")), {
       editorProps: { plugins: [plugin] },
     });
     editor.setSelection("end");
-    const before = editor.doc;
 
     const handled = handleTextInput(editor, plugin, 7, 10, "the");
 
-    expect(handled).toBe(false);
-    expect(editor.doc.eq(before)).toBe(true);
+    expect(handled).toBe(true);
+    expect(editor.doc).toEqualProseMirrorNode(fx.b.doc(fx.b.p("```js_the")));
+    expect(editor.state.selection.from).toBe(10);
   });
 
-  test("an input method replacing a range is left to the default handling by the four-space rule", () => {
+  test("an input method replacing a range with the fourth space converts the paragraph", () => {
     const plugin = fx.pmu.inputRulesPlugin();
     const editor = renderProseMirror(fx.b.doc(fx.b.p("   x")), {
       editorProps: { plugins: [plugin] },
     });
     editor.setSelection("end");
-    const before = editor.doc;
 
     const handled = handleTextInput(editor, plugin, 4, 5, " ");
 
-    expect(handled).toBe(false);
-    expect(editor.doc.eq(before)).toBe(true);
+    expect(handled).toBe(true);
+    expect(editor.doc).toEqualProseMirrorNode(fx.b.doc(fx.b.code_block()));
+  });
+
+  test("a space typed over a selection at the end of a fence line converts it", () => {
+    expect(fx).toTransformTextInput(
+      (b) => [b.p("```js<a>xyz<b>")],
+      { anchor: "a", head: "b" },
+      " ",
+      (b) => [b.code_block({ lang: "js" })],
+      "```js\n```",
+    );
+  });
+
+  test("text typed over a selection in a fence line stays literal", () => {
+    expect(fx).toTransformTextInput(
+      (b) => [b.p("```a<a>xyz<b>c")],
+      { anchor: "a", head: "b" },
+      "b",
+      (b) => [b.p("```abc")],
+      "\\`\\`\\`abc",
+    );
+  });
+
+  test("a fourth space typed over a selection converts the paragraph, keeping the text after it", () => {
+    expect(fx).toTransformTextInput(
+      (b) => [b.p("   <a>xyz<b>foo")],
+      { anchor: "a", head: "b" },
+      " ",
+      (b) => [b.code_block("foo")],
+      "```\nfoo\n```",
+    );
+  });
+
+  test.each([
+    ["```js", " "],
+    ["```js", "x"],
+    ["   ", " "],
+  ])(
+    "after %j, %j typed over a selection across paragraphs is left to the default handling",
+    (line, text) => {
+      const plugin = fx.pmu.inputRulesPlugin();
+      const editor = renderProseMirror(fx.b.doc(fx.b.p(line), fx.b.p("foo")), {
+        editorProps: { plugins: [plugin] },
+      });
+      const before = editor.doc;
+
+      const handled = handleTextInput(
+        editor,
+        plugin,
+        line.length + 1,
+        line.length + 6,
+        text,
+      );
+
+      expect(handled).toBe(false);
+      expect(editor.doc).toEqualProseMirrorNode(before);
+    },
+  );
+
+  test("`Enter` over a selection at the end of a fence line does not convert it", () => {
+    expect(fx).toTransformInput(
+      (b) => [b.p("```js<a>xyz<b>")],
+      { anchor: "a", head: "b" },
+      "{Enter}",
+      (b) => [b.p("```js"), b.p()],
+      "\\`\\`\\`js",
+    );
   });
 
   test.each(fenceLines)(
