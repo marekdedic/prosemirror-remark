@@ -347,11 +347,7 @@ test("`Mod-k` edits a bare URL's URL, keeping its text", () => {
     editorProps: { plugins: pmu.plugins() },
   });
   editor.setSelection(8);
-  editor
-    .element("p")
-    .dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, ctrlKey: true, key: "k" }),
-    );
+  editor.type("{Mod-k}");
   typeInField(document.activeElement as HTMLInputElement, "https://b.test");
 
   expect(pmu.serialize(editor.doc)).toBe(

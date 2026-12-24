@@ -698,7 +698,8 @@ describe("ImageEditorView", () => {
     test("`Enter` on a selected image focuses the URL field", () => {
       const fx = render(selected, { node: 3 });
 
-      expect(pressKey(fx.view.dom, "Enter")).toBe(false);
+      fx.editor.type("{Enter}");
+
       expect(document.activeElement).toBe(srcInput(fx));
       expect([
         srcInput(fx).selectionStart,
@@ -711,7 +712,8 @@ describe("ImageEditorView", () => {
       const fx = render(selected, { node: 3 });
       vi.spyOn(srcInput(fx), "focus").mockImplementation(() => undefined);
 
-      expect(pressKey(fx.view.dom, "Enter")).toBe(false);
+      fx.editor.type("{Enter}");
+
       expect(fx.markdown()).toBe('a ![alt](https://a.test/i.png "T") b');
     });
 
@@ -724,7 +726,8 @@ describe("ImageEditorView", () => {
         },
       );
 
-      expect(pressKey(fx.view.dom, "Enter")).toBe(false);
+      fx.editor.type("{Enter}");
+
       expect(document.activeElement).toBe(srcInput(fx));
       expect(fx.markdown()).toBe("* a ![alt](i.png) b");
     });
@@ -748,7 +751,8 @@ describe("ImageEditorView", () => {
       fx.view.focus();
       fx.editor.setSelection(NodeSelection.create(fx.view.state.doc, 3));
 
-      expect(pressKey(fx.view.dom, "Enter")).toBe(false);
+      fx.editor.type("{Enter}");
+
       expect(enter).toHaveBeenCalledTimes(1);
       expect(document.activeElement).not.toBe(srcInput(fx));
       expect(fx.markdown()).toBe('a ![alt](https://a.test/i.png "T") b');

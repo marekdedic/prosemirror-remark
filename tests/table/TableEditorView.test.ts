@@ -620,7 +620,7 @@ describe("TableEditorView", () => {
       const fx = render(14);
       button(fx, "row-add-below").click();
       button(fx, "column-add-right").click();
-      pressKey(fx.view.dom, "z", { ctrlKey: true });
+      fx.editor.type("{Mod-z}");
 
       expect(fx.markdown()).toBe(
         "x\n\n| a  | b |\n| :- | - |\n| c  | d |\n|    |   |\n\ny",
