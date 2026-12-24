@@ -49,6 +49,7 @@
     "build:js": "vite build",
     "check": "FORCE_COLOR=1 run-p -c --aggregate-output check:*",
     "check:js-compat": "es-check es2018 --module --checkFeatures 'dist/**/*.js' && es-check es2018 --checkFeatures 'dist/**/*.cjs'",
+    "check:load": "node scripts/check-load.js",
     "clean": "rimraf dist/*",
     "docs:build": "vitepress build docs",
     "docs:dev": "vitepress dev docs",
