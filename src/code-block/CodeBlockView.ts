@@ -8,6 +8,7 @@ import type { Texts } from "../texts";
 import {
   ControlField,
   type ControlFieldOptions,
+  type FieldInput,
 } from "../controls/ControlField";
 import { ControlNodeView } from "../controls/ControlNodeView";
 import { isBackwardKey, moveFromControl } from "../controls/nodeViewControl";
@@ -207,7 +208,7 @@ export class CodeBlockView extends ControlNodeView {
   // A typed space at the end of the language moves on to the meta, as in the
   // info string. Any other space does nothing, also without a language, where
   // a meta wouldn't be saved.
-  private handleLanguageInput(e: InputEvent): boolean {
+  private handleLanguageInput(e: FieldInput): boolean {
     const { selectionEnd, selectionStart, value } = this.language.input;
     if (
       e.inputType !== "insertText" ||

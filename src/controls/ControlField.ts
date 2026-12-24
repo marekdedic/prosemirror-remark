@@ -18,7 +18,7 @@ export interface ControlFieldOptions {
   current(): string;
   filterInsertion(data: string, inputType: string): string | null;
   label: string;
-  onBeforeInput?(event: InputEvent): boolean;
+  onBeforeInput?(event: FieldInput): boolean;
   // Only called for keys without a modifier, outside of a composition
   onKeyDown(event: KeyboardEvent): void;
   // Whether the field's value already stands for current(), e.g. differing
@@ -26,6 +26,12 @@ export interface ControlFieldOptions {
   shows?(value: string): boolean;
   strip(value: string): string;
 }
+
+// Text about to be inserted into a field, or another edit of it
+export type FieldInput = Pick<
+  InputEvent,
+  "data" | "inputType" | "preventDefault"
+>;
 
 export class ControlField {
   public readonly dom: HTMLElement;
@@ -50,25 +56,11 @@ export class ControlField {
       },
     ]) as HTMLInputElement;
     this.input.addEventListener("beforeinput", (e) => {
-      if (
-        !view.editable ||
-        // Only the editor's history undoes changes to the field
-        e.inputType === "historyUndo" ||
-        e.inputType === "historyRedo"
-      ) {
-        e.preventDefault();
-      } else if (
-        options.onBeforeInput?.(e) !== true &&
-        (e.inputType === "insertText" || e.inputType === "insertFromPaste") &&
-        e.data !== null
-      ) {
-        const replacement = options.filterInsertion(e.data, e.inputType);
-        if (replacement !== null) {
-          e.preventDefault();
-          this.insert(replacement);
-        }
-      }
+      this.handleBeforeInput(e);
     });
+    if (!("getTargetRanges" in InputEvent.prototype)) {
+      this.replaceBeforeInput();
+    }
     this.input.addEventListener("input", (e) => {
       this.resize();
       if (!e.isComposing) {
@@ -159,6 +151,28 @@ export class ControlField {
     }
   }
 
+  private handleBeforeInput(e: FieldInput): void {
+    const { options } = this;
+    if (
+      !this.view.editable ||
+      // Only the editor's history undoes changes to the field
+      e.inputType === "historyUndo" ||
+      e.inputType === "historyRedo"
+    ) {
+      e.preventDefault();
+    } else if (
+      options.onBeforeInput?.(e) !== true &&
+      (e.inputType === "insertText" || e.inputType === "insertFromPaste") &&
+      e.data !== null
+    ) {
+      const replacement = options.filterInsertion(e.data, e.inputType);
+      if (replacement !== null) {
+        e.preventDefault();
+        this.insert(replacement);
+      }
+    }
+  }
+
   private insert(text: string): void {
     if (text === "") {
       return;
@@ -171,6 +185,35 @@ export class ControlField {
     );
     this.resize();
     this.commit();
+  }
+
+  // Firefox before 87 has no `beforeinput`. Text typed without key events, as
+  // on-screen keyboards can, is only stripped after it's inserted there.
+  private replaceBeforeInput(): void {
+    const handle = (e: Event, inputType: string, data: string): void => {
+      this.handleBeforeInput({
+        data,
+        inputType,
+        preventDefault: () => {
+          e.preventDefault();
+        },
+      });
+    };
+    // Unlike `keydown`, it's only sent for keys that insert text and after
+    // `keydown` wasn't cancelled
+    this.input.addEventListener("keypress", (e) => {
+      // AltGr can be reported as Ctrl and Alt
+      const shortcut = e.metaKey || (e.ctrlKey && !e.altKey);
+      if (e.key.length === 1 && !shortcut) {
+        handle(e, "insertText", e.key);
+      }
+    });
+    this.input.addEventListener("paste", (e) => {
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (text !== "") {
+        handle(e, "insertFromPaste", text);
+      }
+    });
   }
 
   private resize(): void {
