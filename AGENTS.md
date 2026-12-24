@@ -32,7 +32,7 @@ Tables (`TableExtension`, specified in `design/tables.md`) use `prosemirror-tabl
 
 Cross-node state (reference-style links/images needing `definition` nodes) flows through the `context` object threaded by `prosemirror-unified`'s converters; extensions namespace their slice by class name (`context.DefinitionExtension`) and expose a `…ExtensionContext` interface. `postUnistToProseMirrorHook()` runs after the whole tree is converted, once definitions are known.
 
-Everything public must be re-exported from `src/index.ts` — `unplugin-dts` rolls up the declarations reachable from that entry point. `vite.config.ts` externalizes all runtime and peer dependencies, so that apps don't get a second copy of them; add new ones to that `external` list.
+Everything public must be re-exported from `src/index.ts` — `unplugin-dts` rolls up the declarations reachable from that entry point. `vite.config.ts` externalizes all runtime and peer dependencies, so that apps don't get a second copy of them; add new ones to that `external` list. `remark-stringify` in particular has to stay external: apps change its options by registering it again, which unified only merges with ours if it is the same copy. The `cjsDefaultImports` plugin there makes default imports of ESM-only packages work in the CommonJS build.
 
 How extensions render to the DOM and how users customise it (classes, `data-*` state, the opt-in default stylesheet, node views, DOM attribute hooks) is specified in `design/custom-ui.md`. Follow it when changing `toDOM` or a node view.
 

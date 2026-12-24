@@ -2,7 +2,38 @@
 
 import webpackStats from "rollup-plugin-webpack-stats";
 import dts from "unplugin-dts/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin, type Rolldown } from "vite";
+
+/**
+ * Makes the CommonJS build use the default export of external ESM-only packages.
+ *
+ * Because of `"type": "module"` in our `package.json`, rolldown takes the whole
+ * required module for the default export, ignoring `__esModule`, which Node sets
+ * when requiring an ES module. Without `packageJsonPath`, rolldown doesn't know
+ * the type of our files and respects `__esModule`.
+ */
+const cjsDefaultImports = (): Plugin => ({
+  apply: "build",
+  enforce: "pre",
+  name: "cjs-default-imports",
+  async resolveId(
+    source,
+    importer,
+    options,
+  ): Promise<Rolldown.PartialResolvedId | null> {
+    const resolved = await this.resolve(source, importer, {
+      ...options,
+      skipSelf: true,
+    });
+    if (resolved?.external !== false) {
+      return resolved;
+    }
+    return {
+      id: resolved.id,
+      moduleSideEffects: resolved.moduleSideEffects,
+    };
+  },
+});
 
 export default defineConfig({
   build: {
@@ -44,6 +75,7 @@ export default defineConfig({
     target: "es2018",
   },
   plugins: [
+    cjsDefaultImports(),
     dts({ bundleTypes: true, include: ["src"] }),
     webpackStats({ fileName: "webpack-stats.json" }),
   ],
