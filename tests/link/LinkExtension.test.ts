@@ -1724,6 +1724,16 @@ describe("LinkExtension", () => {
       );
     });
 
+    test("pastes a URL as text over a selection starting in a code block", () => {
+      expect(fxInContext).toTransformPaste(
+        (b) => [b.code_block("c<a>ode"), b.p("te<b>xt")],
+        { anchor: "a", head: "b" },
+        "https://a.test",
+        (b) => [b.code_block("chttps://a.testxt")],
+        "```\nchttps://a.testxt\n```",
+      );
+    });
+
     test("pastes a URL over a selection as text in a plain-text paste with GFM autolinks", () => {
       expect(fxAutolink).toTransformPaste(
         (b) => [b.p("a <a>link<b> here")],
