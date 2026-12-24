@@ -5,6 +5,7 @@ import js from "@eslint/js";
 import json from "@eslint/json";
 import markdown from "@eslint/markdown";
 import vitest from "@vitest/eslint-plugin";
+import compat from "eslint-plugin-compat";
 import packageJson from "eslint-plugin-package-json";
 import perfectionist from "eslint-plugin-perfectionist";
 import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
@@ -228,6 +229,10 @@ export default defineConfig(
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/typedef": "error",
     },
+  },
+  {
+    extends: [compat.configs["flat/recommended"]],
+    files: ["src/**/*.ts"],
   },
   {
     extends: [vitest.configs.recommended],
