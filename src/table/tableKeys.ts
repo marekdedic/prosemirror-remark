@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode, ResolvedPos } from "prosemirror-model";
+import type { ResolvedPos } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
 
 import { deleteSelection } from "prosemirror-commands";
@@ -10,7 +10,7 @@ import { isRightToLeft } from "../utils/isRightToLeft";
 import { isCompositionKey, isMac } from "../utils/keyboard";
 import { select } from "../utils/select";
 import { isIgnoringDOMChange } from "./tableDOMChange";
-import { isTable, tableDepth } from "./tableRole";
+import { tableDepth } from "./tableRole";
 import {
   cellPos,
   type CellRect,
@@ -46,10 +46,7 @@ export function handleTableKey(
   }
   const rect = inCell(view.state);
   if (rect === null) {
-    return (
-      extendSelectionPastTables(view, event) ||
-      deleteBeforeNestedCell(view, event)
-    );
+    return extendSelectionPastTables(view, event);
   }
   if (event.key === "Enter") {
     if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
@@ -93,39 +90,6 @@ function arrowDirection(view: EditorView, key: ArrowKey, pos: number): -1 | 1 {
       (key === "left") !== isRightToLeft(view.domAtPos(pos).node))
     ? -1
     : 1;
-}
-
-// Before a quote or a list with nothing but a one-cell table, the base keymap
-// would move the cell's content out, deleting the rest. This does what it does
-// before a larger table.
-function deleteBeforeNestedCell(
-  view: EditorView,
-  event: KeyboardEvent,
-): boolean {
-  const { doc, selection, tr } = view.state;
-  const { $from, empty } = selection;
-  if (
-    !empty ||
-    !$from.parent.isTextblock ||
-    isCut(event) ||
-    !(isDelete(event) || isMacDeleteWord(event)) ||
-    !view.endOfTextblock("forward")
-  ) {
-    return false;
-  }
-  const pos = $from.after();
-  const { nodeAfter } = doc.resolve(pos);
-  if (nodeAfter === null || !hasOnlyCell(nodeAfter)) {
-    return false;
-  }
-  if ($from.parent.content.size === 0) {
-    tr.delete($from.before(), pos);
-    tr.setSelection(Selection.near(tr.doc.resolve($from.before())));
-  } else if (NodeSelection.isSelectable(nodeAfter)) {
-    tr.setSelection(NodeSelection.create(doc, pos));
-  }
-  view.dispatch(tr.scrollIntoView());
-  return true;
 }
 
 function deleteInCell(view: EditorView, isAtEdge: () => boolean): boolean {
@@ -211,16 +175,6 @@ function extension(
   return isByUnit ? byText(direction) : null;
 }
 
-function hasOnlyCell(node: ProseMirrorNode): boolean {
-  if (node.isTextblock || node.childCount !== 1) {
-    return false;
-  }
-  const child = node.child(0);
-  return isTable(child)
-    ? child.childCount === 1 && child.child(0).childCount === 1
-    : hasOnlyCell(child);
-}
-
 function isBackspace(event: KeyboardEvent): boolean {
   return (
     (event.key === "Backspace" && !isForwardBackspace(event)) ||
@@ -264,18 +218,6 @@ function isHeadAtEdge(view: EditorView, edge: TextblockEdge): boolean {
       : state.apply(
           state.tr.setSelection(TextSelection.create(state.doc, head)),
         ),
-  );
-}
-
-// With Alt, the key is the character it would type
-function isMacDeleteWord(event: KeyboardEvent): boolean {
-  return (
-    isMac() &&
-    event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- The base keymap goes by it
-    event.keyCode === 68
   );
 }
 
