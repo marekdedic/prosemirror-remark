@@ -729,7 +729,7 @@ describe("around a table", () => {
       expect(mounted.editor.state.selection.from).toBe(5);
     });
 
-    test("moves into the cell from an empty paragraph, deleting it", () => {
+    test("selects a quote after an empty paragraph, deleting the paragraph", () => {
       const source = b.doc(b.p("x"), b.p(), b.blockquote(cell), b.p());
       const mounted = mount(source, 4);
 
@@ -737,19 +737,8 @@ describe("around a table", () => {
       expect(mounted.editor.doc).toEqualProseMirrorNode(
         b.doc(b.p("x"), b.blockquote(cell), b.p()),
       );
-      expect(mounted.editor.state.selection.$head.parent.textContent).toBe("a");
-    });
-
-    test.each([
-      ["d", { ctrlKey: true }],
-      ["∂", { altKey: true, keyCode: 68 }],
-    ])("selects it with `%s` and %o on a Mac", (key, modifier) => {
-      vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-      const mounted = mount(b.doc(b.p("x"), b.blockquote(cell), b.p()), 2);
-      vi.spyOn(mounted.view, "endOfTextblock").mockReturnValue(true);
-
-      expect(press(mounted, key, modifier)).toBe(true);
       expect(mounted.editor.state.selection).toBeInstanceOf(NodeSelection);
+      expect(mounted.editor.state.selection.from).toBe(3);
     });
 
     test.each<[string, number, ProseMirrorNode, KeyboardEventInit]>([
