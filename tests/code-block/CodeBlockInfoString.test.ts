@@ -114,7 +114,7 @@ describe("CodeBlockExtension info string", () => {
 
     expect(handled).toBe(true);
     expect(editor.doc).toEqualProseMirrorNode(fx.b.doc(fx.b.p("```js_the")));
-    expect(editor.state.selection.from).toBe(10);
+    expect(editor).toHaveSelection(10);
   });
 
   test("an input method replacing a range with the fourth space converts the paragraph", () => {

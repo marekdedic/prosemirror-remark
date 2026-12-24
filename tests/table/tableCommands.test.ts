@@ -71,10 +71,6 @@ function cells(source: ProseMirrorNode, from: string, to: string): Selection {
   );
 }
 
-function cellText(state: EditorState): string {
-  return state.selection.$head.parent.textContent;
-}
-
 function run(
   source: ProseMirrorNode,
   selection: Selection,
@@ -118,9 +114,7 @@ describe("insertTable", () => {
         b.p("y"),
       ),
     );
-    expect(state.selection.$head.parent.type.name).toBe("table_header");
-    expect(state.selection.$head.index(-2)).toBe(0);
-    expect(state.selection.$head.index(-1)).toBe(0);
+    expect(state).toHaveSelection(6);
   });
 
   test("has three columns and two body rows by default", () => {
@@ -182,7 +176,7 @@ describe("insertTable", () => {
     expect(state.doc).toEqualProseMirrorNode(
       b.doc(b.p(), b.table(b.thr(b.th())), b.p()),
     );
-    expect(state.selection.$head.parent.type.name).toBe("table_header");
+    expect(state).toHaveSelection(5);
   });
 
   test("replaces the whole document", () => {
@@ -230,7 +224,7 @@ describe("addTableRowBefore", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 | a2 |\n| -- | -- |\n| b1 | b2 |\n|    |    |\n| c1 | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("c2");
+    expect(state).toHaveSelection(caret(state.doc, "c2"));
   });
 
   test("adds a row above selected cells", () => {
@@ -258,7 +252,7 @@ describe("addTableRowAfter", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 | a2 |\n| -- | -- |\n| b1 | b2 |\n|    |    |\n| c1 | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("b1");
+    expect(state).toHaveSelection(caret(state.doc, "b1"));
   });
 
   test("adds a body row below the header row", () => {
@@ -296,7 +290,7 @@ describe("addTableRowAfter", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 | a2 |\n| -- | -- |\n|    |    |\n| b1 | b2 |\n| c1 | c2 |\n\ny\n",
     );
-    expect(state.selection).toBeInstanceOf(NodeSelection);
+    expect(state).toHaveSelection(tableNode(state.doc));
   });
 
   test("doesn't apply outside a table", () => {
@@ -311,7 +305,7 @@ describe("addTableColumnBefore", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 |   | a2 |\n| -- | - | -- |\n| b1 |   | b2 |\n| c1 |   | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("b2");
+    expect(state).toHaveSelection(caret(state.doc, "b2"));
   });
 
   test("adds a header cell without alignment", () => {
@@ -361,7 +355,7 @@ describe("addTableColumnBefore", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n|   | a1 | a2 |\n| - | -- | -- |\n|   | b1 | b2 |\n|   | c1 | c2 |\n\ny\n",
     );
-    expect(state.selection).toBeInstanceOf(NodeSelection);
+    expect(state).toHaveSelection(tableNode(state.doc));
   });
 
   test("doesn't apply outside a table", () => {
@@ -376,7 +370,7 @@ describe("addTableColumnAfter", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 |   | a2 |\n| -- | - | -- |\n| b1 |   | b2 |\n| c1 |   | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("a1");
+    expect(state).toHaveSelection(caret(state.doc, "a1"));
   });
 
   test("adds a last header cell to a table with only a header", () => {
@@ -411,22 +405,20 @@ describe("deleteTableRow", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 | a2 |\n| -- | -- |\n| c1 | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("c2");
-    expect(state.selection.head).toBe(state.selection.$head.end());
+    expect(state).toHaveSelection(posOf(state.doc, "c2") + 2);
   });
 
   test("moves to the row above from the last row", () => {
     const state = run(doc, caret(doc, "c1"), deleteTableRow());
 
-    expect(cellText(state)).toBe("b1");
+    expect(state).toHaveSelection(posOf(state.doc, "b1") + 2);
   });
 
   test("deletes selected rows, leaving only the header", () => {
     const state = run(doc, cells(doc, "c2", "b1"), deleteTableRow());
 
     expect(state.doc).toEqualProseMirrorNode(headerOnly);
-    expect(state.selection).toBeInstanceOf(TextSelection);
-    expect(cellText(state)).toBe("a1");
+    expect(state).toHaveSelection(posOf(state.doc, "a1") + 2);
   });
 
   test.each([
@@ -449,13 +441,13 @@ describe("deleteTableColumn", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a2 |\n| -- |\n| b2 |\n| c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("b2");
+    expect(state).toHaveSelection(posOf(state.doc, "b2") + 2);
   });
 
   test("moves to the column on the left from the last column", () => {
     const state = run(doc, caret(doc, "c2"), deleteTableColumn());
 
-    expect(cellText(state)).toBe("c1");
+    expect(state).toHaveSelection(posOf(state.doc, "c1") + 2);
   });
 
   test("deletes selected columns", () => {
@@ -470,7 +462,7 @@ describe("deleteTableColumn", () => {
     const state = run(source, cells(source, "b2", "a1"), deleteTableColumn());
 
     expect(pmu.serialize(state.doc)).toBe("x\n\n| a3 |\n| -- |\n| b3 |\n\ny\n");
-    expect(cellText(state)).toBe("a3");
+    expect(state).toHaveSelection(posOf(state.doc, "a3") + 2);
   });
 
   test("deletes the first column of a selected table", () => {
@@ -479,7 +471,7 @@ describe("deleteTableColumn", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a2 |\n| -- |\n| b2 |\n| c2 |\n\ny\n",
     );
-    expect(state.selection).toBeInstanceOf(NodeSelection);
+    expect(state).toHaveSelection(tableNode(state.doc));
   });
 
   test("deletes a column of a table with only a header", () => {
@@ -527,7 +519,7 @@ describe("setTableColumnAlign", () => {
     expect(pmu.serialize(state.doc)).toBe(
       "x\n\n| a1 | a2 |\n| -- | -: |\n| b1 | b2 |\n| c1 | c2 |\n\ny\n",
     );
-    expect(cellText(state)).toBe("c2");
+    expect(state).toHaveSelection(caret(state.doc, "c2"));
   });
 
   test("sets the alignment of selected columns", () => {

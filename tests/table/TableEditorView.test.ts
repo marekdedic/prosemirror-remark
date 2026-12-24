@@ -652,7 +652,7 @@ describe("TableEditorView", () => {
       pressKey(button(fx, "row-add-below"), "Escape");
 
       expect(fx.view.hasFocus()).toBe(true);
-      expect(fx.view.state.selection.from).toBe(14);
+      expect(fx.editor).toHaveSelection(14);
       expect(popover(fx).hidden).toBe(false);
     });
 

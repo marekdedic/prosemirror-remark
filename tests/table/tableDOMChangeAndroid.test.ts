@@ -53,7 +53,7 @@ test("takes a block added in a cell for `Enter`", async () => {
   });
 
   expect(editor.doc).toEqualProseMirrorNode(doc);
-  expect(editor.state.selection.from).toBe(20);
+  expect(editor).toHaveSelection(20);
 });
 
 test("ignores a DOM change that merges two cells and deletes a word", async () => {
@@ -78,7 +78,7 @@ test("ignores a DOM change that splits a cell", async () => {
   });
 
   expect(editor.doc).toEqualProseMirrorNode(doc);
-  expect(editor.state.selection.from).toBe(17);
+  expect(editor).toHaveSelection(17);
 });
 
 test("ignores a DOM change that adds a cell and text in two cells", async () => {
@@ -92,5 +92,5 @@ test("ignores a DOM change that adds a cell and text in two cells", async () => 
   });
 
   expect(editor.doc).toEqualProseMirrorNode(doc);
-  expect(editor.state.selection.from).toBe(22);
+  expect(editor).toHaveSelection(22);
 });

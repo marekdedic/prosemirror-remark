@@ -637,8 +637,7 @@ describe("CodeBlockView", () => {
       input(fx).focus();
 
       expect(press(fx, key)).toBe(false);
-      expect(fx.editor.state.selection.from).toBe(5);
-      expect(fx.editor.state.selection.empty).toBe(true);
+      expect(fx.editor).toHaveSelection(5);
       expect(document.activeElement).not.toBe(input(fx));
     },
   );
@@ -648,7 +647,7 @@ describe("CodeBlockView", () => {
     input(fx).focus();
 
     expect(press(fx, "ArrowUp")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
   });
 
   test("`ArrowUp` without a previous block keeps the focus in the field", () => {
@@ -658,7 +657,7 @@ describe("CodeBlockView", () => {
 
     expect(press(fx, "ArrowUp")).toBe(true);
     expect(document.activeElement).toBe(input(fx));
-    expect(fx.editor.state.selection.eq(before)).toBe(true);
+    expect(fx.editor).toHaveSelection(before);
   });
 
   test.each([
@@ -747,7 +746,7 @@ describe("CodeBlockView", () => {
     input(fx).setSelectionRange(2, 2);
 
     expect(press(fx, "ArrowRight")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
   });
 
   test("in a right-to-left tab, `ArrowLeft` at the start of a left-to-right field goes forward", () => {
@@ -765,7 +764,7 @@ describe("CodeBlockView", () => {
     metaInput(fx).setSelectionRange(0, 0);
 
     expect(press(fx, "ArrowLeft", {}, metaInput(fx))).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(5);
+    expect(fx.editor).toHaveSelection(5);
   });
 
   test("other keys are left to the field", () => {
@@ -830,7 +829,7 @@ describe("CodeBlockView", () => {
     input(fx).setSelectionRange(0, 0);
 
     expect(press(fx, "ArrowLeft")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
     expect(document.activeElement).not.toBe(input(fx));
   });
 
@@ -1232,7 +1231,7 @@ describe("CodeBlockView", () => {
     metaInput(fx).setSelectionRange(3, 3);
 
     expect(press(fx, "ArrowRight", {}, metaInput(fx))).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(5);
+    expect(fx.editor).toHaveSelection(5);
     expect(document.activeElement).not.toBe(metaInput(fx));
   });
 
@@ -1252,7 +1251,7 @@ describe("CodeBlockView", () => {
       metaInput(fx).focus();
 
       expect(press(fx, key, {}, metaInput(fx))).toBe(false);
-      expect(fx.editor.state.selection.from).toBe(5);
+      expect(fx.editor).toHaveSelection(5);
     },
   );
 
@@ -1261,7 +1260,7 @@ describe("CodeBlockView", () => {
     metaInput(fx).focus();
 
     expect(press(fx, "ArrowUp", {}, metaInput(fx))).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
   });
 
   test("skips a meta field that can't take focus", () => {
@@ -1271,7 +1270,7 @@ describe("CodeBlockView", () => {
     input(fx).setSelectionRange(2, 2);
 
     expect(press(fx, "ArrowRight")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(5);
+    expect(fx.editor).toHaveSelection(5);
 
     fx.editor.type("{ArrowLeft}");
 
@@ -1305,7 +1304,7 @@ describe("CodeBlockView", () => {
     metaInput(fx).setSelectionRange(0, 0);
 
     expect(press(fx, "ArrowRight", {}, metaInput(fx))).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(5);
+    expect(fx.editor).toHaveSelection(5);
   });
 
   test("`ArrowLeft` from the code enters a right-to-left meta at its right edge", () => {
