@@ -24,7 +24,7 @@ import {
   insertTable,
   setTableColumnAlign,
 } from "../../src/table/TableExtension";
-import { createBuilders } from "../utils/fixture";
+import { type BuiltNode, createBuilders } from "../utils/fixture";
 import { posOf } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
@@ -39,6 +39,7 @@ const doc = b.doc(
   ),
   b.p("y"),
 );
+const other = b.table(b.thr(b.th("h")), b.tr(b.td("d")));
 const headerOnly = b.doc(
   b.p("x"),
   b.table(b.thr(b.th("a1"), b.th("a2"))),
@@ -183,6 +184,63 @@ describe("insertTable", () => {
     const state = run(doc, new AllSelection(doc), insertTable({ columns: 1 }));
 
     expect(pmu.serialize(state.doc)).toBe("|   |\n| - |\n|   |\n|   |\n");
+  });
+
+  test.each<
+    [
+      string,
+      Array<BuiltNode>,
+      Array<BuiltNode>,
+      Array<BuiltNode>,
+      Array<BuiltNode>,
+    ]
+  >([
+    ["before a table", [], [other], [b.p()], [other, b.p()]],
+    ["after a table", [other], [], [b.p(), other], [b.p()]],
+    ["before a paragraph", [], [b.p("x")], [b.p()], [b.p("x")]],
+    ["before an empty paragraph", [], [b.p()], [b.p()], [b.p()]],
+    ["that is the whole document", [], [], [b.p()], [b.p()]],
+    [
+      "before a list",
+      [],
+      [b.ol(b.li(b.p("x")))],
+      [b.p()],
+      [b.ol(b.li(b.p("x")))],
+    ],
+  ])("replaces a whole list %s", (_, before, after, left, right) => {
+    const source = b.doc(
+      ...before,
+      b.ul(b.li(b.p("first")), b.li(b.p("last"))),
+      ...after,
+    );
+    const state = run(
+      source,
+      TextSelection.create(
+        source,
+        posOf(source, "first"),
+        posOf(source, "last") + 4,
+      ),
+      insertTable({ columns: 1, rows: 0 }),
+    );
+
+    expect(state.doc).toEqualProseMirrorNode(
+      b.doc(...left, b.table(b.thr(b.th())), ...right),
+    );
+    expect(state).toHaveSelection(b.doc(...left).content.size + 3);
+  });
+
+  test("replaces the first items of a list", () => {
+    const source = b.doc(
+      b.ul(b.li(b.p("a")), b.li(b.p("b")), b.li(b.p("c"))),
+      b.p("x"),
+    );
+    const state = run(
+      source,
+      TextSelection.create(source, posOf(source, "a"), posOf(source, "c")),
+      insertTable({ columns: 1, rows: 0 }),
+    );
+
+    expect(pmu.serialize(state.doc)).toBe("* |   |\n  | - |\n\n  c\n\nx\n");
   });
 
   test.each([
