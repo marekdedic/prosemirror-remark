@@ -106,7 +106,7 @@ function hasDelimiterHeader(table: ProseMirrorNode): boolean {
 }
 
 // Mirrors HeadingExtension: a level 1 or 2 heading that spans lines is written
-// as setext, unless it starts with HTML
+// as setext, unless it starts with HTML or has no text, not even an image's alt
 function isSetextHeading(node: ProseMirrorNode): boolean {
   if (node.type.name !== "heading" || (node.attrs["level"] as number) > 2) {
     return false;
@@ -119,6 +119,13 @@ function isSetextHeading(node: ProseMirrorNode): boolean {
         lineEnding.test(
           child.text ?? (child.attrs["value"] as string | undefined) ?? "",
         ),
+    ) &&
+    inlines.some(
+      ({ attrs, text }) =>
+        (text ??
+          (attrs["value"] as string | undefined) ??
+          (attrs["alt"] as string | null | undefined) ??
+          "") !== "",
     ) &&
     !(inlines[0].type.name === "html_inline" && inlines[0].marks.length === 0)
   );
@@ -174,8 +181,9 @@ function needsBlankLine(
     const kind = htmlKind(right.attrs["value"] as string);
     return (kind === undefined || kind === 7) && allowsLazyContinuation(left);
   }
-  // Lazy continuation: the paragraph would join the paragraph before it
-  if (right.type.name === "paragraph") {
+  // Lazy continuation: the paragraph, or the setext heading's text, would join
+  // the paragraph before it
+  if (right.type.name === "paragraph" || isSetextHeading(right)) {
     return allowsLazyContinuation(left);
   }
   if (left.type.name === "paragraph") {
