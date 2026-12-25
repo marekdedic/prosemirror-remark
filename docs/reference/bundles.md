@@ -13,7 +13,6 @@ Supports [CommonMark](https://commonmark.org/). It includes every extension on t
 | `fences`         | `true`               | Code blocks are always fenced, never indented.                             |
 | `listItemIndent` | `"one"`              | List item content is indented by one space after the marker.               |
 | `rule`           | `"-"`                | Horizontal rules are written as `---`.                                     |
-| `join`           | (function)           | Keeps the blank lines that a list item's structure needs.                  |
 
 All other options keep remark-stringify's defaults. [Customising an extension](/extending/customising#changing-the-markdown-output) shows how to change them.
 
