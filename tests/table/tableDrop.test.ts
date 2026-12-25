@@ -7,6 +7,7 @@ import {
 } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 import { describe, expect, test } from "vitest";
+import { renderProseMirror } from "vitest-prosemirror";
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { HTMLExtension } from "../../src/HTMLExtension";
@@ -16,6 +17,7 @@ import {
   createExtensionFixture,
   type TestBuilders,
 } from "../utils/fixture";
+import { drop, type DropInput } from "../utils/input";
 import { posOf, posOfNode } from "../utils/position";
 
 type Select = (doc: ProseMirrorNode) => Selection;
@@ -720,6 +722,47 @@ before
 
 after`,
     );
+  });
+
+  describe.each([
+    ["between cells", at("b2", -1)],
+    ["at the end of a row", at("b2", 3)],
+    ["at the end of the table", at("c2", 4)],
+  ])("%s", (_, position) => {
+    const imageText: Select = (doc) => {
+      const pos = posOfNode(doc, "image");
+      return TextSelection.create(doc, pos, pos + 1);
+    };
+
+    test.each<[string, Select, Omit<DropInput, "at">, Select]>([
+      ["a selected image as a node", node("image"), {}, node("image")],
+      [
+        "an image that isn't selected as a node",
+        text("before"),
+        { dragged: "img" },
+        node("image"),
+      ],
+      [
+        "an image from outside the editor as a node",
+        text("before"),
+        { external: { "text/html": '<img src="i.png">' } },
+        node("image"),
+      ],
+      ["an image in selected text as text", imageText, {}, imageText],
+    ])("selects %s", (__, selection, input, expected) => {
+      const content = before(fx.b);
+      const editor = renderProseMirror(
+        input.external === undefined
+          ? fx.b.doc(fx.b.p("x", fx.b.img({ src: "i.png" })), ...content)
+          : fx.b.doc(...content),
+        { editorProps: { plugins: fx.pmu.plugins() } },
+      );
+      editor.setSelection(selection(editor.doc));
+
+      drop(editor, { at: position, ...input });
+
+      expect(editor).toHaveSelection(expected(editor.doc));
+    });
   });
 
   test("puts a selected block beside the table", () => {

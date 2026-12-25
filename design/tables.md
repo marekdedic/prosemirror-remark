@@ -286,7 +286,7 @@ Left to itself, ProseMirror inserts dropped cells between those of the table, wh
 | text from inside one cell | between blocks | a paragraph |
 | anything else | outside any table | left to ProseMirror |
 
-A drop between the cells or rows of a table is taken as one at the start of the next cell, or at the end of the last cell when it's at a row's or the table's end. ProseMirror would still use the original position, so inline content is then inserted here too.
+A drop between the cells or rows of a table is taken as one at the start of the next cell, or at the end of the last cell when it's at a row's or the table's end. ProseMirror would still use the original position, so inline content is then inserted here too, and selected as ProseMirror would: as a node if a single whole node, such as an image, was dropped, and as text otherwise.
 
 Content inserted beside the target keeps the lists and quotes its start was in, with the paragraph a task list item needs added when the selection started in a list inside it. ProseMirror would take the first block out of them. Blocks at the ends that the selection only touched, without any of their content, are left out.
 
