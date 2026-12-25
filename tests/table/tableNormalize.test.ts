@@ -301,7 +301,7 @@ describe("documents", () => {
     view.dispatch(view.state.tr.setSelection(selection));
 
     expect(view.state.doc).toBe(doc);
-    expect(view.state.selection.eq(selection)).toBe(true);
+    expect(view.state).toHaveSelection(selection);
 
     view.destroy();
   });
@@ -373,11 +373,7 @@ describe("selections", () => {
   ])("from %s to %s takes in whole tables", (anchor, head, from, to) => {
     const state = select(anchor, head);
 
-    expect([state.selection.anchor, state.selection.head]).toStrictEqual([
-      from,
-      to,
-    ]);
-    expect(state.selection).toBeInstanceOf(TextSelection);
+    expect(state).toHaveSelection({ anchor: from, head: to });
     expect(normalize(state)).toBeNull();
   });
 
@@ -394,11 +390,11 @@ describe("selections", () => {
 
   test("text in one cell stays selected", () => {
     const pos = posOf(doc, "a1");
-    const { selection } = fixed(
+    const state = fixed(
       createState(doc, TextSelection.create(doc, pos, pos + 2)),
     );
 
-    expect([selection.anchor, selection.head]).toStrictEqual([pos, pos + 2]);
+    expect(state).toHaveSelection({ anchor: pos, head: pos + 2 });
   });
 
   test("moving the head between a cell and past the table gives the same selection", () => {

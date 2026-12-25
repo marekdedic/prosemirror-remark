@@ -261,7 +261,7 @@ after
       (b) => [...before(b), b.code_block("code")],
       cells("b1", "c2"),
       { at: at("code", 2), copy: true },
-      (b) => [...before(b), b.code_block("cob1\tb2\nc1\tc2de")],
+      (b) => [...before(b), b.code_block("co<anchor>b1\tb2\nc1\tc2<head>de")],
       `${beforeMarkdown}
 
 \`\`\`
@@ -279,7 +279,7 @@ c1\tc2de
       (b) => [
         b.p("before"),
         table(b, ["a1", "a2"], ["", "b2"], ["c1", "c2"]),
-        b.p("afb1ter"),
+        b.p("af<anchor>b1<head>ter"),
       ],
       `before
 
@@ -318,7 +318,7 @@ describe("content dropped on a cell", () => {
         b.p("one"),
         b.p("two"),
         b.p("before"),
-        table(b, ["a1", "a2"], ["bone two1", "b2"], ["c1", "c2"]),
+        table(b, ["a1", "a2"], ["b<anchor>one two<head>1", "b2"], ["c1", "c2"]),
         b.p("after"),
       ],
       `one
@@ -344,7 +344,7 @@ after`,
       (b) => [
         b.p("x"),
         b.p("before"),
-        table(b, ["a1", "a2"], ["bone two1", "b2"], ["c1", "c2"]),
+        table(b, ["a1", "a2"], ["b<anchor>one two<head>1", "b2"], ["c1", "c2"]),
         b.p("after"),
       ],
       `x
@@ -367,7 +367,7 @@ after`,
       { at: at("c1") },
       (b) => [
         b.p("before"),
-        table(b, ["a1", "a2"], ["", "b2"], ["cb11", "c2"]),
+        table(b, ["a1", "a2"], ["", "b2"], ["c<anchor>b1<head>1", "c2"]),
         b.p("after"),
       ],
       `before
@@ -438,7 +438,14 @@ after`,
       (b) => [...before(b), table(b, ["x1"], ["y1"]), b.p("end")],
       text("before", "after"),
       { at: at("y1"), copy: true },
-      (b) => [...before(b), table(b, ["x1"], ["y1"]), ...before(b), b.p("end")],
+      (b) => [
+        ...before(b),
+        table(b, ["x1"], ["y1"]),
+        b.p("<anchor>before"),
+        table(b, ...rows),
+        b.p("after<head>"),
+        b.p("end"),
+      ],
       `${beforeMarkdown}
 
 | x1 |
@@ -568,7 +575,7 @@ describe("content with a table dropped outside a table", () => {
       { at: at("code", 2), copy: true },
       (b) => [
         ...before(b),
-        b.code_block("cobefore\na1\ta2\nb1\tb2\nc1\tc2\nafterde"),
+        b.code_block("co<anchor>before\na1\ta2\nb1\tb2\nc1\tc2\nafter<head>de"),
       ],
       `${beforeMarkdown}
 
@@ -587,7 +594,7 @@ afterde
       before,
       text("b1"),
       { at: at("before", -1), copy: true },
-      (b) => [b.p("b1"), ...before(b)],
+      (b) => [b.p("<anchor>b1<head>"), ...before(b)],
       `b1
 
 ${beforeMarkdown}`,
@@ -609,7 +616,7 @@ describe("text from a cell of a table in a quote", () => {
       (b) => quoted(b, ...rows),
       text("b1"),
       { at: at("c1") },
-      (b) => quoted(b, ["a1", "a2"], ["", "b2"], ["cb11", "c2"]),
+      (b) => quoted(b, ["a1", "a2"], ["", "b2"], ["c<anchor>b1<head>1", "c2"]),
       `> in
 >
 > | a1   | a2 |
@@ -630,7 +637,7 @@ end`,
       { at: at("end") },
       (b) => [
         b.blockquote(b.p("in"), table(b, ["a1"], [""]), b.p("out")),
-        b.p("eb1nd"),
+        b.p("e<anchor>b1<head>nd"),
       ],
       `> in
 >
@@ -647,10 +654,30 @@ eb1nd`,
 
 describe("a drop at the edge of a row", () => {
   test.each([
-    ["before a row", at("c1", -2), ["b1", "b2"], ["beforec1", "c2"]],
-    ["at a row's start", at("c1", -1), ["b1", "b2"], ["beforec1", "c2"]],
-    ["at a row's end", at("b2", 3), ["b1", "b2before"], ["c1", "c2"]],
-    ["at the table's end", at("c2", 4), ["b1", "b2"], ["c1", "c2before"]],
+    [
+      "before a row",
+      at("c1", -2),
+      ["b1", "b2"],
+      ["<anchor>before<head>c1", "c2"],
+    ],
+    [
+      "at a row's start",
+      at("c1", -1),
+      ["b1", "b2"],
+      ["<anchor>before<head>c1", "c2"],
+    ],
+    [
+      "at a row's end",
+      at("b2", 3),
+      ["b1", "b2<anchor>before<head>"],
+      ["c1", "c2"],
+    ],
+    [
+      "at the table's end",
+      at("c2", 4),
+      ["b1", "b2"],
+      ["c1", "c2<anchor>before<head>"],
+    ],
   ])("puts text %s in the nearest cell", (_name, position, second, third) => {
     const after = (b: TestBuilders): Array<BuiltNode> => [
       b.p("before"),
@@ -820,7 +847,7 @@ ${imageMarkdown}${code}`,
       (b) => [
         b.p("x"),
         table(b, ["", "a2"]),
-        b.p("a1", image(b)),
+        b.p("<anchor>a1", image(b), "<head>"),
         b.code_block("code"),
       ],
       `x
@@ -848,10 +875,10 @@ a1![](i.png)${code}`,
         table(b, ["a1"]),
         b.hr(),
         b.p("two"),
-        b.p("one"),
+        b.p("<anchor>one"),
         table(b, ["a1"]),
         b.hr(),
-        b.p("two"),
+        b.p("two<head>"),
         b.code_block("code"),
       ],
       `one
@@ -884,9 +911,9 @@ two${code}`,
         b.hr(),
         b.p("two"),
         b.p("before"),
-        b.p("one"),
+        b.p("<anchor>one"),
         b.hr(),
-        b.p("two"),
+        b.p("two<head>"),
         table(b, ...rows),
         b.p("after"),
       ],
@@ -921,7 +948,7 @@ after`,
       (b) => [
         b.p("one", image(b)),
         b.p("two"),
-        b.table(b.thr(b.th("aone", image(b), " two1"))),
+        b.table(b.thr(b.th("a<anchor>one", image(b), " two<head>1"))),
         b.p("end"),
       ],
       `one![](i.png)
@@ -941,7 +968,7 @@ test("text from a cell without an image goes in a code block", () => {
     (b) => [...before(b), b.code_block("code")],
     text("b1"),
     { at: at("code", 2), copy: true },
-    (b) => [...before(b), b.code_block("cob1de")],
+    (b) => [...before(b), b.code_block("co<anchor>b1<head>de")],
     `${beforeMarkdown}
 
 \`\`\`
@@ -996,7 +1023,12 @@ test("a selection with a table is copied to the document's end", () => {
     before,
     text("before", "after"),
     { at: (doc): number => doc.content.size, copy: true },
-    (b) => [...before(b), ...before(b)],
+    (b) => [
+      ...before(b),
+      b.p("<anchor>before"),
+      table(b, ...rows),
+      b.p("after<head>"),
+    ],
     `${beforeMarkdown}\n\n${beforeMarkdown}`,
   );
 });
@@ -1042,7 +1074,7 @@ test("a hard break beside a table becomes a line ending in a code block", () => 
     ],
     text("one", "after"),
     { at: at("code", 2) },
-    (b) => [b.p(), b.code_block("coone\ntwo\na1\nafterde")],
+    (b) => [b.p(), b.code_block("co<anchor>one\ntwo\na1\nafter<head>de")],
     `\`\`\`
 coone
 two
@@ -1263,7 +1295,7 @@ describe("a single cell dropped around list items", () => {
         select,
         { at: at("one", -2), copy: true },
         (b) => [
-          b.p("a1"),
+          b.p("<anchor>a1<head>"),
           list(b, "one", "two"),
           table(b, ["a1"]),
           b.p("after"),
@@ -1287,7 +1319,7 @@ after`,
         { at: at("two", -2), copy: true },
         (b) => [
           list(b, "one"),
-          b.p("a1"),
+          b.p("<anchor>a1<head>"),
           list(b, "two"),
           table(b, ["a1"]),
           b.p("after"),
@@ -1312,7 +1344,7 @@ after`,
         { at: at("two", 5), copy: true },
         (b) => [
           list(b, "one", "two"),
-          b.p("a1"),
+          b.p("<anchor>a1<head>"),
           table(b, ["a1"]),
           b.p("after"),
         ],
@@ -1395,7 +1427,7 @@ after`,
       { at: at("a1"), copy: true },
       (b) => [
         b.blockquote(b.p("one"), table(b, ["x"]), b.p("two")),
-        b.blockquote(table(b, ["x"])),
+        b.blockquote(table(b, ["<anchor>x<head>"])),
         table(b, ["a1"]),
         b.p("after"),
       ],
@@ -1465,32 +1497,37 @@ describe("content dropped from outside the editor", () => {
   };
 
   test.each<[string, Record<string, string>, string]>([
-    ["paragraphs", { "text/html": "<p>x</p><p>y</p>" }, "bx y1"],
-    ["a list", { "text/html": "<ul><li>x</li><li>y</li></ul>" }, "bx y1"],
-    ["a line break", { "text/html": "x<br>y" }, "bx y1"],
-    ["a heading", { "text/html": "<h1>x</h1>" }, "bx1"],
+    ["paragraphs", { "text/html": "<p>x</p><p>y</p>" }, "x y"],
+    ["a list", { "text/html": "<ul><li>x</li><li>y</li></ul>" }, "x y"],
+    ["a line break", { "text/html": "x<br>y" }, "x y"],
+    ["a heading", { "text/html": "<h1>x</h1>" }, "x"],
     [
       "a single cell",
       { "text/html": "<table><tr><td>x</td></tr></table>" },
-      "bx1",
+      "x",
     ],
-    ["one line of text", { "text/plain": "x" }, "bx1"],
-    ["two lines of text", { "text/plain": "x\ny" }, "bx y1"],
-    ["paragraphs of text", { "text/plain": "x\n\ny" }, "bx y1"],
-    ["a heading as text", { "text/plain": "# x" }, "b# x1"],
-    ["a rule as text", { "text/plain": "x\n\n---" }, "bx ---1"],
-    ["`div`s", { "text/html": "<div>x</div><div>y</div>" }, "bx y1"],
-  ])("puts %s in a cell on a single line", (_, external, cell) => {
+    ["one line of text", { "text/plain": "x" }, "x"],
+    ["two lines of text", { "text/plain": "x\ny" }, "x y"],
+    ["paragraphs of text", { "text/plain": "x\n\ny" }, "x y"],
+    ["a heading as text", { "text/plain": "# x" }, "# x"],
+    ["a rule as text", { "text/plain": "x\n\n---" }, "x ---"],
+    ["`div`s", { "text/html": "<div>x</div><div>y</div>" }, "x y"],
+  ])("puts %s in a cell on a single line", (_, external, content) => {
     expect(fx).toTransformDrop(
       before,
       text("before"),
       { at: at("b1"), external },
       (b) => [
         b.p("before"),
-        table(b, ["a1", "a2"], [cell, "b2"], ["c1", "c2"]),
+        table(
+          b,
+          ["a1", "a2"],
+          [`b<anchor>${content}<head>1`, "b2"],
+          ["c1", "c2"],
+        ),
         b.p("after"),
       ],
-      dropped(cell),
+      dropped(`b${content}1`),
     );
   });
 
@@ -1527,7 +1564,13 @@ describe("content dropped from outside the editor", () => {
       before,
       text("before"),
       { at: at("b1"), external: { "text/html": "<p>x</p><hr>" } },
-      (b) => [b.p("before"), b.p("x"), b.hr(), table(b, ...rows), b.p("after")],
+      (b) => [
+        b.p("before"),
+        b.p("<anchor>x<head>"),
+        b.hr(),
+        table(b, ...rows),
+        b.p("after"),
+      ],
       beforeMarkdown.replace("before\n", "before\n\nx\n\n---\n"),
     );
   });
@@ -1539,7 +1582,7 @@ describe("content dropped from outside the editor", () => {
       { at: at("b1"), external: { "text/plain": "x\ty" } },
       (b) => [
         b.p("before"),
-        table(b, ["a1", "a2"], ["bx\ty1", "b2"], ["c1", "c2"]),
+        table(b, ["a1", "a2"], ["b<anchor>x\ty<head>1", "b2"], ["c1", "c2"]),
         b.p("after"),
       ],
       "before\n\n| a1   | a2 |\n| ---- | -- |\n| bx\ty1 | b2 |\n| c1   | c2 |\n\nafter",

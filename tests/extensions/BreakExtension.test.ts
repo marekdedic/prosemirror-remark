@@ -110,7 +110,7 @@ describe("BreakExtension", () => {
       (b) => [b.p("He<cursor>llo")],
       "cursor",
       "{Mod-Enter}",
-      (b) => [b.p("He", b.br(), "llo")],
+      (b) => [b.p("He", b.br(), "<cursor>llo")],
       "He\\\nllo",
     );
   });
@@ -143,7 +143,7 @@ describe("BreakExtension", () => {
       (b) => [b.p(b.strong("He<cursor>llo"))],
       "cursor",
       "{Mod-Enter}",
-      (b) => [b.p(b.strong("He", b.br(), "llo"))],
+      (b) => [b.p(b.strong("He", b.br(), "<cursor>llo"))],
       "**He\\\nllo**",
     );
   });
@@ -154,7 +154,9 @@ describe("BreakExtension", () => {
       "cursor",
       "{Mod-Enter}",
       (b) => [
-        b.p(b.link({ href: "https://example.com" }, "He", b.br(), "llo")),
+        b.p(
+          b.link({ href: "https://example.com" }, "He", b.br(), "<cursor>llo"),
+        ),
       ],
       "[He\\\nllo](https://example.com)",
     );

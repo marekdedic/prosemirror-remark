@@ -114,7 +114,7 @@ describe("CodeBlockExtension info string", () => {
 
     expect(handled).toBe(true);
     expect(editor.doc).toEqualProseMirrorNode(fx.b.doc(fx.b.p("```js_the")));
-    expect(editor.state.selection.from).toBe(10);
+    expect(editor).toHaveSelection(10);
   });
 
   test("an input method replacing a range with the fourth space converts the paragraph", () => {
@@ -135,7 +135,7 @@ describe("CodeBlockExtension info string", () => {
       (b) => [b.p("```js<a>xyz<b>")],
       { anchor: "a", head: "b" },
       " ",
-      (b) => [b.code_block({ lang: "js" })],
+      (b) => [b.code_block({ lang: "js" }, "<cursor>")],
       "```js\n```",
     );
   });
@@ -145,7 +145,7 @@ describe("CodeBlockExtension info string", () => {
       (b) => [b.p("```a<a>xyz<b>c")],
       { anchor: "a", head: "b" },
       "b",
-      (b) => [b.p("```abc")],
+      (b) => [b.p("```ab<cursor>c")],
       "\\`\\`\\`abc",
     );
   });
@@ -155,7 +155,7 @@ describe("CodeBlockExtension info string", () => {
       (b) => [b.p("   <a>xyz<b>foo")],
       { anchor: "a", head: "b" },
       " ",
-      (b) => [b.code_block("foo")],
+      (b) => [b.code_block("<cursor>foo")],
       "```\nfoo\n```",
     );
   });
@@ -191,7 +191,7 @@ describe("CodeBlockExtension info string", () => {
       (b) => [b.p("```js<a>xyz<b>")],
       { anchor: "a", head: "b" },
       "{Enter}",
-      (b) => [b.p("```js"), b.p()],
+      (b) => [b.p("```js"), b.p("<cursor>")],
       "\\`\\`\\`js",
     );
   });

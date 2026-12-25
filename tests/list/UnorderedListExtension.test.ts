@@ -302,7 +302,11 @@ describe("UnorderedListExtension", () => {
 
   describe("input rules", () => {
     test("`* ` starts an empty unordered list", () => {
-      expect(fx).toTransformBlockInput("* ", (b) => [b.ul(b.li(b.p()))], "*");
+      expect(fx).toTransformBlockInput(
+        "* ",
+        (b) => [b.ul(b.li(b.p("<cursor>")))],
+        "*",
+      );
     });
 
     test("`* ` with content", () => {
@@ -382,7 +386,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "-{Enter}",
-        (b) => [b.p("-"), b.p()],
+        (b) => [b.p("-"), b.p("<cursor>")],
         "\\-",
       );
     });
@@ -392,7 +396,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "- {Enter}",
-        (b) => [b.ul(b.li(b.p())), b.p()],
+        (b) => [b.ul(b.li(b.p())), b.p("<cursor>")],
         "*",
       );
     });
@@ -417,7 +421,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.p("He<cursor>llo")],
         "cursor",
         "{Mod-Shift-8}",
-        (b) => [b.ul(b.li(b.p("Hello")))],
+        (b) => [b.ul(b.li(b.p("He<cursor>llo")))],
         "* Hello",
       );
     });
@@ -427,7 +431,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hel<cursor>lo")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("Hel")), b.li(b.p("lo")))],
+        (b) => [b.ul(b.li(b.p("Hel")), b.li(b.p("<cursor>lo")))],
         "* Hel\n* lo",
       );
     });
@@ -437,7 +441,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("<cursor>")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p())), b.p()],
+        (b) => [b.ul(b.li(b.p())), b.p("<cursor>")],
         "*",
       );
     });
@@ -457,7 +461,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("a"))), b.p()],
+        (b) => [b.ul(b.li(b.p("a"))), b.p("<cursor>")],
         "* a",
       );
     });
@@ -467,7 +471,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a"), b.ul(b.li(b.p("<cursor>")))))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("a")), b.li(b.p()))],
+        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>")))],
         "* a\n*",
       );
     });
@@ -477,7 +481,9 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul({ spread: true }, b.li(b.p("Hel<cursor>lo")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul({ spread: true }, b.li(b.p("Hel")), b.li(b.p("lo")))],
+        (b) => [
+          b.ul({ spread: true }, b.li(b.p("Hel")), b.li(b.p("<cursor>lo"))),
+        ],
         "* Hel\n\n* lo",
       );
     });
@@ -487,7 +493,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "cursor",
         "{Tab}",
-        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("World")))))],
+        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("<cursor>World")))))],
         "* Hello\n  * World",
       );
     });
@@ -497,7 +503,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("<cursor>World")))))],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("World")))],
+        (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "* Hello\n* World",
       );
     });
@@ -507,7 +513,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("Wo<cursor>rld")))],
         "cursor",
         "{Tab}",
-        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("World")))))],
+        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("Wo<cursor>rld")))))],
         "* Hello\n  * World",
       );
     });
@@ -517,7 +523,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("Wo<cursor>rld")))))],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("World")))],
+        (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("Wo<cursor>rld")))],
         "* Hello\n* World",
       );
     });
@@ -527,7 +533,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a"))), b.ul(b.li(b.p("<cursor>b")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>b")))],
         "* a\n* b",
       );
     });
@@ -537,7 +543,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a<cursor>"))), b.ul(b.li(b.p("b")))],
         "cursor",
         "{Delete}",
-        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "* a\n* b",
       );
     });
@@ -547,7 +553,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a"))), b.p("<cursor>"), b.ul(b.li(b.p("b")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.li(b.p("a")), b.li(b.p()), b.li(b.p("b")))],
+        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>")), b.li(b.p("b")))],
         "* a\n*\n* b",
       );
     });
@@ -559,7 +565,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "cursor",
         setListSpread(true),
-        (b) => [b.ul({ spread: true }, b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ul({ spread: true }, b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "* a\n\n* b",
       );
     });
@@ -569,7 +575,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul({ spread: true }, b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "cursor",
         setListSpread(false),
-        (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("b")))],
         "* a\n* b",
       );
     });
@@ -588,7 +594,7 @@ describe("UnorderedListExtension", () => {
           b.ul(
             b.li(
               b.p("a"),
-              b.ul({ spread: true }, b.li(b.p("b")), b.li(b.p("c"))),
+              b.ul({ spread: true }, b.li(b.p("b<cursor>")), b.li(b.p("c"))),
             ),
             b.li(b.p("d")),
           ),
@@ -610,8 +616,8 @@ describe("UnorderedListExtension", () => {
         (b) => [
           b.ul(
             { spread: true },
-            b.li(b.p("a"), b.ul(b.li(b.p("b")), b.li(b.p("c")))),
-            b.li(b.p("d")),
+            b.li(b.p("a"), b.ul(b.li(b.p("<anchor>b")), b.li(b.p("c")))),
+            b.li(b.p("d<head>")),
           ),
         ],
         "* a\n\n  * b\n  * c\n\n* d",
@@ -710,7 +716,7 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a<cursor>")))],
         "cursor",
         setListSpread(true),
-        (b) => [b.ul({ spread: true }, b.li(b.p("a")))],
+        (b) => [b.ul({ spread: true }, b.li(b.p("a<cursor>")))],
         "* a",
       );
     });
@@ -730,7 +736,9 @@ describe("UnorderedListExtension", () => {
         (b) => [b.ul(b.li(b.p("a<cursor>"), b.ul(b.li(b.p("b")))))],
         "cursor",
         setListSpread(true),
-        (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.ul(b.li(b.p("b")))))],
+        (b) => [
+          b.ul({ spread: true }, b.li(b.p("a<cursor>"), b.ul(b.li(b.p("b"))))),
+        ],
         "* a\n\n  * b",
       );
     });
@@ -866,7 +874,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>b")))],
       "cursor",
       "{Backspace}",
-      (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.p("b")))],
+      (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.p("<cursor>b")))],
       "* a\n\n  b",
     );
   });
@@ -876,7 +884,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>")), b.li(b.p("b")))],
       "cursor",
       "{Backspace}{Backspace}",
-      (b) => [b.ul(b.li(b.p("a")), b.li(b.p("b")))],
+      (b) => [b.ul(b.li(b.p("a<cursor>")), b.li(b.p("b")))],
       "* a\n* b",
     );
   });
@@ -1148,7 +1156,10 @@ describe("UnorderedListExtension normalising looseness", () => {
       "{Backspace}",
       (b) => [
         b.ul(
-          b.li(b.p("a"), b.ul({ spread: true }, b.li(b.p("b"), b.p("c")))),
+          b.li(
+            b.p("a"),
+            b.ul({ spread: true }, b.li(b.p("b"), b.p("<cursor>c"))),
+          ),
           b.li(b.p("d")),
         ),
       ],
@@ -1161,7 +1172,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a"))), b.ul(b.li(b.p("<cursor>b")))],
       "cursor",
       "{Backspace}{Backspace}",
-      (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.p("b")))],
+      (b) => [b.ul({ spread: true }, b.li(b.p("a"), b.p("<cursor>b")))],
       "* a\n\n  b",
     );
   });
@@ -1177,7 +1188,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       ],
       "cursor",
       "{Backspace}",
-      (b) => [b.ul({ spread: true }, b.li(b.p("ab")), b.li(b.p("c")))],
+      (b) => [b.ul({ spread: true }, b.li(b.p("a<cursor>b")), b.li(b.p("c")))],
       "* ab\n\n* c",
     );
   });
@@ -1187,7 +1198,7 @@ describe("UnorderedListExtension normalising looseness", () => {
       (b) => [b.ul(b.li(b.p("a"), b.blockquote(b.p("<cursor>")))), b.p("c")],
       "cursor",
       "b",
-      (b) => [b.ul(b.li(b.p("a"), b.blockquote(b.p("b")))), b.p("c")],
+      (b) => [b.ul(b.li(b.p("a"), b.blockquote(b.p("b<cursor>")))), b.p("c")],
       "* a\n  > b\n\nc",
     );
   });
@@ -1211,7 +1222,7 @@ describe("UnorderedListExtension next to an ordered list", () => {
       (b) => [b.ol(b.li(b.p("a"))), b.ul(b.li(b.p("<cursor>b")))],
       "cursor",
       "{Backspace}",
-      (b) => [b.ol(b.li(b.p("a")), b.li(b.p("b")))],
+      (b) => [b.ol(b.li(b.p("a")), b.li(b.p("<cursor>b")))],
       "1. a\n2. b",
     );
   });

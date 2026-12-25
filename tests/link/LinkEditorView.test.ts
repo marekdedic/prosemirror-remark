@@ -62,10 +62,6 @@ function render(
   return fx;
 }
 
-function selectionOf(view: EditorView): [number, number] {
-  return [view.state.selection.from, view.state.selection.to];
-}
-
 function titleInput(fx: NodeViewFixture): HTMLInputElement {
   return controlOf(
     popover(fx),
@@ -465,7 +461,7 @@ describe("LinkEditorView", () => {
       typeInField(titleInput(fx), "T");
 
       expect(fx.markdown()).toBe('a [https://a.test](https://a.test "T") b');
-      expect(selectionOf(fx.view)).toStrictEqual([5, 5]);
+      expect(fx.editor).toHaveSelection(5);
     });
 
     test("keeps the missing URL of an unresolved reference when the title is typed", () => {
@@ -525,7 +521,7 @@ describe("LinkEditorView", () => {
       typeInField(hrefInput(fx), "h");
 
       expect(fx.markdown()).toBe("a [link](h) b");
-      expect(selectionOf(fx.view)).toStrictEqual([3, 7]);
+      expect(fx.editor).toHaveSelection({ anchor: 3, head: 7 });
 
       typeInField(hrefInput(fx), "https://a.test");
 
@@ -539,7 +535,7 @@ describe("LinkEditorView", () => {
 
       expect(fx.markdown()).toBe("a link b");
       expect(fx.view.hasFocus()).toBe(true);
-      expect(selectionOf(fx.view)).toStrictEqual([3, 7]);
+      expect(fx.editor).toHaveSelection({ anchor: 3, head: 7 });
       expect(popover(fx).hidden).toBe(true);
     });
 
@@ -559,7 +555,7 @@ describe("LinkEditorView", () => {
       pressKey(hrefInput(fx), "Enter");
 
       expect(fx.view.hasFocus()).toBe(true);
-      expect(selectionOf(fx.view)).toStrictEqual([17, 17]);
+      expect(fx.editor).toHaveSelection(17);
     });
 
     test("removes an inserted link when its URL is cleared, and keeps the focus", () => {
@@ -808,7 +804,7 @@ describe("LinkEditorView", () => {
 
       expect(pressKey(hrefInput(fx), "Escape")).toBe(false);
       expect(fx.view.hasFocus()).toBe(true);
-      expect(selectionOf(fx.view)).toStrictEqual([5, 5]);
+      expect(fx.editor).toHaveSelection(5);
     });
 
     test("`Enter` returns the focus to the editor", () => {
@@ -978,7 +974,7 @@ describe("LinkEditorView", () => {
       hrefInput(fx).focus();
       pressKey(hrefInput(fx), "Escape");
 
-      expect(selectionOf(fx.view)).toStrictEqual([4, 6]);
+      expect(fx.editor).toHaveSelection({ anchor: 4, head: 6 });
     });
   });
 });

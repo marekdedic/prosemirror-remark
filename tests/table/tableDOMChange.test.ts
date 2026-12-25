@@ -374,9 +374,7 @@ test("handles a key pressed right after an ignored DOM change", async () => {
   });
 
   expect(editor.doc).toEqualProseMirrorNode(doc);
-  expect(editor.state.selection.toJSON()).toStrictEqual(
-    TextSelection.create(doc, 28, 33).toJSON(),
-  );
+  expect(editor).toHaveSelection({ anchor: 28, head: 33 });
 });
 
 test("keeps a selection when ignoring a DOM change that rewrites it", async () => {

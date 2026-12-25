@@ -347,8 +347,7 @@ describe("ImageEditorView", () => {
       const fx = render(selected, { node: 3 });
       typeInField(altInput(fx), "New");
 
-      expect(fx.view.state.selection).toBeInstanceOf(NodeSelection);
-      expect(fx.view.state.selection.from).toBe(3);
+      expect(fx.editor).toHaveSelection(NodeSelection.create(fx.editor.doc, 3));
     });
 
     test("undoes in the editor's history", () => {
@@ -782,7 +781,7 @@ describe("ImageEditorView", () => {
       typeInField(srcInput(fx), "i.png");
 
       expect(fx.markdown()).toBe("a ![](i.png) b");
-      expect(fx.view.state.selection).toBeInstanceOf(NodeSelection);
+      expect(fx.editor).toHaveSelection(NodeSelection.create(fx.editor.doc, 3));
       expect(altInput(fx).disabled).toBe(false);
 
       pressKey(srcInput(fx), "ArrowDown");
@@ -823,7 +822,7 @@ describe("ImageEditorView", () => {
       pressKey(srcInput(fx), "Enter");
 
       expect(fx.view.hasFocus()).toBe(true);
-      expect(fx.view.state.selection).toBeInstanceOf(NodeSelection);
+      expect(fx.editor).toHaveSelection(NodeSelection.create(fx.editor.doc, 3));
       expect(popover(fx).hidden).toBe(false);
     });
 
@@ -867,7 +866,9 @@ describe("ImageEditorView", () => {
         pressKey(srcInput(fx), key);
 
         expect(fx.view.hasFocus()).toBe(true);
-        expect(fx.view.state.selection.from).toBe(3);
+        expect(fx.editor).toHaveSelection(
+          NodeSelection.create(fx.editor.doc, 3),
+        );
       },
     );
 

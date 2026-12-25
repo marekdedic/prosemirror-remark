@@ -444,8 +444,7 @@ describe("a grid outside a table", () => {
     expect(
       tableMarkdown(editor).replace(/ {2,}/gu, " ").replace(/-+/gu, "-"),
     ).toBe(markdown.replace(/ {2,}/gu, " ").replace(/-+/gu, "-"));
-    expect(editor.state.selection.$head.parent.textContent).toBe("after");
-    expect(editor.state.selection.$head.parentOffset).toBe(0);
+    expect(editor).toHaveSelection(posOf(editor.doc, "after"));
   });
 
   const plain = b.table(b.thr(b.th("x1")), b.tr(b.td("y1")));
@@ -570,7 +569,7 @@ describe("a grid outside a table", () => {
       expect(editor.doc).toEqualProseMirrorNode(
         b.doc(b.code_block(`a${expected}c`), b.p("d")),
       );
-      expect(editor.state.selection.head).toBe(2 + expected.length);
+      expect(editor).toHaveSelection(2 + expected.length);
     },
   );
 
@@ -640,7 +639,7 @@ describe("a word copied from a cell, without text to paste it into", () => {
     expected.paste(copied(word, b.doc(b.p("a word"))));
 
     expect(editor.doc).toEqualProseMirrorNode(expected.doc);
-    expect(editor.state.selection.head).toBe(expected.state.selection.head);
+    expect(editor).toHaveSelection(expected.state.selection);
   });
 
   test("keeps the list item it was copied with, as from a paragraph", () => {

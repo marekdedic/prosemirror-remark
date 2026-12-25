@@ -177,7 +177,7 @@ describe("HTMLInlineExtension", () => {
         (b) => [b.p("a<cursor>b")],
         "cursor",
         "{Mod-Enter}",
-        (b) => [b.p("a", b.br(), "b")],
+        (b) => [b.p("a", b.br(), "<cursor>b")],
         "a\\\nb",
       );
     });

@@ -246,7 +246,7 @@ describe("HTMLBlockExtension", () => {
         b.ul(
           { spread: false },
           b.li(b.p("ax"), b.html_block({ value: "<div>b</div>" })),
-          b.li(b.p("c")),
+          b.li(b.p("<cursor>c")),
         ),
       ],
       "* ax\n  <div>b</div>\n* c",

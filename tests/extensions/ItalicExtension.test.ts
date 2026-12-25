@@ -49,7 +49,7 @@ describe("ItalicExtension", () => {
         (b) => [b.p("ab<from>cd<to>ef")],
         { anchor: "from", head: "to" },
         "{Mod-i}",
-        (b) => [b.p("ab", b.em("cd"), "ef")],
+        (b) => [b.p("ab<anchor>", b.em("cd"), "<head>ef")],
         "ab*cd*ef",
       );
     });
@@ -71,7 +71,7 @@ describe("ItalicExtension", () => {
         (b) => [b.p("ab<from>cd<to>ef")],
         { anchor: "from", head: "to" },
         "{Mod-I}",
-        (b) => [b.p("ab", b.em("cd"), "ef")],
+        (b) => [b.p("ab<anchor>", b.em("cd"), "<head>ef")],
         "ab*cd*ef",
       );
     });

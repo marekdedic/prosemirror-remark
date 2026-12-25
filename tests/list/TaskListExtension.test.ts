@@ -299,7 +299,7 @@ describe("TaskListExtension", () => {
         "[[ ] ",
         (b) => [
           b.ul(
-            b.taskListItem({ checked: false }, b.p("Hello")),
+            b.taskListItem({ checked: false }, b.p("<cursor>Hello")),
             b.li(b.p("World")),
           ),
         ],
@@ -312,7 +312,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("<cursor>")))],
         "cursor",
         "[[ ]{Enter}",
-        (b) => [b.ul(b.taskListItem({ checked: false }, b.p()))],
+        (b) => [b.ul(b.taskListItem({ checked: false }, b.p("<cursor>")))],
         "* [ ] &#x20;",
       );
     });
@@ -322,7 +322,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("[ ]<cursor>foo")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("[ ]")), b.li(b.p("foo")))],
+        (b) => [b.ul(b.li(b.p("[ ]")), b.li(b.p("<cursor>foo")))],
         "* \\[ ]\n* foo",
       );
     });
@@ -332,7 +332,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("[ ]<from>foo<to> bar")))],
         { anchor: "from", head: "to" },
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("[ ]")), b.li(b.p(" bar")))],
+        (b) => [b.ul(b.li(b.p("[ ]")), b.li(b.p("<cursor> bar")))],
         "* \\[ ]\n* &#x20;bar",
       );
     });
@@ -342,7 +342,10 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem({ checked: false }, b.p("<cursor>")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.taskListItem({ checked: false }, b.p())), b.p()],
+        (b) => [
+          b.ul(b.taskListItem({ checked: false }, b.p())),
+          b.p("<cursor>"),
+        ],
         "* [ ] &#x20;",
       );
     });
@@ -367,7 +370,7 @@ describe("TaskListExtension", () => {
         "[[x] ",
         (b) => [
           b.ul(
-            b.taskListItem({ checked: true }, b.p("Hello")),
+            b.taskListItem({ checked: true }, b.p("<cursor>Hello")),
             b.li(b.p("World")),
           ),
         ],
@@ -382,7 +385,7 @@ describe("TaskListExtension", () => {
         "[[X] ",
         (b) => [
           b.ul(
-            b.taskListItem({ checked: true }, b.p("Hello")),
+            b.taskListItem({ checked: true }, b.p("<cursor>Hello")),
             b.li(b.p("World")),
           ),
         ],
@@ -397,7 +400,7 @@ describe("TaskListExtension", () => {
         "[[] ",
         (b) => [
           b.ul(
-            b.taskListItem({ checked: false }, b.p("Hello")),
+            b.taskListItem({ checked: false }, b.p("<cursor>Hello")),
             b.li(b.p("World")),
           ),
         ],
@@ -436,7 +439,9 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "[[ ] ",
-        (b) => [b.ul({ spread: true }, b.li(b.p("Hello"), b.p("[ ] World")))],
+        (b) => [
+          b.ul({ spread: true }, b.li(b.p("Hello"), b.p("[ ] <cursor>World"))),
+        ],
         "* Hello\n\n  \\[ ] World",
       );
     });
@@ -446,7 +451,7 @@ describe("TaskListExtension", () => {
         (b) => [b.p("<cursor>Hello")],
         "cursor",
         "[[ ] ",
-        (b) => [b.p("[ ] Hello")],
+        (b) => [b.p("[ ] <cursor>Hello")],
         "\\[ ] Hello",
       );
     });
@@ -456,7 +461,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("<cursor>Hello")))],
         "cursor",
         "[[ ] ",
-        (b) => [b.ul(b.taskListItem(b.p("[ ] Hello")))],
+        (b) => [b.ul(b.taskListItem(b.p("[ ] <cursor>Hello")))],
         "* [ ] \\[ ] Hello",
       );
     });
@@ -472,7 +477,7 @@ describe("TaskListExtension", () => {
           b.ul(
             b.taskListItem(
               b.p("Hello"),
-              b.ul(b.taskListItem({ checked: true }, b.p("World"))),
+              b.ul(b.taskListItem({ checked: true }, b.p("<cursor>World"))),
             ),
           ),
         ],
@@ -559,7 +564,7 @@ describe("TaskListExtension", () => {
         ],
         0,
         "{Backspace}",
-        (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p("World")))],
+        (b) => [b.ul(b.li(b.p("<cursor>Hello")), b.taskListItem(b.p("World")))],
         "* Hello\n* [ ] World",
       );
     });
@@ -619,7 +624,9 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul({ spread: true }, b.taskListItem(b.p("HelloWorld")))],
+        (b) => [
+          b.ul({ spread: true }, b.taskListItem(b.p("Hello<cursor>World"))),
+        ],
         "* [ ] HelloWorld",
       );
     });
@@ -629,7 +636,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("He<cursor>llo")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.taskListItem(b.p("Hllo")))],
+        (b) => [b.ul(b.taskListItem(b.p("H<cursor>llo")))],
         "* [ ] Hllo",
       );
     });
@@ -639,7 +646,9 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul({ spread: true }, b.li(b.p("Hello"), b.p("World")))],
+        (b) => [
+          b.ul({ spread: true }, b.li(b.p("Hello"), b.p("<cursor>World"))),
+        ],
         "* Hello\n\n  World",
       );
     });
@@ -649,7 +658,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("a"))), b.ul(b.li(b.p("<cursor>b")))],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.taskListItem(b.p("a")), b.li(b.p("b")))],
+        (b) => [b.ul(b.taskListItem(b.p("a")), b.li(b.p("<cursor>b")))],
         "* [ ] a\n* b",
       );
     });
@@ -662,7 +671,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.taskListItem(b.p("a"))), b.ul(b.li(b.p("b")))],
+        (b) => [b.ul(b.taskListItem(b.p("a"))), b.ul(b.li(b.p("<cursor>b")))],
         "* [ ] a\n\n- b",
       );
     });
@@ -675,7 +684,9 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Delete}",
-        (b) => [b.ul(b.taskListItem(b.p("a")), b.taskListItem(b.p("b")))],
+        (b) => [
+          b.ul(b.taskListItem(b.p("a<cursor>")), b.taskListItem(b.p("b"))),
+        ],
         "* [ ] a\n* [ ] b",
       );
     });
@@ -685,7 +696,9 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("Hel<cursor>lo")))],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.taskListItem(b.p("Hel")), b.taskListItem(b.p("lo")))],
+        (b) => [
+          b.ul(b.taskListItem(b.p("Hel")), b.taskListItem(b.p("<cursor>lo"))),
+        ],
         "* [ ] Hel\n* [ ] lo",
       );
     });
@@ -698,7 +711,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.taskListItem({ checked: true }, b.p("Hel")),
-            b.taskListItem(b.p("lo")),
+            b.taskListItem(b.p("<cursor>lo")),
           ),
         ],
         "* [x] Hel\n* [ ] lo",
@@ -719,7 +732,7 @@ describe("TaskListExtension", () => {
           b.ul(
             { spread: true },
             b.taskListItem({ checked: true }, b.p("Hel")),
-            b.taskListItem(b.p("lo")),
+            b.taskListItem(b.p("<cursor>lo")),
           ),
         ],
         "* [x] Hel\n\n* [ ] lo",
@@ -738,7 +751,10 @@ describe("TaskListExtension", () => {
         "{Tab}",
         (b) => [
           b.ul(
-            b.taskListItem(b.p("Hello"), b.ul(b.taskListItem(b.p("World")))),
+            b.taskListItem(
+              b.p("Hello"),
+              b.ul(b.taskListItem(b.p("Wo<cursor>rld"))),
+            ),
           ),
         ],
         "* [ ] Hello\n  * [ ] World",
@@ -758,7 +774,10 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Shift-Tab}",
         (b) => [
-          b.ul(b.taskListItem(b.p("Hello")), b.taskListItem(b.p("World"))),
+          b.ul(
+            b.taskListItem(b.p("Hello")),
+            b.taskListItem(b.p("Wo<cursor>rld")),
+          ),
         ],
         "* [ ] Hello\n* [ ] World",
       );
@@ -771,7 +790,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.ul(b.taskListItem(b.p("Hello")), b.li(b.p("World")))],
+        (b) => [b.ul(b.taskListItem(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "* [ ] Hello\n* World",
       );
     });
@@ -783,7 +802,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p("World")))],
+        (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p("<cursor>World")))],
         "* Hello\n* [ ] World",
       );
     });
@@ -803,7 +822,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.li(b.p("Hello"), b.ul(b.taskListItem(b.p("A")))),
-            b.li(b.p("B")),
+            b.li(b.p("<cursor>B")),
           ),
         ],
         "* Hello\n  * [ ] A\n* B",
@@ -825,7 +844,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.taskListItem(b.p("Hello"), b.ul(b.li(b.p("A")))),
-            b.taskListItem(b.p("B")),
+            b.taskListItem(b.p("<cursor>B")),
           ),
         ],
         "* [ ] Hello\n  * A\n* [ ] B",
@@ -847,7 +866,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.taskListItem(b.p("Hello")),
-            b.taskListItem(b.p("A"), b.ul(b.li(b.p("B")))),
+            b.taskListItem(b.p("<cursor>A"), b.ul(b.li(b.p("B")))),
           ),
         ],
         "* [ ] Hello\n* [ ] A\n  * B",
@@ -859,7 +878,9 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("Hello")), b.li(b.p("<cursor>World")))],
         "cursor",
         "{Tab}",
-        (b) => [b.ul(b.taskListItem(b.p("Hello"), b.ul(b.li(b.p("World")))))],
+        (b) => [
+          b.ul(b.taskListItem(b.p("Hello"), b.ul(b.li(b.p("<cursor>World"))))),
+        ],
         "* [ ] Hello\n  * World",
       );
     });
@@ -869,7 +890,9 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p("<cursor>World")))],
         "cursor",
         "{Tab}",
-        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.taskListItem(b.p("World")))))],
+        (b) => [
+          b.ul(b.li(b.p("Hello"), b.ul(b.taskListItem(b.p("<cursor>World"))))),
+        ],
         "* Hello\n  * [ ] World",
       );
     });
@@ -888,7 +911,7 @@ describe("TaskListExtension", () => {
           b.ul(
             b.taskListItem(
               b.p("Hello"),
-              b.ul(b.taskListItem(b.p("A")), b.li(b.p("World"))),
+              b.ul(b.taskListItem(b.p("A")), b.li(b.p("<cursor>World"))),
             ),
           ),
         ],
@@ -908,7 +931,10 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Tab}",
         (b) => [
-          b.ul(b.li(b.p("X")), b.taskListItem(b.p("Y"), b.ul(b.li(b.p("Z"))))),
+          b.ul(
+            b.li(b.p("X")),
+            b.taskListItem(b.p("Y"), b.ul(b.li(b.p("<cursor>Z")))),
+          ),
         ],
         "* X\n* [ ] Y\n  * Z",
       );
@@ -928,7 +954,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.taskListItem(b.p("X")),
-            b.li(b.p("Y"), b.ul(b.taskListItem(b.p("Z")))),
+            b.li(b.p("Y"), b.ul(b.taskListItem(b.p("<cursor>Z")))),
           ),
         ],
         "* [ ] X\n* Y\n  * [ ] Z",
@@ -947,7 +973,10 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Tab}",
         (b) => [
-          b.ul(b.taskListItem(b.p("X")), b.li(b.p("Y"), b.ul(b.li(b.p("Z"))))),
+          b.ul(
+            b.taskListItem(b.p("X")),
+            b.li(b.p("Y"), b.ul(b.li(b.p("<cursor>Z")))),
+          ),
         ],
         "* [ ] X\n* Y\n  * Z",
       );
@@ -967,7 +996,7 @@ describe("TaskListExtension", () => {
         (b) => [
           b.ul(
             b.li(b.p("X")),
-            b.taskListItem(b.p("Y"), b.ul(b.taskListItem(b.p("Z")))),
+            b.taskListItem(b.p("Y"), b.ul(b.taskListItem(b.p("<cursor>Z")))),
           ),
         ],
         "* X\n* [ ] Y\n  * [ ] Z",
@@ -985,7 +1014,7 @@ describe("TaskListExtension", () => {
           b.ul(
             b.taskListItem(
               b.p("Hello"),
-              b.ul(b.li(b.p("Wo")), b.li(b.p("rld"))),
+              b.ul(b.li(b.p("Wo")), b.li(b.p("<cursor>rld"))),
             ),
           ),
         ],
@@ -1011,7 +1040,7 @@ describe("TaskListExtension", () => {
               b.p("Hello"),
               b.ul(
                 b.taskListItem({ checked: true }, b.p("Wo")),
-                b.taskListItem(b.p("rld")),
+                b.taskListItem(b.p("<cursor>rld")),
               ),
             ),
           ),
@@ -1029,7 +1058,9 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.taskListItem(b.p("Hello")), b.taskListItem(b.p()))],
+        (b) => [
+          b.ul(b.taskListItem(b.p("Hello")), b.taskListItem(b.p("<cursor>"))),
+        ],
         "* [ ] Hello\n* [ ] &#x20;",
       );
     });
@@ -1041,7 +1072,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.taskListItem(b.p("Hello")), b.li(b.p()))],
+        (b) => [b.ul(b.taskListItem(b.p("Hello")), b.li(b.p("<cursor>")))],
         "* [ ] Hello\n*",
       );
     });
@@ -1053,7 +1084,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p()))],
+        (b) => [b.ul(b.li(b.p("Hello")), b.taskListItem(b.p("<cursor>")))],
         "* Hello\n* [ ] &#x20;",
       );
     });
@@ -1065,7 +1096,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Enter}",
-        (b) => [b.ul(b.taskListItem(b.p("Hello"))), b.p()],
+        (b) => [b.ul(b.taskListItem(b.p("Hello"))), b.p("<cursor>")],
         "* [ ] Hello",
       );
     });
@@ -1077,7 +1108,7 @@ describe("TaskListExtension", () => {
         ],
         "cursor",
         "{Backspace}",
-        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("World")))))],
+        (b) => [b.ul(b.li(b.p("Hello"), b.ul(b.li(b.p("<cursor>World")))))],
         "* Hello\n  * World",
       );
     });
@@ -1088,7 +1119,10 @@ describe("TaskListExtension", () => {
         "cursor",
         "{Backspace}",
         (b) => [
-          b.ul({ spread: true }, b.taskListItem(b.p("Hello"), b.p("World"))),
+          b.ul(
+            { spread: true },
+            b.taskListItem(b.p("Hello"), b.p("<cursor>World")),
+          ),
         ],
         "* [ ] Hello\n\n  World",
       );
@@ -1099,7 +1133,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.li(b.p("a<cursor>"))), b.ul(b.taskListItem(b.p("b")))],
         "cursor",
         "{Delete}",
-        (b) => [b.ul(b.li(b.p("a")), b.taskListItem(b.p("b")))],
+        (b) => [b.ul(b.li(b.p("a<cursor>")), b.taskListItem(b.p("b")))],
         "* a\n* [ ] b",
       );
     });
@@ -1109,7 +1143,7 @@ describe("TaskListExtension", () => {
         (b) => [b.ul(b.taskListItem(b.p("<cursor>Hello")))],
         "cursor",
         "{Shift-Tab}",
-        (b) => [b.p("Hello")],
+        (b) => [b.p("<cursor>Hello")],
         "Hello",
       );
     });
@@ -1294,7 +1328,7 @@ describe("TaskListItemExtension input rules in other contexts", () => {
       (b) => [b.ul(b.li(b.heading("<cursor>Hello")))],
       "cursor",
       "[[ ] ",
-      (b) => [b.ul(b.li(b.heading("[ ] Hello")))],
+      (b) => [b.ul(b.li(b.heading("[ ] <cursor>Hello")))],
       "* # \\[ ] Hello",
     );
   });

@@ -212,7 +212,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "www.a.test/[[x](https://b.test)",
-        (b) => [b.p("www.a.test/", b.link({ href: "https://b.test" }, "x"))],
+        (b) => [
+          b.p("www.a.test/", b.link({ href: "https://b.test" }, "x<cursor>")),
+        ],
         "www.a.test/[x](https://b.test)",
       );
     });
@@ -278,7 +280,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("# <cursor>")],
         "cursor",
         "[[text](https://a.test)",
-        (b) => [b.p("# ", b.link({ href: "https://a.test" }, "text"))],
+        (b) => [b.p("# ", b.link({ href: "https://a.test" }, "text<cursor>"))],
         "\\# [text](https://a.test)",
       );
     });
@@ -299,7 +301,7 @@ describe("LinkExtension", () => {
           (b) => [b.p("<cursor>")],
           "cursor",
           input,
-          (b) => [b.p(b.link({ href: "https://a.test" }, text))],
+          (b) => [b.p(b.link({ href: "https://a.test" }, text, "<cursor>"))],
           md,
         );
       },
@@ -310,7 +312,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("[", b.strong("a"), "\\*b](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test" }, b.strong("a"), "*b"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, b.strong("a"), "*b<cursor>")),
+        ],
         "[**a**\\*b](https://a.test)",
       );
     });
@@ -320,7 +324,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("[\\*", b.strong("b"), "\\*](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p("[\\*", b.strong("b"), "\\*](https://a.test)")],
+        (b) => [b.p("[\\*", b.strong("b"), "\\*](https://a.test)<cursor>")],
         "\\[\\\\\\***b**\\\\\\*]\\(https://a.test)",
       );
     });
@@ -332,7 +336,12 @@ describe("LinkExtension", () => {
         "[[a **bold** text](https://a.test)",
         (b) => [
           b.p(
-            b.link({ href: "https://a.test" }, "a ", b.strong("bold"), " text"),
+            b.link(
+              { href: "https://a.test" },
+              "a ",
+              b.strong("bold"),
+              " text<cursor>",
+            ),
           ),
         ],
         "[a **bold** text](https://a.test)",
@@ -396,7 +405,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("[text](https://a.test<a>)<b>")],
         { anchor: "a", head: "b" },
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "text"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "text<cursor>"))],
         "[text](https://a.test)",
       );
     });
@@ -408,7 +417,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("[a ", b.br(), "  b](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "a ", b.br(), "  b"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, "a ", b.br(), "  b<cursor>")),
+        ],
         "[a \\\n&#x20; b](https://a.test)",
       );
     });
@@ -420,7 +431,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("[a\\* ", b.br(), "b](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p("[a\\* ", b.br(), "b](https://a.test)")],
+        (b) => [b.p("[a\\* ", b.br(), "b](https://a.test)<cursor>")],
         "\\[a\\\\\\* \\\nb]\\(https://a.test)",
       );
     });
@@ -446,7 +457,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[text](<https://a.test>)",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "text"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "text<cursor>"))],
         "[text](https://a.test)",
       );
     });
@@ -460,7 +471,7 @@ describe("LinkExtension", () => {
           b.p(
             b.link(
               { href: "https://a.test", title: "<https://b.test>" },
-              "text",
+              "text<cursor>",
             ),
           ),
         ],
@@ -473,7 +484,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[see <https://a.test>](https://b.test)",
-        (b) => [b.p(b.link({ href: "https://b.test" }, "see https://a.test"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "see https://a.test<cursor>")),
+        ],
         "[see https://a.test](https://b.test)",
       );
     });
@@ -484,7 +497,10 @@ describe("LinkExtension", () => {
         "cursor",
         ">",
         (b) => [
-          b.p("a](b ", b.link({ href: "https://a.test" }, "https://a.test")),
+          b.p(
+            "a](b ",
+            b.link({ href: "https://a.test" }, "https://a.test<cursor>"),
+          ),
         ],
         "a]\\(b <https://a.test>",
       );
@@ -495,7 +511,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "<https://a.test/**b**/c>",
-        (b) => [b.p("<https://a.test/", b.strong("b"), "/c>")],
+        (b) => [b.p("<https://a.test/", b.strong("b"), "/c><cursor>")],
         "\\<https://a.test/**b**/c>",
       );
     });
@@ -505,7 +521,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("[text](https://a.test<a>xyz<b>")],
         { anchor: "a", head: "b" },
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "text"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "text<cursor>"))],
         "[text](https://a.test)",
       );
     });
@@ -515,7 +531,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         '[[text](https://a.test "")',
-        (b) => [b.p(b.link({ href: "https://a.test" }, "text"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "text<cursor>"))],
         "[text](https://a.test)",
       );
     });
@@ -525,7 +541,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[text](https://a.test/**b**/c)",
-        (b) => [b.p("[text](https://a.test/", b.strong("b"), "/c)")],
+        (b) => [b.p("[text](https://a.test/", b.strong("b"), "/c)<cursor>")],
         "\\[text]\\(https://a.test/**b**/c)",
       );
     });
@@ -536,7 +552,9 @@ describe("LinkExtension", () => {
         "cursor",
         "[[text](https://a.test)",
         (b) => [
-          b.p(b.strong("a ", b.link({ href: "https://a.test" }, "text"))),
+          b.p(
+            b.strong("a ", b.link({ href: "https://a.test" }, "text<cursor>")),
+          ),
         ],
         "**a [text](https://a.test)**",
       );
@@ -547,7 +565,11 @@ describe("LinkExtension", () => {
         (b) => [b.p('[text](https://a.test "a\nb"<cursor>')],
         "cursor",
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test", title: "a\nb" }, "text"))],
+        (b) => [
+          b.p(
+            b.link({ href: "https://a.test", title: "a\nb" }, "text<cursor>"),
+          ),
+        ],
         '[text](https://a.test "a\nb")',
       );
     });
@@ -559,7 +581,11 @@ describe("LinkExtension", () => {
         (b) => [b.p('[text](https://a.test "a', b.br(), 'b"<cursor>')],
         "cursor",
         ")",
-        (b) => [b.p(b.link({ href: "https://a.test", title: "a\nb" }, "text"))],
+        (b) => [
+          b.p(
+            b.link({ href: "https://a.test", title: "a\nb" }, "text<cursor>"),
+          ),
+        ],
         '[text](https://a.test "a\nb")',
       );
     });
@@ -573,7 +599,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("<cursor>")],
         "cursor",
         "[[`code`](https://a.test)",
-        (b) => [b.p(b.link({ href: "https://a.test" }, b.code("code")))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, b.code("code<cursor>"))),
+        ],
         "[`code`](https://a.test)",
       );
     });
@@ -587,7 +615,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("[a\\", b.code("x"), "<cursor>")],
         "cursor",
         "](https://a.test)",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "a\\", b.code("x")))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, "a\\", b.code("x<cursor>"))),
+        ],
         "[a\\\\`x`](https://a.test)",
       );
     });
@@ -602,7 +632,14 @@ describe("LinkExtension", () => {
         "cursor",
         "[[see `]` here](https://a.test)",
         (b) => [
-          b.p(b.link({ href: "https://a.test" }, "see ", b.code("]"), " here")),
+          b.p(
+            b.link(
+              { href: "https://a.test" },
+              "see ",
+              b.code("]"),
+              " here<cursor>",
+            ),
+          ),
         ],
         "[see `]` here](https://a.test)",
       );
@@ -617,7 +654,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.code("[a"), "<cursor>")],
         "cursor",
         "](https://a.test)",
-        (b) => [b.p(b.code("[a"), "](https://a.test)")],
+        (b) => [b.p(b.code("[a"), "](https://a.test)<cursor>")],
         "`[a`]\\(https://a.test)",
       );
     });
@@ -627,7 +664,12 @@ describe("LinkExtension", () => {
         (b) => [b.p("foo\n- bar [text](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p("foo\n- bar ", b.link({ href: "https://a.test" }, "text"))],
+        (b) => [
+          b.p(
+            "foo\n- bar ",
+            b.link({ href: "https://a.test" }, "text<cursor>"),
+          ),
+        ],
         "foo\n\\- bar [text](https://a.test)",
       );
     });
@@ -712,7 +754,9 @@ describe("LinkExtension", () => {
         (b) => [b.p("foo\n\n[text](https://a.test<cursor>")],
         "cursor",
         ")",
-        (b) => [b.p("foo\n\n", b.link({ href: "https://a.test" }, "text"))],
+        (b) => [
+          b.p("foo\n\n", b.link({ href: "https://a.test" }, "text<cursor>")),
+        ],
         "foo&#xA;&#xA;[text](https://a.test)",
       );
     });
@@ -749,7 +793,11 @@ describe("LinkExtension", () => {
         "cursor",
         "[[text](https://a.test)",
         (b) => [
-          b.p(b.code("a](b"), " ", b.link({ href: "https://a.test" }, "text")),
+          b.p(
+            b.code("a](b"),
+            " ",
+            b.link({ href: "https://a.test" }, "text<cursor>"),
+          ),
         ],
         "`a](b` [text](https://a.test)",
       );
@@ -767,7 +815,11 @@ describe("LinkExtension", () => {
         "cursor",
         ")",
         (b) => [
-          b.p("[text](https://a", b.img({ alt: "", src: "i.png" }), "b)"),
+          b.p(
+            "[text](https://a",
+            b.img({ alt: "", src: "i.png" }),
+            "b)<cursor>",
+          ),
         ],
         "\\[text]\\(https://a![](i.png)b)",
       );
@@ -780,7 +832,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         ")",
-        (b) => [b.p(b.link({ href: "https://b.test" }, "x [text](a) y"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "x [text](a)<cursor> y")),
+        ],
         "[x \\[text\\](a) y](https://b.test)",
       );
     });
@@ -792,7 +846,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a ", b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href: "https://b.test" }),
-        (b) => [b.p("a ", b.link({ href: "https://b.test" }, "link"))],
+        (b) => [b.p("a ", b.link({ href: "https://b.test" }, "li<cursor>nk"))],
         "a [link](https://b.test)",
       );
     });
@@ -804,7 +858,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         setLink({ href: "https://b.test" }),
-        (b) => [b.p(b.link({ href: "https://b.test", title: "T" }, "link"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test", title: "T" }, "li<cursor>nk")),
+        ],
         '[link](https://b.test "T")',
       );
     });
@@ -814,7 +870,9 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href: "https://a.test", title: "T" }),
-        (b) => [b.p(b.link({ href: "https://a.test", title: "T" }, "link"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test", title: "T" }, "li<cursor>nk")),
+        ],
         '[link](https://a.test "T")',
       );
     });
@@ -826,7 +884,7 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         setLink({ href: "https://a.test", title: "" }),
-        (b) => [b.p(b.link({ href: "https://a.test" }, "link"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "[link](https://a.test)",
       );
     });
@@ -847,7 +905,12 @@ describe("LinkExtension", () => {
         setLink({ href: "https://b.test" }),
         (b) => [
           b.p(
-            b.link({ href: "https://b.test" }, "a ", b.strong("bold"), " link"),
+            b.link(
+              { href: "https://b.test" },
+              "a ",
+              b.strong("b<cursor>old"),
+              " link",
+            ),
           ),
         ],
         "[a **bold** link](https://b.test)",
@@ -866,7 +929,7 @@ describe("LinkExtension", () => {
         setLink({ href: "https://b.test" }),
         (b) => [
           b.p(
-            b.link({ href: "https://b.test" }, "one"),
+            b.link({ href: "https://b.test" }, "o<cursor>ne"),
             b.link({ href: "https://c.test" }, "two"),
           ),
         ],
@@ -879,7 +942,13 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         setLink({ href: "https://a.test" }),
-        (b) => [b.p("a ", b.link({ href: "https://a.test" }, "link"), " here")],
+        (b) => [
+          b.p(
+            "a <anchor>",
+            b.link({ href: "https://a.test" }, "link"),
+            "<head> here",
+          ),
+        ],
         "a [link](https://a.test) here",
       );
     });
@@ -891,7 +960,9 @@ describe("LinkExtension", () => {
         ],
         { anchor: "a", head: "b" },
         setLink({ href: "https://b.test" }),
-        (b) => [b.p(b.link({ href: "https://b.test" }, "a link here"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "<anchor>a link here<head>")),
+        ],
         "[a link here](https://b.test)",
       );
     });
@@ -902,7 +973,11 @@ describe("LinkExtension", () => {
         "cursor",
         setLink({ href: "https://a.test" }),
         (b) => [
-          b.p("a ", b.link({ href: "https://a.test" }, "https://a.test"), " b"),
+          b.p(
+            "a ",
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            "<cursor> b",
+          ),
         ],
         "a <https://a.test> b",
       );
@@ -918,7 +993,7 @@ describe("LinkExtension", () => {
             b.strong(
               "a",
               b.link({ href: "https://a.test" }, "https://a.test"),
-              "b",
+              "<cursor>b",
             ),
           ),
         ],
@@ -933,7 +1008,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         setLink({ href: "https://b.test" }),
-        (b) => [b.p(b.link({ href: "https://b.test" }, "https://a.test"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "https://a.<cursor>test")),
+        ],
         "[https://a.test](https://b.test)",
       );
     });
@@ -946,7 +1023,12 @@ describe("LinkExtension", () => {
         "cursor",
         setLink({ href: "https://a.test", title: "T" }),
         (b) => [
-          b.p(b.link({ href: "https://a.test", title: "T" }, "https://a.test")),
+          b.p(
+            b.link(
+              { href: "https://a.test", title: "T" },
+              "https://a.<cursor>test",
+            ),
+          ),
         ],
         '[https://a.test](https://a.test "T")',
       );
@@ -957,7 +1039,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "mailto:a@b.test" }, "a@b.<cursor>test"))],
         "cursor",
         setLink({ href: "mailto:c@d.test" }),
-        (b) => [b.p(b.link({ href: "mailto:c@d.test" }, "a@b.test"))],
+        (b) => [b.p(b.link({ href: "mailto:c@d.test" }, "a@b.<cursor>test"))],
         "[a@b.test](mailto:c@d.test)",
       );
     });
@@ -968,7 +1050,11 @@ describe("LinkExtension", () => {
         "cursor",
         setLink({ href: "mailto:c@d.test" }),
         (b) => [
-          b.p("a ", b.link({ href: "mailto:c@d.test" }, "c@d.test"), " b"),
+          b.p(
+            "a ",
+            b.link({ href: "mailto:c@d.test" }, "c@d.test"),
+            "<cursor> b",
+          ),
         ],
         "a <c@d.test> b",
       );
@@ -979,7 +1065,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href: "" }),
-        (b) => [b.p(b.link({ href: "" }, "link"))],
+        (b) => [b.p(b.link({ href: "" }, "li<cursor>nk"))],
         "[link]()",
       );
     });
@@ -989,7 +1075,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href: " https://b.\ntest\n " }),
-        (b) => [b.p(b.link({ href: "https://b.test" }, "link"))],
+        (b) => [b.p(b.link({ href: "https://b.test" }, "li<cursor>nk"))],
         "[link](https://b.test)",
       );
     });
@@ -1006,7 +1092,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href }),
-        (b) => [b.p(b.link({ href }, "link"))],
+        (b) => [b.p(b.link({ href }, "li<cursor>nk"))],
         markdown,
       );
       expect(fx.pmu.parse(`${markdown}\n`)).toEqualProseMirrorNode(
@@ -1023,7 +1109,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         setLink({ href: "https://a.test", title }),
-        (b) => [b.p(b.link({ href: "https://a.test", title }, "link"))],
+        (b) => [b.p(b.link({ href: "https://a.test", title }, "li<cursor>nk"))],
         markdown,
       );
       expect(fx.pmu.parse(`${markdown}\n`)).toEqualProseMirrorNode(
@@ -1145,7 +1231,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         "x",
-        (b) => [b.p(b.link({ href: "https://a.texst" }, "https://a.texst"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.texst" }, "https://a.tex<cursor>st")),
+        ],
         "<https://a.texst>",
       );
     });
@@ -1170,7 +1258,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "mailto:a@b.test" }, "a@b.te<cursor>st"))],
         "cursor",
         "x",
-        (b) => [b.p(b.link({ href: "mailto:a@b.texst" }, "a@b.texst"))],
+        (b) => [b.p(b.link({ href: "mailto:a@b.texst" }, "a@b.tex<cursor>st"))],
         "<a@b.texst>",
       );
     });
@@ -1180,7 +1268,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "mailto:a@b.test" }, "a@b.te<cursor>st"))],
         "cursor",
         "?",
-        (b) => [b.p(b.link({ href: "mailto:a@b.test" }, "a@b.te?st"))],
+        (b) => [b.p(b.link({ href: "mailto:a@b.test" }, "a@b.te?<cursor>st"))],
         "[a@b.te?st](mailto:a@b.test)",
       );
     });
@@ -1192,7 +1280,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         "x",
-        (b) => [b.p(b.link({ href: "http://www.a.texst" }, "www.a.texst"))],
+        (b) => [
+          b.p(b.link({ href: "http://www.a.texst" }, "www.a.tex<cursor>st")),
+        ],
         "[www.a.texst](http://www.a.texst)",
       );
     });
@@ -1204,7 +1294,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         " ",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "https://a.te st"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, "https://a.te <cursor>st")),
+        ],
         "[https://a.te st](https://a.test)",
       );
     });
@@ -1300,7 +1392,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "README.md" }, "README<cursor>.md"))],
         "cursor",
         "s",
-        (b) => [b.p(b.link({ href: "README.md" }, "READMEs.md"))],
+        (b) => [b.p(b.link({ href: "README.md" }, "READMEs<cursor>.md"))],
         "[READMEs.md](README.md)",
       );
     });
@@ -1312,7 +1404,9 @@ describe("LinkExtension", () => {
         ],
         "cursor",
         "<",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "https://a<.test"))],
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, "https://a<<cursor>.test")),
+        ],
         "[https://a<.test](https://a.test)",
       );
     });
@@ -1337,7 +1431,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         "x",
-        (b) => [b.p(b.link({ href: "https://a.test" }, "lixnk"))],
+        (b) => [b.p(b.link({ href: "https://a.test" }, "lix<cursor>nk"))],
         "[lixnk](https://a.test)",
       );
     });
@@ -1353,7 +1447,7 @@ describe("LinkExtension", () => {
           b.p(
             b.link({ href: "https://a.test" }, "link"),
             b.link({ href: "https://b.test" }, "https://b.test"),
-            " b",
+            "<cursor> b",
           ),
         ],
         "[link](https://a.test)<https://b.test> b",
@@ -1368,7 +1462,7 @@ describe("LinkExtension", () => {
         (b) => [
           b.p(
             "a ",
-            b.link({ href: "https://b.test" }, "https://b.test"),
+            b.link({ href: "https://b.test" }, "https://b.test<cursor>"),
             b.link({ href: "https://a.test" }, "link"),
           ),
         ],
@@ -1381,7 +1475,7 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://a.test" }, "l<a>in<b>k"))],
         { anchor: "a", head: "b" },
         setLink({ href: "https://b.test" }),
-        (b) => [b.p(b.link({ href: "https://b.test" }, "link"))],
+        (b) => [b.p(b.link({ href: "https://b.test" }, "l<anchor>in<head>k"))],
         "[link](https://b.test)",
       );
     });
@@ -1395,8 +1489,8 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         setLink({ href: "https://b.test" }),
         (b) => [
-          b.p(b.link({ href: "https://b.test" }, "ab")),
-          b.p(b.link({ href: "https://b.test" }, "cd")),
+          b.p(b.link({ href: "https://b.test" }, "a<anchor>b")),
+          b.p(b.link({ href: "https://b.test" }, "c<head>d")),
         ],
         "[ab](https://b.test)\n\n[cd](https://b.test)",
       );
@@ -1411,8 +1505,8 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         setLink({ href: "https://b.test" }),
         (b) => [
-          b.p(b.link({ href: "https://a.test" }, "ab")),
-          b.p(b.link({ href: "https://b.test" }, "cd")),
+          b.p(b.link({ href: "https://a.test" }, "ab<anchor>")),
+          b.p(b.link({ href: "https://b.test" }, "c<head>d")),
         ],
         "[ab](https://a.test)\n\n[cd](https://b.test)",
       );
@@ -1427,8 +1521,8 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         setLink({ href: "https://b.test" }),
         (b) => [
-          b.code_block("code"),
-          b.p(b.link({ href: "https://b.test" }, "link")),
+          b.code_block("c<anchor>ode"),
+          b.p(b.link({ href: "https://b.test" }, "li<head>nk")),
         ],
         "```\ncode\n```\n\n[link](https://b.test)",
       );
@@ -1454,7 +1548,7 @@ describe("LinkExtension", () => {
           b.p(
             b.link(
               { href: "https://b.test" },
-              "a",
+              "a<cursor>",
               b.img({ src: "i.png" }),
               "b",
             ),
@@ -1500,7 +1594,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a ", b.link({ href: "https://a.test" }, "li<cursor>nk"))],
         "cursor",
         removeLink(),
-        (b) => [b.p("a link")],
+        (b) => [b.p("a li<cursor>nk")],
         "a link",
       );
     });
@@ -1519,7 +1613,7 @@ describe("LinkExtension", () => {
         (b) => [
           b.p(
             b.link({ href: "https://a.test" }, "o"),
-            "ne and tw",
+            "<anchor>ne and tw<head>",
             b.link({ href: "https://b.test" }, "o"),
           ),
         ],
@@ -1563,7 +1657,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         text,
-        (b) => [b.p("a ", b.link({ href }, "link"), " here")],
+        (b) => [b.p("a <anchor>", b.link({ href }, "link"), "<head> here")],
         `a [link](${href}) here`,
       );
     });
@@ -1574,7 +1668,11 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         "https://a.test/a)",
         (b) => [
-          b.p("a ", b.link({ href: "https://a.test/a)" }, "link"), " here"),
+          b.p(
+            "a <anchor>",
+            b.link({ href: "https://a.test/a)" }, "link"),
+            "<head> here",
+          ),
         ],
         "a [link](https://a.test/a\\)) here",
       );
@@ -1585,7 +1683,13 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a ", b.link({ href: "https://a.test" }, "link"), " here")],
+        (b) => [
+          b.p(
+            "a <anchor>",
+            b.link({ href: "https://a.test" }, "link"),
+            "<head> here",
+          ),
+        ],
         "a [link](https://a.test) here",
       );
     });
@@ -1598,7 +1702,13 @@ describe("LinkExtension", () => {
           html: '<a href="https://a.test">https://a.test</a>',
           text: "https://a.test",
         },
-        (b) => [b.p("a ", b.link({ href: "https://a.test" }, "link"), " here")],
+        (b) => [
+          b.p(
+            "a <anchor>",
+            b.link({ href: "https://a.test" }, "link"),
+            "<head> here",
+          ),
+        ],
         "a [link](https://a.test) here",
       );
     });
@@ -1612,7 +1722,11 @@ describe("LinkExtension", () => {
           text: "https://a.test",
         },
         (b) => [
-          b.p("a ", b.link({ href: "https://r.test/x" }, "link"), " here"),
+          b.p(
+            "a <anchor>",
+            b.link({ href: "https://r.test/x" }, "link"),
+            "<head> here",
+          ),
         ],
         "a [link](https://r.test/x) here",
       );
@@ -1629,7 +1743,7 @@ describe("LinkExtension", () => {
           (b) => [b.p("a <a>link<b> here")],
           { anchor: "a", head: "b" },
           { html, text: "https://a.test" },
-          (b) => [b.p("a ", b.link({ href }, "link"), " here")],
+          (b) => [b.p("a <anchor>", b.link({ href }, "link"), "<head> here")],
           `a [link](${href}) here`,
         );
       },
@@ -1642,9 +1756,9 @@ describe("LinkExtension", () => {
         "https://a.test",
         (b) => [
           b.p(
-            "a ",
+            "a <anchor>",
             b.link({ href: "https://a.test" }, b.strong("bold"), " text"),
-            " here",
+            "<head> here",
           ),
         ],
         "a [**bold** text](https://a.test) here",
@@ -1657,8 +1771,8 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         "https://a.test",
         (b) => [
-          b.p("a ", b.link({ href: "https://a.test" }, "one")),
-          b.p(b.link({ href: "https://a.test" }, "two"), " b"),
+          b.p("a <anchor>", b.link({ href: "https://a.test" }, "one")),
+          b.p(b.link({ href: "https://a.test" }, "two"), "<head> b"),
         ],
         "a [one](https://a.test)\n\n[two](https://a.test) b",
       );
@@ -1670,8 +1784,8 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         "https://a.test",
         (b) => [
-          b.p("a ", b.link({ href: "https://a.test" }, "text")),
-          b.code_block("code"),
+          b.p("a <anchor>", b.link({ href: "https://a.test" }, "text")),
+          b.code_block("co<head>de"),
         ],
         "a [text](https://a.test)\n\n```\ncode\n```",
       );
@@ -1689,7 +1803,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         text,
-        (b) => [b.p(`a ${text} here`)],
+        (b) => [b.p(`a ${text}<cursor> here`)],
         markdown,
       );
     });
@@ -1699,7 +1813,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <cursor>here")],
         "cursor",
         "https://a.test",
-        (b) => [b.p("a https://a.testhere")],
+        (b) => [b.p("a https://a.test<cursor>here")],
         "a https://a.testhere",
       );
     });
@@ -1709,7 +1823,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         { plainText: true, text: "https://a.test" },
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1719,7 +1833,7 @@ describe("LinkExtension", () => {
         (b) => [b.code_block("c<a>ode"), b.p("te<b>xt")],
         { anchor: "a", head: "b" },
         { plainText: true, text: "https://a.test" },
-        (b) => [b.code_block("chttps://a.testxt")],
+        (b) => [b.code_block("chttps://a.test<cursor>xt")],
         "```\nchttps://a.testxt\n```",
       );
     });
@@ -1729,7 +1843,7 @@ describe("LinkExtension", () => {
         (b) => [b.code_block("c<a>ode"), b.p("te<b>xt")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.code_block("chttps://a.testxt")],
+        (b) => [b.code_block("chttps://a.test<cursor>xt")],
         "```\nchttps://a.testxt\n```",
       );
     });
@@ -1739,7 +1853,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         { plainText: true, text: "https://a.test" },
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https\\://a.test here",
       );
     });
@@ -1751,7 +1865,7 @@ describe("LinkExtension", () => {
         ],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test d")],
+        (b) => [b.p("a https://a.test<cursor> d")],
         "a https://a.test d",
       );
     });
@@ -1762,7 +1876,10 @@ describe("LinkExtension", () => {
         { anchor: "a", head: "b" },
         "https://a.test",
         (b) => [
-          b.p("a https://a.test", b.link({ href: "https://b.test" }, "nk")),
+          b.p(
+            "a https://a.test<cursor>",
+            b.link({ href: "https://b.test" }, "nk"),
+          ),
         ],
         "a https://a.test[nk](https://b.test)",
       );
@@ -1773,7 +1890,9 @@ describe("LinkExtension", () => {
         (b) => [b.p(b.link({ href: "https://b.test" }, "a <a>li<b>nk"))],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p(b.link({ href: "https://b.test" }, "a https://a.testnk"))],
+        (b) => [
+          b.p(b.link({ href: "https://b.test" }, "a https://a.test<cursor>nk")),
+        ],
         "[a https://a.testnk](https://b.test)",
       );
     });
@@ -1786,7 +1905,9 @@ describe("LinkExtension", () => {
           html: '<img src="https://a.test/i.png">',
           text: "https://a.test/i.png",
         },
-        (b) => [b.p("a ", b.img({ src: "https://a.test/i.png" }), " here")],
+        (b) => [
+          b.p("a ", b.img({ src: "https://a.test/i.png" }), "<cursor> here"),
+        ],
         "a ![](https://a.test/i.png) here",
       );
     });
@@ -1796,7 +1917,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         { html: "<p>Some text</p>", text: "https://a.test" },
-        (b) => [b.p("a Some text here")],
+        (b) => [b.p("a Some text<cursor> here")],
         "a Some text here",
       );
     });
@@ -1810,9 +1931,9 @@ describe("LinkExtension", () => {
         "https://a.test",
         (b) => [
           b.p(
-            "a ",
+            "a <anchor>",
             b.link({ href: "https://a.test" }, "https://b.test", b.br(), "/x"),
-            " here",
+            "<head> here",
           ),
         ],
         "a [https://b.test\\\n/x](https://a.test) here",
@@ -1824,7 +1945,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>https://b.test<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1834,7 +1955,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>mailto:b@c.test<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1844,7 +1965,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>", b.code("code"), " text<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1854,7 +1975,7 @@ describe("LinkExtension", () => {
         (b) => [b.code_block("c<a>od<b>e")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.code_block("chttps://a.teste")],
+        (b) => [b.code_block("chttps://a.test<cursor>e")],
         "```\nchttps://a.teste\n```",
       );
     });
@@ -1866,7 +1987,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1876,7 +1997,7 @@ describe("LinkExtension", () => {
         (b) => [b.p("a <a>link<b> here")],
         { anchor: "a", head: "b" },
         "https://a.test",
-        (b) => [b.p("a https://a.test here")],
+        (b) => [b.p("a https://a.test<cursor> here")],
         "a https://a.test here",
       );
     });
@@ -1890,7 +2011,7 @@ describe("LinkExtension", () => {
           b.p(
             "a ",
             b.link({ href: "https://a.test" }, "https://a.test"),
-            " here",
+            "<cursor> here",
           ),
         ],
         "a <https://a.test> here",

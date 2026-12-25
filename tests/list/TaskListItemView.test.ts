@@ -619,8 +619,7 @@ describe("TaskListItemView", () => {
     input(fx).focus();
 
     expect(press(fx, "ArrowRight")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(7);
-    expect(fx.editor.state.selection.empty).toBe(true);
+    expect(fx.editor).toHaveSelection(7);
     expect(document.activeElement).not.toBe(input(fx));
   });
 
@@ -629,7 +628,7 @@ describe("TaskListItemView", () => {
     input(fx).focus();
 
     expect(press(fx, "ArrowLeft")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
     expect(document.activeElement).not.toBe(input(fx));
   });
 
@@ -639,7 +638,7 @@ describe("TaskListItemView", () => {
     nested.focus();
 
     expect(press(fx, "ArrowLeft", {}, nested)).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(8);
+    expect(fx.editor).toHaveSelection(8);
   });
 
   test("`ArrowLeft` on the checkbox without a previous block keeps the focus", () => {
@@ -649,7 +648,7 @@ describe("TaskListItemView", () => {
 
     expect(press(fx, "ArrowLeft")).toBe(true);
     expect(document.activeElement).toBe(input(fx));
-    expect(fx.editor.state.selection.eq(before)).toBe(true);
+    expect(fx.editor).toHaveSelection(before);
   });
 
   test.each([
@@ -663,7 +662,7 @@ describe("TaskListItemView", () => {
       input(fx).focus();
 
       expect(press(fx, key)).toBe(false);
-      expect(fx.editor.state.selection.from).toBe(toText ? 7 : 3);
+      expect(fx.editor).toHaveSelection(toText ? 7 : 3);
     },
   );
 
@@ -692,7 +691,7 @@ describe("TaskListItemView", () => {
     const selectionAfterDelete = fx.editor.state.selection;
 
     expect(press(fx, "ArrowRight", {}, checkbox)).toBe(true);
-    expect(fx.editor.state.selection.eq(selectionAfterDelete)).toBe(true);
+    expect(fx.editor).toHaveSelection(selectionAfterDelete);
   });
 
   test("`ArrowDown` on the checkbox moves to the start of the text", () => {
@@ -700,7 +699,7 @@ describe("TaskListItemView", () => {
     input(fx).focus();
 
     expect(press(fx, "ArrowDown")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(7);
+    expect(fx.editor).toHaveSelection(7);
     expect(document.activeElement).not.toBe(input(fx));
   });
 
@@ -709,7 +708,7 @@ describe("TaskListItemView", () => {
     input(fx).focus();
 
     expect(press(fx, "ArrowUp")).toBe(false);
-    expect(fx.editor.state.selection.from).toBe(3);
+    expect(fx.editor).toHaveSelection(3);
     expect(document.activeElement).not.toBe(input(fx));
   });
 
