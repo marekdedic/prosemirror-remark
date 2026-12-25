@@ -255,6 +255,23 @@ describe("BreakExtension", () => {
       );
     });
 
+    test("is left out at the end of a mark that only covers another mark", () => {
+      expect(fxWithMarks).toTransformPaste(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        { html: "<p><b><i>Title<br></i></b></p><p>x</p>" },
+        (b) => [b.p(b.strong(b.em("Title", b.br()))), b.p("x")],
+        "***Title***\n\nx",
+      );
+    });
+
+    test("is left out at the end of three nested marks", () => {
+      expect(fxWithMarks).toConvertProseMirrorNode(
+        (b) => b.p(b.strikethrough(b.strong(b.em("a", b.br(), b.br())))),
+        [u("paragraph", u("emphasis", u("strong", u("delete", "a"))))],
+      );
+    });
+
     test("is written without the mark when it is all the mark covers", () => {
       expect(fxWithMarks).toTransformCommand(
         (b) => [b.p("x<from>", b.br(), "<to>b")],
