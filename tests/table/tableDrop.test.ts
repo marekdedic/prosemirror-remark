@@ -1750,28 +1750,125 @@ after`,
     );
   });
 
-  test("puts a single-cell table in the nearest header cell", () => {
-    expect(fx).toTransformDrop(
-      before,
-      text("before"),
-      {
-        at: at("a2", 3),
-        external: { "text/html": "<table><tr><td>Z</td></tr></table>" },
-      },
-      (b) => [
-        b.p("before"),
-        table(b, ["a1", "a2<anchor>Z<head>"], ["b1", "b2"], ["c1", "c2"]),
-        b.p("after"),
+  describe.each<[string, (doc: ProseMirrorNode) => number, Array<string>]>([
+    ["before the first header cell", at("a1", -1), ["<Z>a1", "a2"]],
+    ["between header cells", at("a1", 3), ["a1", "<Z>a2"]],
+    ["at the header row's end", at("a2", 3), ["a1", "a2<Z>"]],
+  ])("a single-cell table dropped %s", (_, position, header) => {
+    test.each([
+      ["text", "Z", "Z"],
+      ["a line break", "x<br>y", "x y"],
+      ["paragraphs", "<p>x</p><p>y</p>", "x y"],
+      ["a paragraph with a line break and text", "<p>x<br>y</p>z", "x y z"],
+    ])("goes in the nearest cell when it has %s", (__, html, content) => {
+      const cellTexts = header.map((cell) => cell.replace("<Z>", content));
+
+      expect(fx).toTransformDrop(
+        before,
+        text("before"),
+        {
+          at: position,
+          external: {
+            "text/html": `<table><tr><td>${html}</td></tr></table>`,
+          },
+        },
+        (b) => [
+          b.p("before"),
+          table(
+            b,
+            header.map((cell) =>
+              cell.replace("<Z>", `<anchor>${content}<head>`),
+            ),
+            ["b1", "b2"],
+            ["c1", "c2"],
+          ),
+          b.p("after"),
+        ],
+        [
+          "before\n",
+          `| ${cellTexts.join(" | ")} |`,
+          `| ${cellTexts.map((cell) => "-".repeat(cell.length)).join(" | ")} |`,
+          `| ${["b1", "b2"].map((cell, i) => cell.padEnd(cellTexts[i].length)).join(" | ")} |`,
+          `| ${["c1", "c2"].map((cell, i) => cell.padEnd(cellTexts[i].length)).join(" | ")} |`,
+          "\nafter",
+        ].join("\n"),
+      );
+    });
+  });
+
+  describe.each<
+    [string, (doc: ProseMirrorNode) => number, Array<Array<string>>]
+  >([
+    [
+      "between header cells",
+      at("a1", 3),
+      [
+        ["a1", "<Z>a2"],
+        ["b1", "b2"],
       ],
-      `before
+    ],
+    [
+      "between body cells",
+      at("b1", 3),
+      [
+        ["a1", "a2"],
+        ["b1", "<Z>b2"],
+      ],
+    ],
+    [
+      "in a cell",
+      at("a2", 0),
+      [
+        ["a1", "<Z>a2"],
+        ["b1", "b2"],
+      ],
+    ],
+  ])("HTML dropped %s", (_, position, target) => {
+    const single = (html: string): string =>
+      `<table><tr><td>${html}</td></tr></table>`;
 
-| a1 | a2Z |
-| -- | --- |
-| b1 | b2  |
-| c1 | c2  |
+    test.each([
+      ["a div", "<div>x y</div>"],
+      ["a div with a line break", "<div>x<br>y</div>"],
+      ["several divs", "<div>x</div><div>y</div>"],
+      ["a section with a paragraph and text", "<section><p>x</p>y</section>"],
+      ["cells without a table", "<td>x</td><td>y</td>"],
+      ["a cell with divs", single("<div>x</div><div>y</div>")],
+      ["a cell with nested divs", single("<div><div>x</div>y</div>")],
+      ["a cell after text in a div", `<div>x${single("y")}</div>`],
+    ])("goes in the nearest cell when it's %s", (__, html) => {
+      const build = (content: string): Array<Array<string>> => [
+        ...target.map((row) => row.map((cell) => cell.replace("<Z>", content))),
+        ["c1", "c2"],
+      ];
+      const [header, ...body] = build("x y").map((row) =>
+        row.map((cell, i) =>
+          cell.padEnd(
+            Math.max(...build("x y").map((other) => other[i].length)),
+          ),
+        ),
+      );
 
-after`,
-    );
+      expect(fx).toTransformDrop(
+        before,
+        text("before"),
+        { at: position, external: { "text/html": html } },
+        (b) => [
+          b.p("before"),
+          table(b, ...build("<anchor>x y<head>")),
+          b.p("after"),
+        ],
+        [
+          "before\n",
+          ...[
+            header,
+            header.map((cell) => "-".repeat(cell.length)),
+            ...body,
+          ].map((row) => `| ${row.join(" | ")} |`),
+          "\nafter",
+        ].join("\n"),
+      );
+    });
   });
 
   test("puts blocks with a rule beside the table", () => {

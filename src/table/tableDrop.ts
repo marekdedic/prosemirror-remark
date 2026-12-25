@@ -113,8 +113,8 @@ export function losesContentAsText(content: Fragment): boolean {
 }
 
 // Content from outside the editor is parsed for where it's dropped, so in a row,
-// a table with a single cell is only that cell, or several if it has line breaks.
-// Dropped in a cell, the same content is parsed as paragraphs.
+// cells without a table stay cells, which ProseMirror would insert between those
+// of the table
 function cellsAsParagraphs(slice: Slice): Slice {
   const { content } = slice;
   if (!content.content.some(isCell)) {
