@@ -165,7 +165,7 @@ Inline links (`[text](https://example.com "title")`) and autolinks (`<https://ex
 - **Keyboard shortcuts:** `Mod-k` opens the link editor.
 - **Commands:**
   - `setLink({ href, title })` changes the link at the selection. Outside a link, it links the selected text, or inserts the URL as a link when nothing is selected. Leaving out `title` keeps the link's title.
-  - `removeLink()` removes the link at the cursor, or every link in the selection.
+  - `removeLink()` removes the link at the cursor, or every link in the selection. With [`ExtendedAutolinkExtension`](#extendedautolinkextension), a URL or an email address keeps the link to itself.
   - `openLinkEditor()` opens the link editor and focuses its URL field.
 - **Options:**
   - `editor: false` turns off the link editor and `Mod-k`.
@@ -293,6 +293,7 @@ Links written without angle brackets (`www.example.com`, `https://example.com`, 
 These become ordinary `link` marks, so there's no ProseMirror mark of its own. They come back out as inline links, see [Markdown output](/guide/markdown-output#output-style).
 
 - **Input rules:** typing a space or `Enter` after such a link turns it into one. Punctuation after the link, such as a final `.`, isn't included.
+- **Removing links:** Markdown has no way to write such text without the link, so the link can't be removed from it, except by making it inline code.
 
 ## Popover editors
 

@@ -56,6 +56,7 @@ When parsing drops something, it logs a warning to the console.
 Markdown has no way to write some of what the editor can hold:
 
 - **Empty paragraphs** at the start and end of the document and in list items are left out.
+- **URLs and email addresses that aren't links**, such as one that was just typed or had its automatic link undone, become links with `ExtendedAutolinkExtension`. GitHub also links them in Markdown files, even when they're escaped.
 - **Hard line breaks in headings** become a space in level 3–6 headings. A level 1 or 2 heading with a line break is written underlined with `===` or `---` instead of with `#`, which allows it to span lines.
 - **Inline code in a table cell** with a backslash right before a `|` may be written as plain text.
 - **The `meta` of a code block without a language** is left out.

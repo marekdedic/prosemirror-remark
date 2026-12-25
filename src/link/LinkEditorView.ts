@@ -44,6 +44,7 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
   // the focus
   private ownsInserted = false;
   private readonly remove: HTMLButtonElement;
+  private readonly removeDisabledText: string;
   // After the popover has written a link's text, the text is selected so that
   // the selection stays in the link. Returning to the editor puts the caret
   // after it instead.
@@ -91,23 +92,16 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
       texts.linkOpen,
     ]) as HTMLAnchorElement;
 
+    this.removeDisabledText = texts.linkRemoveDisabled;
     this.remove = renderElement(view, [
       "button",
       { class: "prosemirror-remark-link-editor-remove", type: "button" },
       texts.linkRemove,
     ]) as HTMLButtonElement;
-    // Text the popover inserted loses only its own link, not that of an
-    // identical link it merged with
     this.remove.addEventListener("click", () => {
-      const { state } = this.view;
-      const own = this.ownInserted();
-      const inserted = own === null ? null : insertedLinkRange(state, own);
-      const tr = removeLinkTransaction(
-        state,
-        inserted === null ? this.target : { applies: true, range: inserted },
-      );
+      const tr = this.removeTransaction();
       if (tr !== null && this.view.editable) {
-        this.dispatchLink(tr, false, own !== null);
+        this.dispatchLink(tr, false, this.ownInserted() !== null);
       }
       this.returnFocus();
     });
@@ -134,7 +128,15 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
   // The plugin state is left to the next write, so that this needn't dispatch.
   protected override forget(): void {
     this.selectedText = false;
+    if (!this.ownsInserted) {
+      return;
+    }
     this.ownsInserted = false;
+    // Remove applies to the whole link again. If the target isn't current, the
+    // next render updates the controls anyway.
+    if (this.isCurrent()) {
+      this.renderLinkControls();
+    }
   }
 
   protected override handleShortcut(e: KeyboardEvent): boolean {
@@ -148,7 +150,7 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
   protected loses(active: Element | null): boolean {
     return (
       (active === this.title.input && this.target.range === null) ||
-      (active === this.remove && !this.removable()) ||
+      (active === this.remove && this.removeTransaction() === null) ||
       (active === this.open && this.openHref() === null)
     );
   }
@@ -227,14 +229,27 @@ export class LinkEditorView extends EditorPopover<LinkAtSelection> {
       : null;
   }
 
-  // Whether Remove has anything to remove, as removeLink, which removes the
-  // links in a selection that isn't one link too
-  private removable(): boolean {
-    return removeLinkTransaction(this.view.state, this.target) !== null;
+  // What Remove does, if anything: the same as removeLink, which removes the
+  // links in a selection that isn't one link too. But text the popover inserted
+  // loses only its own link, not that of an identical link it merged with.
+  private removeTransaction(): Transaction | null {
+    const { state } = this.view;
+    const own = this.ownInserted();
+    const inserted = own === null ? null : insertedLinkRange(state, own);
+    return removeLinkTransaction(
+      state,
+      inserted === null ? this.target : { applies: true, range: inserted },
+    );
   }
 
   private renderLinkControls(): void {
-    this.remove.disabled = !this.removable();
+    const removable = this.removeTransaction() !== null;
+    this.remove.disabled = !removable;
+    setOrRemoveAttribute(
+      this.remove,
+      "title",
+      removable || this.target.range === null ? null : this.removeDisabledText,
+    );
     const href = this.openHref();
     setOrRemoveAttribute(this.open, "href", href);
     setOrRemoveAttribute(

@@ -52,15 +52,16 @@ The third column is the default of the key with `AriaLabel` added, where there i
 
 ### Link editor
 
-| Key                    | Default  | `…AriaLabel` default | Where                        |
-| ---------------------- | -------- | -------------------- | ---------------------------- |
-| `linkEditor`           | "Link"   | –                    | Name of the link editor      |
-| `linkURL`              | "URL:"   | "URL"                | Label of the URL field       |
-| `linkURLPlaceholder`   | "none"   | –                    | Its placeholder              |
-| `linkTitle`            | "Title:" | "Title"              | Label of the title field     |
-| `linkTitlePlaceholder` | "none"   | –                    | Its placeholder              |
-| `linkOpen`             | "Open"   | –                    | Link that opens the URL      |
-| `linkRemove`           | "Remove" | –                    | Button that removes the link |
+| Key                    | Default                           | `…AriaLabel` default | Where                                                               |
+| ---------------------- | --------------------------------- | -------------------- | ------------------------------------------------------------------- |
+| `linkEditor`           | "Link"                            | –                    | Name of the link editor                                             |
+| `linkURL`              | "URL:"                            | "URL"                | Label of the URL field                                              |
+| `linkURLPlaceholder`   | "none"                            | –                    | Its placeholder                                                     |
+| `linkTitle`            | "Title:"                          | "Title"              | Label of the title field                                            |
+| `linkTitlePlaceholder` | "none"                            | –                    | Its placeholder                                                     |
+| `linkOpen`             | "Open"                            | –                    | Link that opens the URL                                             |
+| `linkRemove`           | "Remove"                          | –                    | Button that removes the link                                        |
+| `linkRemoveDisabled`   | "Markdown always links this text" | –                    | Tooltip of the remove button on a URL that Markdown links by itself |
 
 ### Image editor
 

@@ -1,4 +1,4 @@
-import type { Mark } from "prosemirror-model";
+import type { Mark, MarkType } from "prosemirror-model";
 
 import {
   type EditorState,
@@ -8,6 +8,7 @@ import {
 } from "prosemirror-state";
 
 import { lineEndingGlobal } from "../utils/lineEnding";
+import { hasAutolinkLiterals, linkAutolinkLiterals } from "./autolinkLiterals";
 import { autolinkText } from "./autolinkText";
 import {
   type LinkAtSelection,
@@ -15,6 +16,7 @@ import {
   type LinkAttrs,
   linkMarkType,
   type LinkRange,
+  type TextRange,
 } from "./linkRange";
 
 export interface LinkTransaction {
@@ -53,6 +55,8 @@ export function normaliseTitle(
   return title === null || title === undefined || title === "" ? null : title;
 }
 
+// Text that would be read back as an autolink literal gets that link instead of
+// none. Null when that leaves the document as it is.
 export function removeLinkTransaction(
   state: EditorState,
   { range }: LinkAtSelection = linkAtSelection(state),
@@ -61,21 +65,26 @@ export function removeLinkTransaction(
   if (type === undefined) {
     return null;
   }
+  const { selection, tr } = state;
   if (range !== null) {
-    return state.tr.removeMark(range.from, range.to, range.mark);
+    tr.removeMark(range.from, range.to, range.mark);
+    return withAutolinkLiterals(state, tr, [range], type);
   }
-  const { selection } = state;
   const linked = selection.ranges.filter(({ $from, $to }) =>
     state.doc.rangeHasMark($from.pos, $to.pos, type),
   );
   if (selection.empty || linked.length === 0) {
     return null;
   }
-  const { tr } = state;
   for (const { $from, $to } of linked) {
     tr.removeMark($from.pos, $to.pos, type);
   }
-  return tr;
+  return withAutolinkLiterals(
+    state,
+    tr,
+    linked.map(({ $from, $to }) => ({ from: $from.pos, to: $to.pos })),
+    type,
+  );
 }
 
 // Changes the link on text that was inserted as its href, found by
@@ -158,6 +167,21 @@ function replaceLinkMark(
   return current.eq(mark)
     ? tr
     : tr.removeMark(from, to, current).addMark(from, to, mark);
+}
+
+function withAutolinkLiterals(
+  state: EditorState,
+  tr: Transaction,
+  ranges: ReadonlyArray<TextRange>,
+  type: MarkType,
+): Transaction | null {
+  if (!hasAutolinkLiterals(state)) {
+    return tr;
+  }
+  for (const { from, to } of ranges) {
+    linkAutolinkLiterals(tr, from, to, type);
+  }
+  return tr.doc.eq(state.doc) ? null : tr;
 }
 
 // Writes the href as the link's text, keeping the other marks it had

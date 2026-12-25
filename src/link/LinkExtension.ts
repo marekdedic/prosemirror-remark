@@ -149,6 +149,9 @@ export function openLinkEditor(): Command {
 
 /**
  * Removes the link at the selection, or every link in a non-empty selection.
+ * With `ExtendedAutolinkExtension`, text that Markdown links by itself, such as
+ * a URL, is left with that link, and the command doesn't apply when that
+ * changes nothing.
  */
 export function removeLink(): Command {
   return transactionCommand((state) => removeLinkTransaction(state));

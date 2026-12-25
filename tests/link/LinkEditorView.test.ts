@@ -7,6 +7,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Texts } from "../../src/texts";
 
 import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
+import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
 import { LinkExtension, openLinkEditor } from "../../src/link/LinkExtension";
 import { createTestProseMirrorUnified } from "../utils/fixture";
 import {
@@ -955,11 +956,54 @@ describe("LinkEditorView", () => {
       expect(document.activeElement).toBe(hrefInput(fx));
     });
 
+    test("is disabled on an autolink literal, with a tooltip", () => {
+      const fx = renderNodeView(
+        new LinkExtension(),
+        "a https://a.test [link](https://b.test)\n",
+        [new ExtendedAutolinkExtension()],
+      );
+      fx.view.focus();
+      fx.editor.setSelection(5);
+
+      expect(removeButton(fx).disabled).toBe(true);
+      expect(removeButton(fx).title).toBe("Markdown always links this text");
+
+      fx.editor.setSelection(20);
+
+      expect(removeButton(fx).disabled).toBe(false);
+      expect(removeButton(fx).hasAttribute("title")).toBe(false);
+    });
+
+    test("is disabled on an inserted URL that merged with an identical link, until the popover loses the focus", () => {
+      const fx = renderNodeView(
+        new LinkExtension(),
+        "[x](https://a.test) b\n",
+        [new ExtendedAutolinkExtension()],
+      );
+      fx.view.focus();
+      fx.editor.setSelection(2);
+      fx.editor.command(openLinkEditor());
+      typeInField(hrefInput(fx), "https://a.test");
+
+      expect(removeButton(fx).disabled).toBe(true);
+      expect(removeButton(fx).title).toBe("Markdown always links this text");
+
+      fx.view.focus();
+
+      expect(removeButton(fx).disabled).toBe(false);
+      expect(removeButton(fx).hasAttribute("title")).toBe(false);
+
+      removeButton(fx).click();
+
+      expect(fx.markdown()).toBe("xhttps\\://a.test b");
+    });
+
     test("is disabled without a link", () => {
       const fx = render("a link b\n", { anchor: 3, head: 7 });
       fx.editor.command(openLinkEditor());
 
       expect(removeButton(fx).disabled).toBe(true);
+      expect(removeButton(fx).hasAttribute("title")).toBe(false);
     });
   });
 

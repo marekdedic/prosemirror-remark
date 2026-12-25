@@ -28,6 +28,8 @@ export interface Texts {
   linkEditor: string;
   linkOpen: string;
   linkRemove: string;
+  /** The tooltip of "Remove" on a link that Markdown makes from the text itself */
+  linkRemoveDisabled: string;
   linkTitle: string;
   linkTitleAriaLabel: string;
   linkTitlePlaceholder: string;
@@ -89,6 +91,7 @@ const defaultTexts: Texts = {
   linkEditor: "Link",
   linkOpen: "Open",
   linkRemove: "Remove",
+  linkRemoveDisabled: "Markdown always links this text",
   linkTitle: "Title:",
   linkTitleAriaLabel: "Title",
   linkTitlePlaceholder: "none",

@@ -6,7 +6,7 @@ import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { BreakExtension } from "../../src/extensions/BreakExtension";
 import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
-import { LinkExtension } from "../../src/link/LinkExtension";
+import { LinkExtension, removeLink } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 
 describe("ExtendedAutolinkExtension", () => {
@@ -23,6 +23,120 @@ describe("ExtendedAutolinkExtension", () => {
     expect(
       new ExtendedAutolinkExtension().proseMirrorInputRules(schema),
     ).toStrictEqual([]);
+  });
+
+  describe("removeLink", () => {
+    test.each([
+      ["https://a.test", "https://a.test", "<https://a.test>"],
+      ["www.a.test", "http://www.a.test", "[www.a.test](http://www.a.test)"],
+      ["a@b.test", "mailto:a@b.test", "<a@b.test>"],
+    ])("does not apply to %s", (text, href, md) => {
+      expect(fx).not.toTransformCommand(
+        (b) => [b.p("x ", b.link({ href }, text), " y")],
+        5,
+        removeLink(),
+        (b) => [b.p("x ", b.link({ href }, text), " y")],
+        `x ${md} y`,
+      );
+    });
+
+    test("removes a link from other text", () => {
+      expect(fx).toTransformCommand(
+        (b) => [b.p(b.link({ href: "https://a.test" }, "li<cursor>nk"))],
+        "cursor",
+        removeLink(),
+        (b) => [b.p("li<cursor>nk")],
+        "link",
+      );
+    });
+
+    test("removes a link from a URL in inline code", () => {
+      expect(fx).toTransformCommand(
+        (b) => [
+          b.p(b.link({ href: "https://a.test" }, b.code("https://a.test"))),
+        ],
+        5,
+        removeLink(),
+        (b) => [b.p(b.code("https://a.test"))],
+        "`https://a.test`",
+      );
+    });
+
+    test("links a URL that linked elsewhere to itself", () => {
+      expect(fx).toTransformCommand(
+        (b) => [
+          b.p(b.link({ href: "https://b.test", title: "t" }, "https://a.test")),
+        ],
+        5,
+        removeLink(),
+        (b) => [b.p(b.link({ href: "https://a.test" }, "https://a.test"))],
+        "<https://a.test>",
+      );
+    });
+
+    test("leaves only the URL in a longer link linked", () => {
+      expect(fx).toTransformCommand(
+        (b) => [b.p(b.link({ href: "https://b.test" }, "see https://a.test."))],
+        5,
+        removeLink(),
+        (b) => [
+          b.p(
+            "see ",
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            ".",
+          ),
+        ],
+        "see <https://a.test>.",
+      );
+    });
+
+    test("removes only the other links in a selection", () => {
+      expect(fx).toTransformCommand(
+        (b) => [
+          b.p(
+            "<a>",
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            " and ",
+            b.link({ href: "https://b.test" }, "link"),
+            "<b>",
+          ),
+        ],
+        { anchor: "a", head: "b" },
+        removeLink(),
+        (b) => [
+          b.p(
+            b.link({ href: "https://a.test" }, "https://a.test"),
+            " and link",
+          ),
+        ],
+        "<https://a.test> and link",
+      );
+    });
+
+    test("leaves unlinked URLs next to the link alone", () => {
+      expect(fx).toTransformCommand(
+        (b) => [
+          b.p(
+            "https://a.test ",
+            b.link({ href: "https://b.test" }, "li<cursor>nk"),
+          ),
+        ],
+        "cursor",
+        removeLink(),
+        (b) => [b.p("https://a.test li<cursor>nk")],
+        "https\\://a.test link",
+      );
+    });
+
+    test("applies to a URL without the extension", () => {
+      expect(createExtensionFixture(new LinkExtension())).toTransformCommand(
+        (b) => [b.p(b.link({ href: "https://a.test" }, "https://a.test"))],
+        5,
+        removeLink(),
+        (b) => [b.p("https://a.test")],
+        "https://a.test",
+      );
+    });
   });
 
   describe("input rule", () => {
