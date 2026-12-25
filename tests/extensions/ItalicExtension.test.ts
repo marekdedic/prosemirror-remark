@@ -86,14 +86,6 @@ describe("ItalicExtension", () => {
       );
     });
 
-    test("matches _Test_", () => {
-      expect(fx).toTransformInlineInput(
-        "_Test_",
-        (b) => [b.em("Test")],
-        "*Test*",
-      );
-    });
-
     test("matches *Hello World*", () => {
       expect(fx).toTransformInlineInput(
         "*Hello World*",
@@ -111,10 +103,56 @@ describe("ItalicExtension", () => {
     });
 
     test("matches _ across a paragraph break", () => {
-      expect(fx).toTransformInlineInput(
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
         "_Test_{Enter}",
-        (b) => [b.em("Test")],
+        (b) => [b.p(b.em("Test")), b.p()],
         "*Test*",
+      );
+    });
+
+    test.each([
+      ["_Test_ ", "", " "],
+      ["(_Test_)", "(", ")"],
+      ["a _Test_, b", "a ", ", b"],
+      ["€_Test_€", "€", "€"],
+    ])(
+      "matches _ next to whitespace or punctuation: %s",
+      (input, before, after) => {
+        expect(fx).toTransformInput(
+          (b) => [b.p()],
+          "start",
+          input,
+          (b) => [b.p(before, b.em("Test"), after)],
+          `${before}*Test*${after === " " ? "&#x20;" : after}`,
+        );
+      },
+    );
+
+    test("matches _ around a word containing it", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        "_foo_bar_ ",
+        (b) => [b.p(b.em("foo_bar"), " ")],
+        "*foo_bar*&#x20;",
+      );
+    });
+
+    test.each([
+      ["foo_bar_baz ", "foo_bar_baz&#x20;"],
+      ["foo_bar_ ", "foo_bar\\_&#x20;"],
+      ["_foo_bar ", "\\_foo_bar&#x20;"],
+      ["1_2_3 ", "1_2_3&#x20;"],
+      ["příliš_žluťoučký_kůň ", "příliš_žluťoučký_kůň&#x20;"],
+    ])("does not match _ inside a word: %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
       );
     });
 

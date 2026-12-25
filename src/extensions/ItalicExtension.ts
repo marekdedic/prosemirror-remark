@@ -29,8 +29,9 @@ export class ItalicExtension extends MarkExtension<Emphasis> {
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
         { allowLeafNodes: true },
       ),
+      // CommonMark allows `_` emphasis only next to whitespace or punctuation
       new MarkInputRule(
-        /(?<opening>(?<!_)_)(?<content>[^\s_](?:.*\S)?)(?<closing>_)(?<trailing>[^_])$/u,
+        /(?<opening>(?<![^\s\p{P}\p{S}]|_)_)(?<content>[^\s_](?:.*\S)?)(?<closing>_)(?<trailing>(?!_)[\s\p{P}\p{S}])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
         { allowLeafNodes: true },
       ),
