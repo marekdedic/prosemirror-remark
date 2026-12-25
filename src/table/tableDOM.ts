@@ -46,10 +46,19 @@ const captionedTableParseRule: TagParseRule = {
   tag: "table",
 };
 
-const cellContext = "table_header/|table_cell/";
+// Content dropped between cells is parsed in their row. What an unwrapped table
+// has in it is parsed in the paragraph that the table is.
+const cellContext = [
+  "table_header",
+  "table_cell",
+  "table_header_row",
+  "table_row",
+]
+  .map((parent) => `${parent}/|${parent}/paragraph/`)
+  .join("|");
 
-// Pasted into a cell, text in an element without a rule would be put in a cell
-// of its own, and replace those of the table
+// Pasted into a cell or dropped beside one, text in an element without a rule
+// would be put in cells of its own, split at hard breaks
 const blockInCellParseRules: ReadonlyArray<TagParseRule> = [
   {
     context: cellContext,
