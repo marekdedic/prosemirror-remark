@@ -1602,6 +1602,106 @@ describe("content dropped from outside the editor", () => {
     );
   });
 
+  describe.each<[string, (doc: ProseMirrorNode) => number, Array<string>]>([
+    ["before a row's first cell", at("b1", -1), ["<Z>b1", "b2"]],
+    ["between cells", at("b1", 3), ["b1", "<Z>b2"]],
+    ["at a row's end", at("b2", 3), ["b1", "b2<Z>"]],
+  ])("a single-cell table dropped %s", (_, position, row) => {
+    test.each([
+      ["text", "Z", "Z"],
+      ["a line break", "x<br>y", "x y"],
+      ["paragraphs", "<p>x</p><p>y</p>", "x y"],
+    ])("keeps every cell when it has %s", (__, html, content) => {
+      const cellTexts = row.map((cell) => cell.replace("<Z>", content));
+
+      expect(fx).toTransformDrop(
+        before,
+        text("before"),
+        {
+          at: position,
+          external: {
+            "text/html": `<table><tr><td>${html}</td></tr></table>`,
+          },
+        },
+        (b) => [
+          b.p("before"),
+          table(
+            b,
+            ["a1", "a2"],
+            row.map((cell) => cell.replace("<Z>", `<anchor>${content}<head>`)),
+            ["c1", "c2"],
+          ),
+          b.p("after"),
+        ],
+        [
+          "before\n",
+          `| ${["a1", "a2"].map((cell, i) => cell.padEnd(cellTexts[i].length)).join(" | ")} |`,
+          `| ${cellTexts.map((cell) => "-".repeat(cell.length)).join(" | ")} |`,
+          `| ${cellTexts.join(" | ")} |`,
+          `| ${["c1", "c2"].map((cell, i) => cell.padEnd(cellTexts[i].length)).join(" | ")} |`,
+          "\nafter",
+        ].join("\n"),
+      );
+    });
+  });
+
+  test("puts an image from a single-cell table in the nearest cell", () => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      {
+        at: at("b1", 3),
+        external: {
+          "text/html": '<table><tr><td><img src="i.png"></td></tr></table>',
+        },
+      },
+      (b) => [
+        b.p("before"),
+        b.table(
+          b.thr(b.th("a1"), b.th("a2")),
+          b.tr(
+            b.td("b1"),
+            b.td("<anchor>", b.img({ src: "i.png" }), "<head>b2"),
+          ),
+          b.tr(b.td("c1"), b.td("c2")),
+        ),
+        b.p("after"),
+      ],
+      `before
+
+| a1 | a2           |
+| -- | ------------ |
+| b1 | ![](i.png)b2 |
+| c1 | c2           |
+
+after`,
+    );
+  });
+
+  test("puts a single-cell table in the nearest header cell", () => {
+    expect(fx).toTransformDrop(
+      before,
+      text("before"),
+      {
+        at: at("a2", 3),
+        external: { "text/html": "<table><tr><td>Z</td></tr></table>" },
+      },
+      (b) => [
+        b.p("before"),
+        table(b, ["a1", "a2<anchor>Z<head>"], ["b1", "b2"], ["c1", "c2"]),
+        b.p("after"),
+      ],
+      `before
+
+| a1 | a2Z |
+| -- | --- |
+| b1 | b2  |
+| c1 | c2  |
+
+after`,
+    );
+  });
+
   test("puts blocks with a rule beside the table", () => {
     expect(fx).toTransformDrop(
       before,
