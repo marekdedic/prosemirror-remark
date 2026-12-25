@@ -222,6 +222,7 @@ const listItems: Array<[string, ListItemWith]> = [
 const listBlocks: Array<[string, BuiltNode]> = [
   ["a paragraph", b.p("x")],
   ["a heading", b.heading("h")],
+  ["a multi-line heading", b.heading("h", b.br(), "i")],
   ["a code block", b.code_block("c")],
   ["a horizontal rule", b.hr()],
   ["a blockquote", b.blockquote(b.p("q"))],
@@ -264,6 +265,7 @@ const blockPairs = [
 const itemPairs = [
   paragraph,
   ["a heading", b.heading("h")] as const,
+  ["a multi-line heading", b.heading("h", b.br(), "i")] as const,
   ["a horizontal rule", b.hr()] as const,
 ].map((second) => [paragraph, second] as const);
 
@@ -292,17 +294,40 @@ test.each(
 
 const [[, table]] = listBlocks.filter(([name]) => name === "a table");
 
-test.each<[string, BuiltNode, boolean]>([
+const headings: Array<[string, BuiltNode, boolean]> = [
   ["a line break", b.heading("h", b.br(), "i"), true],
   ["a line ending", b.heading("h\ni"), true],
   ["a trailing line break", b.heading("h", b.br()), false],
   ["an image", b.heading("h", b.img({ src: "a.png" })), false],
+  [
+    "a line break between images without alt text",
+    b.heading(b.img({ src: "a.png" }), b.br(), b.img({ src: "b.png" })),
+    false,
+  ],
+  [
+    "a line break between images with alt text",
+    b.heading(
+      b.img({ alt: "a", src: "a.png" }),
+      b.br(),
+      b.img({ alt: "b", src: "b.png" }),
+    ),
+    true,
+  ],
   ["a line break at level 2", b.heading({ level: 2 }, "h", b.br(), "i"), true],
   ["a line break at level 3", b.heading({ level: 3 }, "h", b.br(), "i"), false],
-])(
-  "a table followed by a heading with %s in a tight list is loose when it's read back loose",
-  (_, heading, loose) => {
-    const list = b.doc(b.ul(b.li(table, heading), b.li(b.p("z"))));
+];
+
+test.each(
+  [["a table", table] as const, paragraph].flatMap(([name, first]) =>
+    headings.map(
+      ([headingName, heading, loose]) =>
+        [name, headingName, first, heading, loose] as const,
+    ),
+  ),
+)(
+  "%s followed by a heading with %s in a tight list is loose when it's read back loose",
+  (_first, _heading, first, heading, loose) => {
+    const list = b.doc(b.ul(b.li(first, heading), b.li(b.p("z"))));
 
     expect(isLoosenessForced(list.child(0))).toBe(loose);
     expect(pmu.parse(pmu.serialize(list)).child(0).attrs["spread"]).toBe(loose);

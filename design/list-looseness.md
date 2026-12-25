@@ -65,7 +65,7 @@ Serialization doesn't check for [forced looseness](#forced-looseness). When a ti
 
 #### Which content forces it
 
-Within a list item, `mdast-util-to-markdown` separates two children with a blank line even in a tight list when writing them without one would change the document. With `MarkdownExtension`'s stringify options (`fences: true`, `rule: "-"`, ATX headings), these are the pairs, checked against the parser:
+Within a list item, `mdast-util-to-markdown` separates two children with a blank line even in a tight list when writing them without one would change the document. With `MarkdownExtension`'s stringify options (`fences: true`, `rule: "-"`, ATX headings except for level 1 and 2 headings that span lines, which are written as setext), these are the pairs, checked against the parser:
 
 | Left | Right | Without a blank line |
 |---|---|---|
@@ -73,9 +73,10 @@ Within a list item, `mdast-util-to-markdown` separates two children with a blank
 | paragraph | horizontal rule | a setext heading, since `rule` is `-` |
 | paragraph | ordered list not starting at 1 | the list can't interrupt a paragraph, so it continues it |
 | blockquote or list whose last block, recursively through blockquotes, lists and items, is a paragraph | paragraph | the paragraph is a lazy continuation of the left one |
+| paragraph, or a blockquote or list ending in one as above | level 1 or 2 heading that spans lines | the paragraph becomes a part of the setext heading, or the heading's text continues the paragraph |
 | blockquote | blockquote | one blockquote |
 
-Everything else, such as a heading, a code block or a horizontal rule followed by anything, a paragraph followed by a code block, a blockquote or a list starting at 1, and a blockquote ending in a code block followed by a paragraph, can be tight.
+Everything else, such as a heading, a code block or a horizontal rule followed by anything, a paragraph followed by a single-line heading, a code block, a blockquote or a list starting at 1, and a blockquote ending in a code block followed by a paragraph, can be tight.
 
 A list is forced loose if any of its items has such a pair as consecutive children. This is one internal function, `isLoosenessForced(list)`, used by the normalisation plugin and by `setListSpread`. It copies rules that are private to `mdast-util-to-markdown` (its `join`), so it can drift when remark changes. A differential test keeps it honest, see [Testing](#testing). The rules appeared in `mdast-util-to-markdown` 2.2.1; earlier versions join these pairs with a single line ending even in a tight item, which changes the document. The package is therefore a dependency at `^2.2.1`, which also lifts the version `remark-stringify` resolves to.
 
@@ -196,7 +197,7 @@ There's no built-in control. Once tight lists render tight, the list shows its s
 
 ## Testing
 
-- **Differential:** for every ordered pair of the blocks above (paragraph, ATX heading, code block, horizontal rule, blockquote ending in a paragraph, in a code block and in a list, bullet list ending in a paragraph and in a code block, ordered list starting at 1 and at 3), as children of a regular list item in `GFMExtension`, whose rules include those of `MarkdownExtension`, and for a few pairs also in a task list item: `setListSpread(false)` refuses the list exactly when serializing it as tight and parsing it back gives a loose list.
+- **Differential:** for every ordered pair of the blocks above (paragraph, ATX heading, setext heading, code block, horizontal rule, blockquote ending in a paragraph, in a code block and in a list, bullet list ending in a paragraph and in a code block, ordered list starting at 1 and at 3), as children of a regular list item in `GFMExtension`, whose rules include those of `MarkdownExtension`, and for a few pairs also in a task list item: `setListSpread(false)` refuses the list exactly when serializing it as tight and parsing it back gives a loose list.
 - **Conversion:** the two rows of the table in [Problem](#problem) parse as loose; lists made loose by a definition only (the existing tests); nested lists keep their own value; loose lists serialize with blank lines between all items and their children, tight ones without.
 - **DOM:** `toRenderDOM` and `toParseDOM` for both list classes, `data-spread`, items without it, and HTML from an earlier version with `data-spread="true"` only on an `li`.
 - **Commands:** both values, unchanged values dispatching nothing, `start` kept, the innermost of nested lists, a selected list, a selected list item, a selection across two lists or outside any, `setListSpread(false)` refusing a forced list, and a loose list with a single block being written as tight, then as loose once it has a second item. `listSpreadAt` for a tight, a loose and a nested list, a tight list whose content can't be tight, and outside a list.
