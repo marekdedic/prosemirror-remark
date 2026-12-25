@@ -140,7 +140,14 @@ function hasLeaf(
   );
 }
 
-function insertSlice(tr: Transaction, at: number, slice: Slice): boolean {
+// The slice is closed even when what was dragged was only a part of its nodes, so
+// whether that was a whole node is passed separately
+function insertSlice(
+  tr: Transaction,
+  at: number,
+  slice: Slice,
+  isWholeNode = false,
+): boolean {
   const steps = tr.steps.length;
   // Content that doesn't fit at the position can go in beside it
   tr.replaceRange(at, at, slice);
@@ -152,13 +159,14 @@ function insertSlice(tr: Transaction, at: number, slice: Slice): boolean {
     [pos, end] = [from, to];
   });
   const { firstChild } = slice.content;
-  const isSingleTable =
+  const selectsNode =
     slice.content.childCount === 1 &&
     firstChild !== null &&
-    isTable(firstChild);
-  // As ProseMirror does for a table dropped as a node
+    (isTable(firstChild) ||
+      (isWholeNode && NodeSelection.isSelectable(firstChild)));
+  // As ProseMirror does for a node dropped as a whole
   tr.setSelection(
-    isSingleTable
+    selectsNode
       ? NodeSelection.create(tr.doc, pos)
       : TextSelection.between(tr.doc.resolve(pos), tr.doc.resolve(end)),
   );
@@ -215,7 +223,7 @@ function intoCell(
     };
   }
   const flat = new Slice(toCellContent(schema, content), 0, 0);
-  return (tr, pos) => insertSlice(tr, pos, flat);
+  return (tr, pos) => insertSlice(tr, pos, flat, isClosed);
 }
 
 function intoCode(slice: Slice, schema: Schema): Insert {
