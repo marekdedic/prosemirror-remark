@@ -81,7 +81,6 @@ describe("BoldExtension", () => {
   describe("input rules", () => {
     test.each([
       ["**Test**", "**Test**", "Test"],
-      ["__Test__", "**Test**", "Test"],
       ["**Hello World**", "**Hello World**", "Hello World"],
     ] as const)("matches %s", (input, md, contents) => {
       expect(fx).toTransformInlineInput(input, (b) => [b.strong(contents)], md);
@@ -96,10 +95,56 @@ describe("BoldExtension", () => {
     });
 
     test("matches __ across a paragraph break", () => {
-      expect(fx).toTransformInlineInput(
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
         "__Test__{Enter}",
-        (b) => [b.strong("Test")],
+        (b) => [b.p(b.strong("Test")), b.p()],
         "**Test**",
+      );
+    });
+
+    test.each([
+      ["__Test__ ", "", " "],
+      ["(__Test__)", "(", ")"],
+      ["a __Test__, b", "a ", ", b"],
+      ["€__Test__€", "€", "€"],
+    ])(
+      "matches __ next to whitespace or punctuation: %s",
+      (input, before, after) => {
+        expect(fx).toTransformInput(
+          (b) => [b.p()],
+          "start",
+          input,
+          (b) => [b.p(before, b.strong("Test"), after)],
+          `${before}**Test**${after === " " ? "&#x20;" : after}`,
+        );
+      },
+    );
+
+    test("matches __ around a word containing it", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        "__foo__bar__ ",
+        (b) => [b.p(b.strong("foo__bar"), " ")],
+        "**foo__bar**&#x20;",
+      );
+    });
+
+    test.each([
+      ["foo__bar__baz ", "foo__bar__baz&#x20;"],
+      ["foo__bar__ ", "foo__bar\\_\\_&#x20;"],
+      ["__foo__bar ", "\\_\\_foo__bar&#x20;"],
+      ["1__2__3 ", "1__2__3&#x20;"],
+      ["příliš__žluťoučký__kůň ", "příliš__žluťoučký__kůň&#x20;"],
+    ])("does not match __ inside a word: %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
       );
     });
 

@@ -31,8 +31,9 @@ export class BoldExtension extends MarkExtension<Strong> {
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
         { allowLeafNodes: true },
       ),
+      // CommonMark allows `_` emphasis only next to whitespace or punctuation
       new MarkInputRule(
-        /(?<opening>(?<!_)__)(?<content>\S(?:.*\S)?)(?<closing>__)(?<trailing>[\s\S])$/u,
+        /(?<opening>(?<![^\s\p{P}\p{S}]|_)__)(?<content>\S(?:.*\S)?)(?<closing>__)(?<trailing>[\s\p{P}\p{S}])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
         { allowLeafNodes: true },
       ),

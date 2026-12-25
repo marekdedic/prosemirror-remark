@@ -131,7 +131,7 @@ Bold text, called strong emphasis in Markdown (`**bold**`, `__bold__`).
 
 - **ProseMirror mark:** `strong`
 - **HTML:** `<strong>`
-- **Input rules:** `**text**` and `__text__`.
+- **Input rules:** `**text**` and `__text__`. The underscores don't apply inside a word, such as in `foo__bar__baz`.
 - **Keyboard shortcuts:** `Mod-b` toggles bold.
 
 ### `ItalicExtension`
@@ -140,7 +140,7 @@ Italic text, called emphasis in Markdown (`*italic*`, `_italic_`).
 
 - **ProseMirror mark:** `em`
 - **HTML:** `<em>`
-- **Input rules:** `*text*` and `_text_`.
+- **Input rules:** `*text*` and `_text_`. The underscores don't apply inside a word, such as in `foo_bar_baz`.
 - **Keyboard shortcuts:** `Mod-i` toggles italic.
 
 ### `InlineCodeExtension`
