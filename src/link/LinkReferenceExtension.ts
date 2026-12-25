@@ -76,7 +76,10 @@ export class LinkReferenceExtension extends MarkExtension<LinkReference> {
       href: null,
       title: node.identifier,
     });
-    context.LinkReferenceExtension ??= { marks: {} };
+    // Identifiers come from the document, so they can be e.g. `constructor`.
+    context.LinkReferenceExtension ??= {
+      marks: Object.create(null) as LinkReferenceExtensionContext["marks"],
+    };
     (context.LinkReferenceExtension.marks[node.identifier] ??= []).push(mark);
     return addMarkToNodes(convertedChildren, mark);
   }

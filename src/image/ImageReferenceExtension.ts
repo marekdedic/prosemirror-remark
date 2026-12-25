@@ -69,7 +69,12 @@ export class ImageReferenceExtension extends NodeExtension<ImageReference> {
     if (proseMirrorNode === null) {
       return [];
     }
-    context.ImageReferenceExtension ??= { proseMirrorNodes: {} };
+    // Identifiers come from the document, so they can be e.g. `constructor`.
+    context.ImageReferenceExtension ??= {
+      proseMirrorNodes: Object.create(
+        null,
+      ) as ImageReferenceExtensionContext["proseMirrorNodes"],
+    };
     (context.ImageReferenceExtension.proseMirrorNodes[node.identifier] ??=
       []).push(proseMirrorNode);
     return [proseMirrorNode];

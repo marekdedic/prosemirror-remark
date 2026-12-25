@@ -35,7 +35,12 @@ export class DefinitionExtension extends NodeExtension<Definition> {
       DefinitionExtension: DefinitionExtensionContext;
     }>,
   ): Array<ProseMirrorNode> {
-    context.DefinitionExtension ??= { definitions: {} };
+    // Identifiers come from the document, so they can be e.g. `constructor`.
+    context.DefinitionExtension ??= {
+      definitions: Object.create(
+        null,
+      ) as DefinitionExtensionContext["definitions"],
+    };
     context.DefinitionExtension.definitions[node.identifier] ??= {
       title: node.title,
       url: node.url,

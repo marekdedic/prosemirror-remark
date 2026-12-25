@@ -116,6 +116,34 @@ describe("ImageReferenceExtension", () => {
       );
     });
 
+    test.each(["constructor", "__proto__"])(
+      "a reference with the identifier `%s`",
+      (identifier) => {
+        expect(fx).toConvertUnistNode(
+          { identifier, referenceType: "full", type: "imageReference" },
+          (b) => [b.img({ src: "https://example.test" })],
+          [{ identifier, type: "definition", url: "https://example.test" }],
+        );
+      },
+    );
+
+    test.each(["constructor", "__proto__"])(
+      "a reference with the identifier `%s` and only an unrelated definition",
+      (identifier) => {
+        expect(fx).toConvertUnistNode(
+          { identifier, referenceType: "full", type: "imageReference" },
+          (b) => [b.img({ src: "" })],
+          [
+            {
+              identifier: "otherId",
+              type: "definition",
+              url: "https://example.test",
+            },
+          ],
+        );
+      },
+    );
+
     test("several references sharing an identifier", () => {
       expect(fx).toConvertUnistNode(
         u(

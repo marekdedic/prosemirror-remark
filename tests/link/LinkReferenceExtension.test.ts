@@ -169,6 +169,42 @@ describe("LinkReferenceExtension", () => {
       );
     });
 
+    test.each(["constructor", "__proto__"])(
+      "a reference with the identifier `%s`",
+      (identifier) => {
+        expect(fx).toConvertUnistNode(
+          u(
+            "linkReference",
+            { identifier, referenceType: "full" },
+            "Click me!",
+          ),
+          (b) => [b.link({ href: "https://example.test" }, "Click me!")],
+          [{ identifier, type: "definition", url: "https://example.test" }],
+        );
+      },
+    );
+
+    test.each(["constructor", "__proto__"])(
+      "a reference with the identifier `%s` and only an unrelated definition",
+      (identifier) => {
+        expect(fx).toConvertUnistNode(
+          u(
+            "linkReference",
+            { identifier, referenceType: "full" },
+            "Click me!",
+          ),
+          (b) => [b.link({ href: null }, "Click me!")],
+          [
+            {
+              identifier: "otherId",
+              type: "definition",
+              url: "https://example.test",
+            },
+          ],
+        );
+      },
+    );
+
     test("adjacent references with different identifiers", () => {
       expect(fx).toConvertUnistNode(
         u(
