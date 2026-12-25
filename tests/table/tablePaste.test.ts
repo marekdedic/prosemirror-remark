@@ -18,7 +18,7 @@ import {
 
 import { GFMExtension } from "../../src/GFMExtension";
 import { type BuiltNode, createBuilders } from "../utils/fixture";
-import { posOf } from "../utils/position";
+import { posOf, posOfNode } from "../utils/position";
 
 const pmu = new ProseMirrorUnified([new GFMExtension()]);
 const b = createBuilders(pmu.schema());
@@ -594,6 +594,82 @@ describe("a grid outside a table", () => {
       );
     },
   );
+
+  describe("with an image, without plain text in the clipboard", () => {
+    const image = b.img({ src: "i.png" });
+    const imageTable = b.table(b.thr(b.th(image)));
+    const imageInCell = b.doc(b.p(), b.table(b.thr(b.th("a", image))), b.p());
+    const imageOnly: Select = (node) =>
+      TextSelection.create(node, posOf(node, "a") + 1, posOf(node, "a") + 2);
+    const quoted = b.doc(b.p(), b.blockquote(imageTable), b.p());
+
+    test.each<[string, PasteInput, number, number, Array<ProseMirrorNode>]>([
+      [
+        "an image from a cell goes before code",
+        copied(imageOnly, imageInCell),
+        2,
+        0,
+        [b.p(image), b.code_block("code")],
+      ],
+      [
+        "an image from a cell goes after code",
+        copied(imageOnly, imageInCell),
+        4,
+        0,
+        [b.code_block("code"), b.p(image)],
+      ],
+      [
+        "an image from a cell replaces selected code",
+        copied(imageOnly, imageInCell),
+        1,
+        2,
+        [b.p(image), b.code_block("ce")],
+      ],
+      [
+        "an image from a cell of a table in a quote goes beside code",
+        copied((node) => TextSelection.create(node, 6, 7), quoted),
+        2,
+        0,
+        [b.p(image), b.code_block("code")],
+      ],
+    ])("%s", (_, input, offset, length, after) => {
+      expect(input).toMatchObject({ text: "" });
+
+      const editor = mount(
+        b.doc(b.code_block("code"), b.p("d")),
+        text("code", offset, length),
+      );
+      editor.paste(input);
+
+      expect(editor.doc).toEqualProseMirrorNode(b.doc(...after, b.p("d")));
+      expect(editor).toHaveSelection(posOfNode(editor.doc, "image") + 1);
+    });
+
+    test("a table goes beside code", () => {
+      const editor = mount(b.doc(b.code_block("code")), text("code", 4));
+      editor.paste({
+        html: '<table><tr><th><img src="i.png"></th></tr></table>',
+      });
+
+      expect(editor.doc).toEqualProseMirrorNode(
+        b.doc(b.code_block("code"), imageTable, b.p()),
+      );
+      expect(editor).toHaveSelection(editor.doc.content.size - 1);
+    });
+  });
+
+  test("a table over code and a part of the next paragraph is text in the code block", () => {
+    const editor = mount(b.doc(b.code_block("code"), b.p("para")), (node) =>
+      TextSelection.create(node, posOf(node, "code"), posOf(node, "para") + 2),
+    );
+    editor.paste({
+      html: "<table><tr><td>x1</td><td>x2</td></tr><tr><td>y1</td><td>y2</td></tr></table>",
+    });
+
+    expect(editor.doc).toEqualProseMirrorNode(
+      b.doc(b.code_block("x1\tx2\ny1\ty2ra")),
+    );
+  });
 
   test("a table with a caption is pasted after it", () => {
     const editor = mount(b.doc(b.p("ab"), b.p(), b.p("cd")), (node) =>

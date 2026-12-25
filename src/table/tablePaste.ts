@@ -5,13 +5,19 @@ import {
   type Node as ProseMirrorNode,
   Slice,
 } from "prosemirror-model";
-import { TextSelection, type Transaction } from "prosemirror-state";
+import {
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
 
 import { canInsertBlock, insertBlock } from "../utils/insertNode";
 import { buildTable, toCellContent } from "./buildTable";
+import { besideBlock, losesContentAsText } from "./tableDrop";
 import { ensureEdgeParagraphs } from "./tableNormalize";
-import { tableDepth } from "./tableRole";
+import { isTable, tableDepth } from "./tableRole";
 import { inCell, textOutsideTables } from "./tableSelection";
 import {
   codeText,
@@ -55,7 +61,7 @@ export function handleTablePaste(
     if (selection.$from.parent.type.spec.code === true) {
       return pasteIntoCode(
         view,
-        table === null ? content : Fragment.from(table),
+        table === null ? slice : new Slice(Fragment.from(table), 0, 0),
       );
     }
     if (table !== null) {
@@ -105,16 +111,46 @@ function dispatchPaste(view: EditorView, tr: Transaction): void {
 }
 
 // ProseMirror pastes the clipboard's text into code, but without any, it would
-// split the code around a table
-function pasteIntoCode(view: EditorView, content: Fragment): boolean {
-  if (!containsTable(content)) {
+// split the code around a table, even one that only wraps what was copied from
+// inside a cell
+function pasteIntoCode(view: EditorView, slice: Slice): boolean {
+  if (!containsTable(slice.content)) {
     return false;
   }
-  const { selection, tr } = view.state;
-  dispatchPaste(
-    view,
-    tr.insertText(codeText(content, selection.$from, selection.$to)),
-  );
+  const { schema, selection: target, tr } = view.state;
+  const inline = textFromCell(slice)?.content;
+  const content =
+    inline === undefined
+      ? slice
+      : new Slice(
+          Fragment.from(
+            schema.nodes["paragraph"].create(
+              null,
+              toCellContent(schema, inline),
+            ),
+          ),
+          0,
+          0,
+        );
+  if (!losesContentAsText(content.content)) {
+    // Deleting the selection first could delete the code block with it
+    dispatchPaste(
+      view,
+      tr.insertText(codeText(content.content, target.$from, target.$to)),
+    );
+    return true;
+  }
+  tr.deleteSelection();
+  if (!besideBlock(content)(tr, tr.selection.from)) {
+    return true;
+  }
+  const { selection } = tr;
+  if (!(selection instanceof NodeSelection)) {
+    tr.setSelection(Selection.near(selection.$head, -1));
+  } else if (isTable(selection.node)) {
+    selectAfterTable(tr, selection.to);
+  }
+  dispatchPaste(view, tr);
   return true;
 }
 
@@ -124,16 +160,20 @@ function pasteTable(view: EditorView, table: ProseMirrorNode): boolean {
     return false;
   }
   const pos = insertBlock(tr, table);
+  selectAfterTable(tr, pos + table.nodeSize);
+  dispatchPaste(view, tr);
+  return true;
+}
+
+function selectAfterTable(tr: Transaction, end: number): void {
   const inserted = tr.mapping.maps.length;
   ensureEdgeParagraphs(tr);
   const $after = textOutsideTables(
     tr.doc,
-    tr.mapping.slice(inserted).map(pos + table.nodeSize, -1),
+    tr.mapping.slice(inserted).map(end, -1),
     1,
   );
   if ($after !== null) {
     tr.setSelection(TextSelection.create(tr.doc, $after.pos));
   }
-  dispatchPaste(view, tr);
-  return true;
 }

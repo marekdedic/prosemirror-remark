@@ -36,6 +36,22 @@ import {
 // Returns false when there's nothing to insert or no place for it.
 type Insert = (tr: Transaction, pos: number) => boolean;
 
+// Where whole blocks fit: beside the table or the textblock that the position is
+// in, or at the position when it's between blocks
+export function besideBlock(slice: Slice): Insert {
+  const { content, openEnd, openStart } = tableBetweenBlanks(slice) ?? slice;
+  // ProseMirror would take an open start out of its list or quote
+  const blocks = new Slice(
+    closeEdge(closeEdge(content, openStart, "start"), openEnd, "end"),
+    0,
+    0,
+  );
+  return (tr, pos) => {
+    const beside = dropPoint(tr.doc, pos, blocks);
+    return beside !== null && insertSlice(tr, beside, blocks);
+  };
+}
+
 // ProseMirror would insert dropped cells between those of the table, for
 // normalisation to cut the ones sticking out, and split the table around content
 // that doesn't fit in a cell. Whole nodes are left to it, as it drops them beside
@@ -90,20 +106,10 @@ export function handleTableDrop(
   return true;
 }
 
-// Where whole blocks fit: beside the table or the textblock that the position is
-// in, or at the position when it's between blocks
-function besideBlock(slice: Slice): Insert {
-  const { content, openEnd, openStart } = tableBetweenBlanks(slice) ?? slice;
-  // ProseMirror would take an open start out of its list or quote
-  const blocks = new Slice(
-    closeEdge(closeEdge(content, openStart, "start"), openEnd, "end"),
-    0,
-    0,
-  );
-  return (tr, pos) => {
-    const beside = dropPoint(tr.doc, pos, blocks);
-    return beside !== null && insertSlice(tr, beside, blocks);
-  };
+// Whether there's something in it, such as an image or a horizontal rule, that
+// turning it into text would lose
+export function losesContentAsText(content: Fragment): boolean {
+  return hasLeaf(content, isTextless);
 }
 
 // Content from outside the editor is parsed for where it's dropped, so in a row,
@@ -247,7 +253,7 @@ function intoCell(
 }
 
 function intoCode(slice: Slice, schema: Schema): Insert {
-  if (hasLeaf(slice.content, isTextless)) {
+  if (losesContentAsText(slice.content)) {
     return besideBlock(slice);
   }
   return (tr, pos) => {
@@ -269,8 +275,7 @@ function isSingleCell(grid: Grid): boolean {
   return grid.length === 1 && grid[0].length === 1;
 }
 
-// Something, such as an image or a horizontal rule, that turning it into text
-// would lose. A hard break only separates text.
+// A hard break only separates text
 function isTextless(node: ProseMirrorNode): boolean {
   return node.textContent === "" && node.type.name !== "hard_break";
 }
