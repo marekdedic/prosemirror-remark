@@ -119,4 +119,6 @@ class MyMarkdownExtension extends MarkdownExtension {
 
 This writes bullet lists with `-` and italic text with `_`. See the [remark-stringify documentation](https://github.com/remarkjs/remark/tree/main/packages/remark-stringify#options) for all the options.
 
+If you set `bullet` to `"+"`, set `bulletOther` to `"*"` as well. `MarkdownExtension` sets it to `"+"`, and remark-stringify throws an error when the two are the same.
+
 The options are only merged if `remark-stringify` is the same copy that prosemirror-remark uses. Install the same major version (`npm ls remark-stringify` shows which copies you have). With a different copy, your options replace the existing ones instead of being merged with them.

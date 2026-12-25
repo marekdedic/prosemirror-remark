@@ -82,6 +82,8 @@ export class MarkdownExtension extends Extension {
     processor: UnifiedProcessor,
   ): UnifiedProcessor {
     return processor.use(remarkParse).use(remarkStringify, {
+      // The default, "-", clashes with `rule`: "- ---" is a thematic break.
+      bulletOther: "+",
       fences: true,
       listItemIndent: "one",
       rule: "-",

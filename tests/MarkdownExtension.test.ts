@@ -446,6 +446,29 @@ test.each([
   expect(pmu.parse(pmu.serialize(tight))).toEqualProseMirrorNode(spread);
 });
 
+test.each([
+  [
+    "both with only a rule",
+    [b.ul(b.li(b.hr())), b.ul(b.li(b.hr()))],
+    "* ---\n\n+ ---\n",
+  ],
+  [
+    "the second with only a rule",
+    [b.ul(b.li(b.p("a"))), b.ul(b.li(b.hr()))],
+    "* a\n\n+ ---\n",
+  ],
+  [
+    "the second with a rule in a later item",
+    [b.ul(b.li(b.p("a"))), b.ul(b.li(b.p("b")), b.li(b.hr()))],
+    "* a\n\n+ b\n+ ---\n",
+  ],
+])("keeps adjacent bullet lists, %s", (_, lists, markdown) => {
+  const doc = b.doc(...lists);
+
+  expect(pmu.serialize(doc)).toBe(markdown);
+  expect(pmu.parse(markdown)).toEqualProseMirrorNode(doc);
+});
+
 test("ProseMirror -> unist conversion", () => {
   expect(pmu.serialize(serializedDoc)).toBe(
     "> Inside a blockquote\n" +

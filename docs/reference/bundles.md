@@ -10,6 +10,7 @@ Supports [CommonMark](https://commonmark.org/). It includes every extension on t
 
 | Option           | Value                | Effect                                                                     |
 | ---------------- | -------------------- | -------------------------------------------------------------------------- |
+| `bulletOther`    | `"+"`                | A bullet list right after another one is written with `+`.                 |
 | `fences`         | `true`               | Code blocks are always fenced, never indented.                             |
 | `listItemIndent` | `"one"`              | List item content is indented by one space after the marker.               |
 | `rule`           | `"-"`                | Horizontal rules are written as `---`.                                     |
