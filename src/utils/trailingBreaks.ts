@@ -31,9 +31,6 @@ export function withoutTrailingBreaks(
       break;
     }
     const children = withoutTrailingBreaks(last.children);
-    if (children.length === last.children.length) {
-      break;
-    }
     result.pop();
     if (children.length > 0) {
       result.push({ ...last, children });
