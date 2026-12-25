@@ -166,6 +166,12 @@ function hasLeaf(
   );
 }
 
+function hasTextblock(content: Fragment): boolean {
+  return content.content.some(
+    (node) => node.isTextblock || hasTextblock(node.content),
+  );
+}
+
 // The slice is closed even when what was dragged was only a part of its nodes, so
 // whether that was a whole node is passed separately
 function insertSlice(
@@ -184,17 +190,22 @@ function insertSlice(
   tr.mapping.maps[tr.steps.length - 1].forEach((_from, _to, from, to) => {
     [pos, end] = [from, to];
   });
-  const { firstChild } = slice.content;
+  const [$pos, $end] = [tr.doc.resolve(pos), tr.doc.resolve(end)];
+  const { childCount, firstChild } = slice.content;
   const selectsNode =
-    slice.content.childCount === 1 &&
+    childCount === 1 &&
     firstChild !== null &&
-    (isTable(firstChild) ||
-      (isWholeNode && NodeSelection.isSelectable(firstChild)));
+    (isTable(firstChild) || isWholeNode);
+  // A text selection would move to text beside blocks without any. No selection
+  // covers several of them, so the last one is selected.
+  const isTextlessBlocks =
+    !$pos.parent.inlineContent && !hasTextblock(slice.content);
+  const node = selectsNode || isTextlessBlocks ? $end.nodeBefore : null;
   // As ProseMirror does for a node dropped as a whole
   tr.setSelection(
-    selectsNode
-      ? NodeSelection.create(tr.doc, pos)
-      : TextSelection.between(tr.doc.resolve(pos), tr.doc.resolve(end)),
+    node !== null && NodeSelection.isSelectable(node)
+      ? NodeSelection.create(tr.doc, end - node.nodeSize)
+      : TextSelection.between($pos, $end),
   );
   return true;
 }

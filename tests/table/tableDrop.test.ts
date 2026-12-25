@@ -1322,6 +1322,78 @@ after`,
   });
 });
 
+describe("blocks without text dropped on a cell", () => {
+  const html = createExtensionFixture(new TableExtension(), [
+    new GFMExtension(),
+    new HTMLExtension(),
+  ]);
+
+  test.each<
+    [string, (b: TestBuilders) => Array<BuiltNode>, string, Array<string>]
+  >([
+    [
+      "a rule",
+      (b): Array<BuiltNode> => [b.hr()],
+      "horizontal_rule",
+      ["horizontal_rule"],
+    ],
+    [
+      "an HTML block",
+      (b): Array<BuiltNode> => [b.html_block({ value: "<div>x</div>" })],
+      "html_block",
+      ["html_block"],
+    ],
+    [
+      "a rule in a quote",
+      (b): Array<BuiltNode> => [b.blockquote(b.hr())],
+      "blockquote",
+      ["blockquote"],
+    ],
+    [
+      "the last of several",
+      (b): Array<BuiltNode> => [
+        b.html_block({ value: "<div>x</div>" }),
+        b.hr(),
+      ],
+      "horizontal_rule",
+      ["html_block", "horizontal_rule"],
+    ],
+  ])("selects %s", (_, blocks, selected, inserted) => {
+    const { b } = html;
+    const editor = renderProseMirror(
+      b.doc(table(b, ["a1"]), b.p("one"), ...blocks(b), b.p("two")),
+      { editorProps: { plugins: html.pmu.plugins() } },
+    );
+    editor.setSelection(
+      TextSelection.create(
+        editor.doc,
+        posOf(editor.doc, "one") + 3,
+        posOf(editor.doc, "two"),
+      ),
+    );
+
+    drop(editor, { at: at("a1") });
+
+    expect(
+      editor.doc.content.content.map(({ type }) => type.name),
+    ).toStrictEqual(["paragraph", ...inserted, "table", "paragraph"]);
+    expect(editor).toHaveSelection(node(selected)(editor.doc));
+  });
+
+  test("selects a rule in a quote from outside the editor", () => {
+    const editor = renderProseMirror(fx.b.doc(...before(fx.b)), {
+      editorProps: { plugins: fx.pmu.plugins() },
+    });
+
+    drop(editor, {
+      at: at("b1"),
+      external: { "text/html": "<blockquote><hr></blockquote>" },
+    });
+
+    expect(editor).toHaveSelection(node("blockquote")(editor.doc));
+  });
+});
+
 describe("a single cell dropped around list items", () => {
   const list = (b: TestBuilders, ...items: Array<string>): BuiltNode =>
     b.bullet_list(
