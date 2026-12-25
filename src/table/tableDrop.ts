@@ -68,7 +68,7 @@ export function handleTableDrop(
   }
   const insert = inTable
     ? intoCell(
-        slice,
+        cellsAsParagraphs(slice),
         view.state.schema,
         $pos === $drop,
         dragging === null
@@ -104,6 +104,26 @@ function besideBlock(slice: Slice): Insert {
     const beside = dropPoint(tr.doc, pos, blocks);
     return beside !== null && insertSlice(tr, beside, blocks);
   };
+}
+
+// Content from outside the editor is parsed for where it's dropped, so in a row,
+// a table with a single cell is only that cell, or several if it has line breaks.
+// Dropped in a cell, the same content is parsed as paragraphs.
+function cellsAsParagraphs(slice: Slice): Slice {
+  const { content } = slice;
+  if (!content.content.some(isCell)) {
+    return slice;
+  }
+  return Slice.maxOpen(
+    Fragment.from(
+      content.content.map((node) =>
+        isCell(node)
+          ? node.type.schema.nodes["paragraph"].create(null, node.content)
+          : node,
+      ),
+    ),
+    false,
+  );
 }
 
 // Leaves out what is empty because the selection only touched it
@@ -238,6 +258,11 @@ function intoCode(slice: Slice, schema: Schema): Insert {
       insertSlice(tr, pos, new Slice(Fragment.from(schema.text(text)), 0, 0))
     );
   };
+}
+
+function isCell(node: ProseMirrorNode): boolean {
+  const role = node.type.spec["tableRole"] as string | undefined;
+  return role === "cell" || role === "header_cell";
 }
 
 function isSingleCell(grid: Grid): boolean {
