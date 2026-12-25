@@ -519,6 +519,14 @@ describe("a grid outside a table", () => {
       [b.p("a"), plain, b.p("d")],
       "d",
     ],
+    [
+      "replaces a whole list before a table",
+      [b.ul(b.li(b.p("ab")), b.li(b.p("cd"))), other, b.p("ef")],
+      (node): Selection =>
+        TextSelection.create(node, posOf(node, "ab"), posOf(node, "cd") + 2),
+      [b.p(), plain, other, b.p("ef")],
+      "ef",
+    ],
   ])("%s", (_, before, select, after, caretIn) => {
     const editor = mount(b.doc(...before), select);
     editor.paste(grid);

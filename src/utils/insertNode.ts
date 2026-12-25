@@ -52,7 +52,23 @@ export function insertBlock(tr: Transaction, node: ProseMirrorNode): number {
     tr.replaceWith(from, to, node);
     return from;
   }
+  const { from, to } = tr.selection;
+  const before = tr.mapping.maps.length;
   tr.deleteSelection();
+  // When whole blocks are deleted, the selection moves to the nearest text,
+  // which can be inside a table. The range left in their place is empty, or has
+  // what ProseMirror filled a parent that can't be empty with.
+  const deletion = tr.mapping.slice(before);
+  const $start = tr.doc.resolve(deletion.map(from, -1));
+  const $end = tr.doc.resolve(deletion.map(to, 1));
+  if (
+    !$start.parent.isTextblock &&
+    $start.sameParent($end) &&
+    $start.parent.canReplaceWith($start.index(), $end.index(), node.type)
+  ) {
+    tr.replaceWith($start.pos, $end.pos, node);
+    return $start.pos;
+  }
   const { $from } = tr.selection;
   if (!$from.parent.isTextblock) {
     tr.insert($from.pos, node);
