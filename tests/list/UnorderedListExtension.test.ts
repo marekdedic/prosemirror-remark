@@ -13,6 +13,7 @@ import { EditorView } from "prosemirror-view";
 import { describe, expect, test, vi } from "vitest";
 import { renderProseMirror } from "vitest-prosemirror";
 
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
 import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
 import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { BreakExtension } from "../../src/extensions/BreakExtension";
@@ -66,6 +67,10 @@ describe("UnorderedListExtension", () => {
     new UnorderedListExtension(),
     [new InlineCodeExtension()],
   );
+  const fxWithCodeBlock = createExtensionFixture(new UnorderedListExtension(), [
+    new CodeBlockExtension(),
+    new ListItemExtension(),
+  ]);
 
   test("handles the `list` unist node", () => {
     expect(fx).toHandleUnistNode("list");
@@ -473,6 +478,43 @@ describe("UnorderedListExtension", () => {
         "{Enter}",
         (b) => [b.ul(b.li(b.p("a")), b.li(b.p("<cursor>")))],
         "* a\n*",
+      );
+    });
+
+    test.each([
+      ["in the middle", "ab<cursor>cd", "ab\n<cursor>cd", "\n  ab\n  cd"],
+      ["at the start", "<cursor>abcd", "\n<cursor>abcd", "\n\n  abcd"],
+      ["at the end", "abcd<cursor>", "abcd\n<cursor>", "\n  abcd\n"],
+    ])(
+      "`Enter` %s of a code block in an item adds a line to the code",
+      (_, before, after, markdown) => {
+        expect(fxWithCodeBlock).toTransformInput(
+          (b) => [b.ul(b.li(b.code_block(before)))],
+          "cursor",
+          "{Enter}",
+          (b) => [b.ul(b.li(b.code_block(after)))],
+          `* \`\`\`${markdown}\n  \`\`\``,
+        );
+      },
+    );
+
+    test("`Enter` in an empty code block in a nested item adds a line to the code", () => {
+      expect(fxWithCodeBlock).toTransformInput(
+        (b) => [b.ul(b.li(b.p("a"), b.ul(b.li(b.code_block("<cursor>")))))],
+        "cursor",
+        "{Enter}b",
+        (b) => [b.ul(b.li(b.p("a"), b.ul(b.li(b.code_block("\nb<cursor>")))))],
+        "* a\n  * ```\n\n    b\n    ```",
+      );
+    });
+
+    test("`Enter` after two empty lines at the end of a code block in an item leaves the code", () => {
+      expect(fxWithCodeBlock).toTransformInput(
+        (b) => [b.ul(b.li(b.code_block("a<cursor>")))],
+        "cursor",
+        "{Enter}{Enter}{Enter}b",
+        (b) => [b.ul(b.li(b.code_block("a"), b.p("b<cursor>")))],
+        "* ```\n  a\n  ```\n  b",
       );
     });
 

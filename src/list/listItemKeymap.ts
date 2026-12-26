@@ -28,9 +28,10 @@ export function listItemKeymap(
   const lift = liftListItem(itemTypes);
   return {
     Enter: (state, dispatch): boolean =>
-      exitLoneEmptyListItem(state, dispatch) ||
-      (!isInlineNodeSelected(state.selection) && split(state, dispatch)) ||
-      (isInEmptyNestedListItem(state.selection) && lift(state, dispatch)),
+      state.selection.$from.parent.type.spec.code !== true &&
+      (exitLoneEmptyListItem(state, dispatch) ||
+        (!isInlineNodeSelected(state.selection) && split(state, dispatch)) ||
+        (isInEmptyNestedListItem(state.selection) && lift(state, dispatch))),
     "Shift-Tab": outsideTables(lift),
     Tab: outsideTables(sinkListItem(itemTypes)),
   };
