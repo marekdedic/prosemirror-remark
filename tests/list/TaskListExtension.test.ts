@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { CodeBlockExtension } from "../../src/code-block/CodeBlockExtension";
 import { BlockquoteExtension } from "../../src/extensions/BlockquoteExtension";
 import { HeadingExtension } from "../../src/extensions/HeadingExtension";
 import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
@@ -43,6 +44,11 @@ describe("TaskListExtension", () => {
       new TaskListItemExtension(),
     ],
   );
+  const fxWithCodeBlock = createExtensionFixture(new UnorderedListExtension(), [
+    new CodeBlockExtension(),
+    new ListItemExtension(),
+    new TaskListItemExtension(),
+  ]);
 
   describe("converts unist -> ProseMirror", () => {
     test("unchecked task item", () => {
@@ -715,6 +721,16 @@ describe("TaskListExtension", () => {
           ),
         ],
         "* [x] Hel\n* [ ] lo",
+      );
+    });
+
+    test("`Enter` at the end of a code block in a task item adds a line to the code", () => {
+      expect(fxWithCodeBlock).toTransformInput(
+        (b) => [b.ul(b.taskListItem(b.p("a"), b.code_block("b<cursor>")))],
+        "cursor",
+        "{Enter}c",
+        (b) => [b.ul(b.taskListItem(b.p("a"), b.code_block("b\nc<cursor>")))],
+        "* [ ] a\n  ```\n  b\n  c\n  ```",
       );
     });
 
