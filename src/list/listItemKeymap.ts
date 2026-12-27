@@ -77,6 +77,16 @@ function exitLoneEmptyListItem(
   return true;
 }
 
+// Also true for a selection from the start of the text that leaves some of it
+function isBeforeItemText({ $from, $to }: EditorState["selection"]): boolean {
+  return (
+    $from.index(-1) === 0 &&
+    $from.parentOffset === 0 &&
+    $from.sameParent($to) &&
+    $to.parentOffset < $to.parent.content.size
+  );
+}
+
 // Unlike `splitListItem`, works when the outer item has a different type.
 function isInEmptyNestedListItem({
   $from,
@@ -115,9 +125,21 @@ function outsideTables(command: Command): Command {
 function splitListItemWithAttrs(itemType: NodeType, attrs: Attrs): Command {
   return (state, dispatch): boolean => {
     const { $from } = state.selection;
-    return splitListItem(
-      itemType,
-      $from.depth < 2 ? attrs : { ...$from.node(-1).attrs, ...attrs },
-    )(state, dispatch);
+    if ($from.depth < 2) {
+      return false;
+    }
+    const itemAttrs = $from.node(-1).attrs;
+    const newItemAttrs = { ...itemAttrs, ...attrs };
+    if (!isBeforeItemText(state.selection)) {
+      return splitListItem(itemType, newItemAttrs)(state, dispatch);
+    }
+    // The text moves to the second item, so the first one is the new one
+    return splitListItem(itemType, itemAttrs)(
+      state,
+      dispatch &&
+        ((tr): void => {
+          dispatch(tr.setNodeMarkup($from.before(-1), null, newItemAttrs));
+        }),
+    );
   };
 }
