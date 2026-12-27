@@ -70,9 +70,11 @@ function headOutsideTable(
   return pos.pos;
 }
 
+// No instanceof checks: in an iframe, the target comes from another window than
+// the global classes
 function inDOMCell(view: EditorView, target: EventTarget | null): boolean {
   for (
-    let dom = target instanceof Node ? target : null;
+    let dom = target as Node | null;
     dom !== null && dom !== view.dom;
     dom = dom.parentNode
   ) {
