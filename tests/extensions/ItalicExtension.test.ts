@@ -162,6 +162,51 @@ describe("ItalicExtension", () => {
         spaced: "\\*Test\\_",
       });
     });
+
+    test.each([
+      ["\\*a\\* ", "\\\\\\*a\\\\\\*&#x20;"],
+      ["\\*a* ", "\\\\\\*a\\*&#x20;"],
+      ["*a\\* ", "\\*a\\\\\\*&#x20;"],
+      ["\\_a\\_ ", "\\\\\\_a\\\\\\_&#x20;"],
+      ["\\\\\\*a* ", "\\\\\\\\\\\\\\*a\\*&#x20;"],
+    ])("does not match escaped delimiters: %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
+      );
+    });
+
+    test.each([
+      ["\\\\*a* ", "\\\\", "a", "\\\\\\\\*a*&#x20;"],
+      ["*a\\\\* ", "", "a\\\\", "*a\\\\\\\\*&#x20;"],
+      ["\\**a* ", "\\*", "a", "\\\\\\**a*&#x20;"],
+      ["*a\\*b* ", "", "a\\*b", "*a\\\\\\*b*&#x20;"],
+      ["\\*a *b* ", "\\*a ", "b", "\\\\\\*a *b*&#x20;"],
+    ])("matches unescaped delimiters: %s", (input, before, content, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(before, b.em(content), " ")],
+        md,
+      );
+    });
+  });
+
+  test.each([
+    ["*", "a\\*b* "],
+    ["", "*a\\*b* "],
+  ])("keeps escapes in text typed at once after %j", (before, input) => {
+    expect(fx).toTransformTextInput(
+      (b) => [b.p(`${before}<cursor>`)],
+      "cursor",
+      input,
+      (b) => [b.p(b.em("a\\*b"), " <cursor>")],
+      "*a\\\\\\*b*&#x20;",
+    );
   });
 
   describe("parses DOM", () => {

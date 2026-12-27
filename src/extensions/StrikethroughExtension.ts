@@ -12,12 +12,13 @@ import {
   gfmStrikethroughToMarkdown,
 } from "mdast-util-gfm-strikethrough";
 import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
-import { MarkExtension, MarkInputRule } from "prosemirror-unified";
+import { MarkExtension } from "prosemirror-unified";
 
 import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
+import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
 
 export class StrikethroughExtension extends MarkExtension<Delete> {
   public override processConvertedUnistNodes(
@@ -30,15 +31,13 @@ export class StrikethroughExtension extends MarkExtension<Delete> {
     proseMirrorSchema: Schema<string, string>,
   ): Array<InputRule> {
     return [
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<!~)~)(?<content>[^\s~](?:.*[^\s~])?)(?<closing>~)(?<trailing>[^~])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<!~)~~)(?<content>[^\s~](?:.*[^\s~])?)(?<closing>~~)(?<trailing>[^~])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
     ];
   }

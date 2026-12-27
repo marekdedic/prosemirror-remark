@@ -9,9 +9,10 @@ import type {
 import type { Command } from "prosemirror-state";
 
 import { toggleMark } from "prosemirror-commands";
-import { MarkExtension, MarkInputRule } from "prosemirror-unified";
+import { MarkExtension } from "prosemirror-unified";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
+import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
 
 export class ItalicExtension extends MarkExtension<Emphasis> {
   public override processConvertedUnistNodes(
@@ -24,16 +25,14 @@ export class ItalicExtension extends MarkExtension<Emphasis> {
     proseMirrorSchema: Schema<string, string>,
   ): Array<InputRule> {
     return [
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<!\*)\*)(?<content>[^\s*](?:.*\S)?)(?<closing>\*)(?<trailing>[^*])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
       // CommonMark allows `_` emphasis only next to whitespace or punctuation
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<![^\s\p{P}\p{S}]|_)_)(?<content>[^\s_](?:.*\S)?)(?<closing>_)(?<trailing>(?!_)[\s\p{P}\p{S}])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
     ];
   }

@@ -9,9 +9,10 @@ import type {
 import type { Command } from "prosemirror-state";
 
 import { toggleMark } from "prosemirror-commands";
-import { MarkExtension, MarkInputRule } from "prosemirror-unified";
+import { MarkExtension } from "prosemirror-unified";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
+import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
 
 const normalWeight = /^(?:normal|lighter|[1-4]\d{2})$/u;
 
@@ -26,16 +27,14 @@ export class BoldExtension extends MarkExtension<Strong> {
     proseMirrorSchema: Schema<string, string>,
   ): Array<InputRule> {
     return [
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<!\*)\*\*)(?<content>\S(?:.*\S)?)(?<closing>\*\*)(?<trailing>[\s\S])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
       // CommonMark allows `_` emphasis only next to whitespace or punctuation
-      new MarkInputRule(
+      escapableMarkInputRule(
         /(?<opening>(?<![^\s\p{P}\p{S}]|_)__)(?<content>\S(?:.*\S)?)(?<closing>__)(?<trailing>[\s\p{P}\p{S}])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],
-        { allowLeafNodes: true },
       ),
     ];
   }

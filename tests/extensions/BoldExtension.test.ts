@@ -174,6 +174,34 @@ describe("BoldExtension", () => {
         "X\\* *Test\\**&#x58;",
       );
     });
+
+    test.each([
+      ["\\*\\*a\\*\\* ", "\\\\\\*\\\\\\*a\\\\\\*\\\\\\*&#x20;"],
+      ["**a\\** ", "\\*\\*a\\\\\\*\\*&#x20;"],
+      ["\\_\\_a\\_\\_ ", "\\\\\\_\\\\\\_a\\\\\\_\\\\\\_&#x20;"],
+    ])("does not match escaped delimiters: %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
+      );
+    });
+
+    test.each([
+      ["\\\\**a** ", "\\\\", "a", "\\\\\\\\**a**&#x20;"],
+      ["**a\\\\** ", "", "a\\\\", "**a\\\\\\\\**&#x20;"],
+      ["**a\\*** ", "", "a\\*", "**a\\\\\\***&#x20;"],
+    ])("matches unescaped delimiters: %s", (input, before, content, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(before, b.strong(content), " ")],
+        md,
+      );
+    });
   });
 
   describe("parses DOM", () => {
