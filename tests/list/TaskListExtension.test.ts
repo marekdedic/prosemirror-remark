@@ -724,6 +724,67 @@ describe("TaskListExtension", () => {
       );
     });
 
+    test("`Enter` at the start of a checked task item adds an unchecked one above", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.ul(
+            b.taskListItem(
+              { checked: true },
+              b.p("<cursor>done"),
+              b.ul(b.taskListItem({ checked: true }, b.p("nested"))),
+            ),
+          ),
+        ],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.ul(
+            b.taskListItem(b.p()),
+            b.taskListItem(
+              { checked: true },
+              b.p("<cursor>done"),
+              b.ul(b.taskListItem({ checked: true }, b.p("nested"))),
+            ),
+          ),
+        ],
+        "* [ ] &#x20;\n* [x] done\n  * [x] nested",
+      );
+    });
+
+    test("`Enter` with the start of a checked task item selected keeps the rest checked", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.ul(b.taskListItem({ checked: true }, b.p("<start>Hel<end>lo"))),
+        ],
+        { anchor: "start", head: "end" },
+        "{Enter}",
+        (b) => [
+          b.ul(
+            b.taskListItem(b.p()),
+            b.taskListItem({ checked: true }, b.p("<cursor>lo")),
+          ),
+        ],
+        "* [ ] &#x20;\n* [x] lo",
+      );
+    });
+
+    test("`Enter` at the start of a later paragraph of a checked task item creates an unchecked one", () => {
+      expect(fx).toTransformInput(
+        (b) => [
+          b.ul(b.taskListItem({ checked: true }, b.p("a"), b.p("<cursor>b"))),
+        ],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.ul(
+            b.taskListItem({ checked: true }, b.p("a"), b.p()),
+            b.taskListItem(b.p("<cursor>b")),
+          ),
+        ],
+        "* [x] a\n* [ ] b",
+      );
+    });
+
     test("`Enter` at the end of a code block in a task item adds a line to the code", () => {
       expect(fxWithCodeBlock).toTransformInput(
         (b) => [b.ul(b.taskListItem(b.p("a"), b.code_block("b<cursor>")))],
