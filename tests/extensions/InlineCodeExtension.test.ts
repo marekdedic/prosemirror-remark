@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { renderProseMirror } from "vitest-prosemirror";
 
 import { BoldExtension } from "../../src/extensions/BoldExtension";
 import { BreakExtension } from "../../src/extensions/BreakExtension";
@@ -7,6 +8,7 @@ import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { ImageExtension } from "../../src/image/ImageExtension";
 import { createExtensionFixture } from "../utils/fixture";
+import { handleTextInput } from "../utils/input";
 
 describe("InlineCodeExtension", () => {
   const fx = createExtensionFixture(new InlineCodeExtension(), [
@@ -181,6 +183,34 @@ describe("InlineCodeExtension", () => {
         "`Test`",
       );
     });
+
+    test.each([
+      ["\\`a\\` ", "\\\\\\`a\\\\\\`&#x20;"],
+      ["\\`a` ", "\\\\\\`a\\`&#x20;"],
+      ["\\\\\\`a` ", "\\\\\\\\\\\\\\`a\\`&#x20;"],
+    ])("does not match escaped delimiters: %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
+      );
+    });
+
+    test.each([
+      ["\\\\`a` ", "\\\\", "a", "\\\\\\\\`a`&#x20;"],
+      ["`a\\` ", "", "a\\", "`a\\`&#x20;"],
+      ["\\`a `b` ", "\\`a ", "b", "\\\\\\`a `b`&#x20;"],
+    ])("matches unescaped delimiters: %s", (input, before, content, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(before, b.code(content), " ")],
+        md,
+      );
+    });
   });
 
   describe("Markdown inside inline code", () => {
@@ -236,6 +266,45 @@ describe("InlineCodeExtension", () => {
         "*a `b` c* ",
         (b) => [b.p(b.em("a ", b.code("b"), " c"), " <cursor>")],
         "*a `b` c*&#x20;",
+      );
+    });
+
+    test("a backslash in inline code does not escape a backtick after it", () => {
+      expect(fxWithMarks).toTransformInput(
+        (b) => [b.p(b.code("a\\"), "`b`<cursor>")],
+        "cursor",
+        " ",
+        (b) => [b.p(b.code("a\\b"), " <cursor>")],
+        "`a\\b`&#x20;",
+      );
+    });
+
+    test.each(["foo *a* ", "foo **a** ", "foo ~a~ ", "foo `a` "])(
+      "%j typed at once stays text",
+      (input) => {
+        const editor = renderProseMirror(fxWithMarks.b.doc(fxWithMarks.b.p()), {
+          editorProps: { plugins: fxWithMarks.pmu.plugins() },
+        });
+
+        expect(
+          handleTextInput(
+            editor,
+            fxWithMarks.pmu.inputRulesPlugin(),
+            1,
+            1,
+            input,
+          ),
+        ).toBe(false);
+      },
+    );
+
+    test("a backslash in inline code does not escape a delimiter after it", () => {
+      expect(fxWithMarks).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "**`C:\\`** ",
+        (b) => [b.p(b.strong(b.code("C:\\")), " <cursor>")],
+        "**`C:\\`**&#x20;",
       );
     });
 
