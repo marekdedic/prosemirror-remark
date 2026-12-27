@@ -1204,6 +1204,44 @@ describe("TaskListExtension", () => {
       );
     });
 
+    test("parses task items with the checkbox in the first paragraph", () => {
+      expect(fx).toParseDOM(
+        '<ul>\n<li>\n<p><input type="checkbox" checked disabled> a</p>\n<p>b</p>\n</li>\n<li><!-- c --><p><input type="checkbox" disabled> d</p></li>\n</ul>',
+        (b) => [
+          b.ul(
+            b.taskListItem({ checked: true }, b.p("a"), b.p("b")),
+            b.taskListItem({ checked: false }, b.p("d")),
+          ),
+        ],
+      );
+    });
+
+    test.each([
+      ["after text in the paragraph", '<p>a<input type="checkbox"></p>', ["a"]],
+      [
+        "after an element in the paragraph",
+        '<p><span>a</span><input type="checkbox"></p>',
+        ["a"],
+      ],
+      [
+        "in a later paragraph",
+        '<p>a</p><p><input type="checkbox">b</p>',
+        ["a", "b"],
+      ],
+      [
+        "in a paragraph after text",
+        'a<p><input type="checkbox">b</p>',
+        ["a", "b"],
+      ],
+    ])(
+      "parses an item with a checkbox %s as a regular list item",
+      (_, html, paragraphs) => {
+        expect(fx).toParseDOM(`<ul><li>${html}</li></ul>`, (b) => [
+          b.ul(b.li(...paragraphs.map((text) => b.p(text)))),
+        ]);
+      },
+    );
+
     test("parses a list with a spread task item as spread", () => {
       expect(fx).toParseDOM(
         '<ul><li data-spread="true"><input type="checkbox" checked><p>a</p></li></ul>',

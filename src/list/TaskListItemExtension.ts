@@ -156,9 +156,10 @@ export class TaskListItemExtension extends NodeExtension<ListItem> {
           getAttrs: (dom: HTMLElement): false | { checked: boolean } => {
             // No instanceof check: the DOM may come from another window, e.g.
             // an iframe
-            const checkbox = dom.querySelector<HTMLInputElement>(
-              ":scope > input[type=checkbox], :scope > span > input[type=checkbox]",
-            );
+            const checkbox =
+              dom.querySelector<HTMLInputElement>(
+                ":scope > input[type=checkbox], :scope > span > input[type=checkbox]",
+              ) ?? findLooseCheckbox(dom);
             if (checkbox === null) {
               return false;
             }
@@ -266,6 +267,33 @@ export class TaskListItemExtension extends NodeExtension<ListItem> {
       typeof node.checked === "boolean"
     );
   }
+}
+
+// Rendered loose lists have the checkbox inside the item's first paragraph
+function findLooseCheckbox(item: HTMLElement): HTMLInputElement | null {
+  const checkbox = item.querySelector<HTMLInputElement>(
+    ":scope > p:first-child > input[type=checkbox]:first-child",
+  );
+  return checkbox?.parentElement &&
+    !hasTextBefore(checkbox.parentElement) &&
+    !hasTextBefore(checkbox)
+    ? checkbox
+    : null;
+}
+
+// `:first-child` ignores text
+function hasTextBefore(element: Element): boolean {
+  let sibling = element.previousSibling;
+  while (sibling !== null) {
+    if (
+      sibling.nodeType === sibling.TEXT_NODE &&
+      sibling.textContent?.trim() !== ""
+    ) {
+      return true;
+    }
+    sibling = sibling.previousSibling;
+  }
+  return false;
 }
 
 // A check needs content after it, so mdast-util-gfm-task-list-item writes an
