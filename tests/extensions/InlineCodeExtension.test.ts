@@ -7,6 +7,8 @@ import { InlineCodeExtension } from "../../src/extensions/InlineCodeExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { StrikethroughExtension } from "../../src/extensions/StrikethroughExtension";
 import { ImageExtension } from "../../src/image/ImageExtension";
+import { ExtendedAutolinkExtension } from "../../src/link/ExtendedAutolinkExtension";
+import { LinkExtension } from "../../src/link/LinkExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { handleTextInput } from "../utils/input";
 
@@ -21,6 +23,12 @@ describe("InlineCodeExtension", () => {
     new ItalicExtension(),
     new BoldExtension(),
     new StrikethroughExtension(),
+  ]);
+
+  const fxWithLinks = createExtensionFixture(new InlineCodeExtension(), [
+    new BreakExtension(),
+    new LinkExtension(),
+    new ExtendedAutolinkExtension(),
   ]);
 
   test("handles the `inlineCode` unist node", () => {
@@ -325,6 +333,49 @@ describe("InlineCodeExtension", () => {
         input,
         (b) => [b.p(b.code(content), " <cursor>")],
         markdown,
+      );
+    });
+
+    test.each([
+      ["`[[a](b)` ", "[a](b)", "`[a](b)`&#x20;"],
+      ["`x [[a](b) y` ", "x [a](b) y", "`x [a](b) y`&#x20;"],
+      ["`<http://a.test>` ", "<http://a.test>", "`<http://a.test>`&#x20;"],
+      ["`www.a.test b` ", "www.a.test b", "`www.a.test b`&#x20;"],
+      ["`me@a.test b` ", "me@a.test b", "`me@a.test b`&#x20;"],
+    ])("links stay text while typing %s", (input, content, markdown) => {
+      expect(fxWithLinks).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        input,
+        (b) => [b.p(b.code(content), " <cursor>")],
+        markdown,
+      );
+    });
+
+    test("a link ending in inline code being typed stays text", () => {
+      expect(fxWithLinks).toTransformInput(
+        (b) => [b.p("<cursor>")],
+        "cursor",
+        "[[a `b](c) d` ",
+        (b) => [b.p("[a ", b.code("b](c) d"), " <cursor>")],
+        "\\[a `b](c) d`&#x20;",
+      );
+    });
+
+    test("an unclosed backtick does not affect a link on the next line", () => {
+      expect(fxWithLinks).toTransformInput(
+        (b) => [b.p("a ` b", b.br(), "<cursor>")],
+        "cursor",
+        "[[c](d) ",
+        (b) => [
+          b.p(
+            "a ` b",
+            b.br(),
+            b.link({ href: "d", title: null }, "c"),
+            " <cursor>",
+          ),
+        ],
+        "a \\` b\\\n[c](d)&#x20;",
       );
     });
 
