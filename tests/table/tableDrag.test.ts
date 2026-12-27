@@ -1,9 +1,14 @@
 import { EditorState, TextSelection } from "prosemirror-state";
 import { CellSelection } from "prosemirror-tables";
-import { EditorView } from "prosemirror-view";
-import { afterEach, describe, expect, test } from "vitest";
+import {
+  type DirectEditorProps,
+  EditorView,
+  type NodeView,
+} from "prosemirror-view";
+import { afterEach, describe, expect, onTestFinished, test } from "vitest";
 
 import { TableExtension } from "../../src/table/TableExtension";
+import { TableHeaderExtension } from "../../src/table/TableHeaderExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { posOf } from "../utils/position";
 
@@ -39,10 +44,14 @@ function drag(...ys: Array<number>): EditorView {
   return target;
 }
 
-function mount(): EditorView {
-  const place = document.createElement("div");
-  document.body.append(place);
+function mount(
+  root = document,
+  props: Partial<DirectEditorProps> = {},
+): EditorView {
+  const place = root.createElement("div");
+  root.body.append(place);
   const mounted = new EditorView(place, {
+    ...props,
     handleScrollToSelection: (): boolean => true,
     state: EditorState.create({ doc, plugins: pmu.plugins() }),
   });
@@ -83,11 +92,14 @@ function selectedCells(target: EditorView): Array<string | undefined> {
 }
 
 function targetAt(target: EditorView, y: number): Element {
+  const { body } = target.dom.ownerDocument;
   if (y < 0 || y > target.state.doc.content.size) {
-    return document.body;
+    return body;
   }
   const { node } = target.domAtPos(y);
-  return node instanceof Element ? node : (node.parentElement ?? document.body);
+  return node.nodeType === node.ELEMENT_NODE
+    ? (node as Element)
+    : (node.parentElement ?? body);
 }
 
 function textRange(target: EditorView): [number, number] | null {
@@ -103,6 +115,27 @@ const afterStart = posOf(doc, "after");
 describe("a drag from a cell", () => {
   test("down out of the table takes in the table and the text up to the pointer", () => {
     const target = drag(posOf(doc, "a1"), posOf(doc, "after") + 2);
+
+    expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 2]);
+  });
+
+  test("rendered in another window, e.g. an iframe, out of the table takes in the table", () => {
+    const iframe = document.createElement("iframe");
+    document.body.append(iframe);
+    onTestFinished(() => {
+      iframe.remove();
+    });
+    const root = (iframe.contentWindow as unknown as typeof window).document;
+    const target = mount(root, {
+      nodeViews: {
+        [new TableHeaderExtension().proseMirrorNodeName()]: (): NodeView => {
+          const dom = root.createElement("th");
+          return { contentDOM: dom, dom };
+        },
+      },
+    });
+    mouse(target, "mousedown", posOf(doc, "a1"));
+    mouse(target, "mousemove", posOf(doc, "after") + 2);
 
     expect(textRange(target)).toStrictEqual([beforeEnd, afterStart + 2]);
   });
