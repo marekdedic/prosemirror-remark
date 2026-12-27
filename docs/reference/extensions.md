@@ -8,7 +8,7 @@ Node views only work if you pass `pmu.nodeViews()` to your `EditorView`, and eve
 
 In keyboard shortcuts, `Mod` is `Cmd` on macOS and `Ctrl` elsewhere.
 
-Input rules that start a block (headings, lists, block quotes, …) work at the start of a paragraph, after up to three spaces, as in Markdown. Input rules for inline formatting apply once you type the character after the closing delimiter, so typing `**bold** ` makes the text bold when you type the space. A delimiter escaped with a backslash, such as in `\*text\*`, doesn't apply formatting, and the backslash stays in the text.
+Input rules that start a block (headings, lists, block quotes, …) work at the start of a paragraph, after up to three spaces, as in Markdown. Input rules for inline formatting apply once you type the character after the closing delimiter, so typing `**bold** ` makes the text bold when you type the space. A delimiter escaped with a backslash, such as in `\*text\*`, doesn't apply formatting, and the backslash stays in the text. Delimiters after a backtick that isn't closed yet don't apply formatting or create links either, as they may be inside inline code. To format or link text after a literal backtick, escape the backtick or use a keyboard shortcut.
 
 ## Document structure
 

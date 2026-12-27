@@ -14,6 +14,7 @@ import {
   markdownInlineAutolinkLiteralParser,
   markdownInlineParser,
 } from "../utils/markdownParser";
+import { maskTypedCode, placeholder } from "../utils/typedCode";
 import { typedSpaceCharacters } from "../utils/typedSpace";
 import { normaliseTitle } from "./linkTransaction";
 
@@ -36,6 +37,8 @@ interface TextChange {
 }
 
 interface TypedInput {
+  // `text` with the content of inline code that is still being typed masked
+  codeMasked: string;
   // Where the typed text starts. The document holds `text` up to here.
   from: number;
   // The textblock's text up to `from`, followed by the typed text
@@ -72,6 +75,7 @@ export function autolinkLiteralInputRule(markType: MarkType): InputRule {
       if (
         link?.isLiteral !== true ||
         /[\s\ufffc]/u.test(text.slice(link.end)) ||
+        inTypedCode(input, link) ||
         inUnfinishedLink(text, link.start)
       ) {
         return null;
@@ -113,6 +117,7 @@ export function linkInputRule(markType: MarkType): InputRule {
       if (
         link?.end !== input.text.length ||
         link.contentEnd === null ||
+        inTypedCode(input, link) ||
         (input.text.startsWith("<", link.start) &&
           inUnfinishedLink(input.text, link.start)) ||
         input.textblockStart + link.contentEnd > input.from
@@ -156,6 +161,13 @@ export function linkInputRule(markType: MarkType): InputRule {
         .setStoredMarks(marksAfter);
     },
     { inCodeMark: false },
+  );
+}
+
+// Whether either end of the link is in inline code that is still being typed
+function inTypedCode(input: TypedInput, link: ParsedLink): boolean {
+  return [link.start, link.end - 1].some(
+    (offset) => input.codeMasked[offset] !== input.text[offset],
   );
 }
 
@@ -375,7 +387,11 @@ function textChanges(
 // match positions. A hard break is a line ending and another inline node is
 // U+FFFC per position. Code text lost its delimiters, so it is "§": punctuation
 // like a backtick, but not one a backslash escapes.
-function textForParsing(textblock: ProseMirrorNode, to: number): string {
+function textForParsing(
+  textblock: ProseMirrorNode,
+  to: number,
+  hardBreak = "\n",
+): string {
   let text = "";
   textblock.forEach((node, offset) => {
     if (offset >= to) {
@@ -383,11 +399,11 @@ function textForParsing(textblock: ProseMirrorNode, to: number): string {
     }
     const length = Math.min(node.nodeSize, to - offset);
     if (node.type.name === "hard_break") {
-      text += "\n";
+      text += hardBreak;
     } else if (!node.isText) {
       text += "\ufffc".repeat(length);
     } else if (includesCodeMark(node.marks)) {
-      text += "\u00a7".repeat(length);
+      text += placeholder.repeat(length);
     } else {
       text += (node.text ?? "").slice(0, length);
     }
@@ -409,6 +425,11 @@ function typedInput(
     return null;
   }
   return {
+    // Typed inline code can't contain a hard break, unlike a line ending
+    codeMasked: maskTypedCode(
+      state.schema,
+      `${textForParsing($from.parent, $from.parentOffset, "\ufffc")}${typed}`,
+    ),
     from,
     text: `${textForParsing($from.parent, $from.parentOffset)}${typed}`,
     textblockStart: $from.start(),

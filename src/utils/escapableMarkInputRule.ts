@@ -5,6 +5,7 @@ import { InputRule } from "prosemirror-inputrules";
 import { MarkInputRule } from "prosemirror-unified";
 
 import { includesCodeMark } from "./hasCodeMark";
+import { maskTypedCode, placeholder } from "./typedCode";
 
 type InputRuleHandler = (
   state: EditorState,
@@ -14,13 +15,11 @@ type InputRuleHandler = (
   typed: string,
 ) => Transaction | null;
 
-// Punctuation like the characters it stands for, but never a delimiter
-const placeholder = "\u00a7";
-
-// A MarkInputRule whose matcher sees characters escaped with a backslash as
-// other punctuation. The backslashes stay in the document. For a code mark, whose
-// content has no escapes, the matcher has to check for them itself, and only
-// doesn't see backslashes that are in inline code already.
+// A MarkInputRule whose matcher sees characters escaped with a backslash, and
+// the content of inline code that is still being typed, as other punctuation. The
+// backslashes stay in the document. For a code mark, whose content has no escapes,
+// the matcher has to check for them itself, and only doesn't see backslashes that
+// are in inline code already.
 export function escapableMarkInputRule(
   matcher: RegExp,
   markType: MarkType,
@@ -35,13 +34,15 @@ export function escapableMarkInputRule(
   return new InputRule(
     /^[\s\S]+$/u,
     (state, { 0: text }, start, end, typed) => {
-      const masked = maskCodeBackslashes(
+      const masked = maskCodeMarks(
         state,
         text,
         start,
         start + text.length - typed.length,
       );
-      const match = matcher.exec(isCode ? masked : maskEscapes(masked));
+      const match = matcher.exec(
+        isCode ? masked : maskEscapes(maskTypedCode(state.schema, masked)),
+      );
       // Like prosemirror-inputrules, skips a match that starts in the typed text
       if (match === null || match[0].length < typed.length) {
         return null;
@@ -58,7 +59,7 @@ export function escapableMarkInputRule(
 }
 
 // Keeps the length of the text, so that offsets still match positions
-function maskCodeBackslashes(
+function maskCodeMarks(
   state: EditorState,
   text: string,
   start: number,
@@ -71,7 +72,7 @@ function maskCodeBackslashes(
       const codeEnd = Math.min(pos + node.nodeSize, from) - start;
       masked =
         masked.slice(0, codeStart) +
-        masked.slice(codeStart, codeEnd).replace(/\\/gu, placeholder) +
+        masked.slice(codeStart, codeEnd).replace(/[\\`]/gu, placeholder) +
         masked.slice(codeEnd);
     }
   });
