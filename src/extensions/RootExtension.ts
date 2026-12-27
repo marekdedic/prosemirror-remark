@@ -7,6 +7,11 @@ import type {
 
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
+import {
+  isEmptyParagraph,
+  withoutEmptyParagraphsBetweenLists,
+} from "../utils/emptyParagraphs";
+
 export class RootExtension extends NodeExtension<Root> {
   public override proseMirrorNodeName(): string {
     return "doc";
@@ -22,7 +27,9 @@ export class RootExtension extends NodeExtension<Root> {
   ): Array<Root> {
     return [
       {
-        children: withoutEdgeParagraphs(convertedChildren),
+        children: withoutEmptyParagraphsBetweenLists(
+          withoutEdgeParagraphs(convertedChildren),
+        ),
         type: this.unistNodeName(),
       },
     ];
@@ -43,10 +50,6 @@ export class RootExtension extends NodeExtension<Root> {
       convertedChildren,
     );
   }
-}
-
-function isEmptyParagraph(node: RootContent): boolean {
-  return node.type === "paragraph" && node.children.length === 0;
 }
 
 // Markdown can't write empty paragraphs, only blank lines, which are dropped at
