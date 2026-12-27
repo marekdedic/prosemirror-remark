@@ -189,6 +189,16 @@ describe("BoldExtension", () => {
       );
     });
 
+    test("matches after a backtick without inline code in the schema", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        "` **a** ",
+        (b) => [b.p("` ", b.strong("a"), " ")],
+        "\\` **a**&#x20;",
+      );
+    });
+
     test.each([
       ["\\\\**a** ", "\\\\", "a", "\\\\\\\\**a**&#x20;"],
       ["**a\\\\** ", "", "a\\\\", "**a\\\\\\\\**&#x20;"],
