@@ -367,6 +367,22 @@ test.each([
   );
 });
 
+test("removing bold from a table header that then reads as a delimiter row makes the list loose", () => {
+  const editor = renderProseMirror(
+    pmu.parse("- x\n  | **---** |\n  | --- |\n\ny\n"),
+    { editorProps: { plugins: pmu.plugins() } },
+  );
+
+  expect(editor.doc.child(0).attrs["spread"]).toBe(false);
+
+  const from = posOfNode(editor.doc, "table_header") + 1;
+  editor.setSelection({ anchor: from, head: from + 3 });
+  editor.type("{Mod-b}");
+
+  expect(editor.doc.child(0).attrs["spread"]).toBe(true);
+  expect(pmu.serialize(editor.doc)).toBe("* x\n\n  | --- |\n  | --- |\n\ny\n");
+});
+
 test("`Mod-k` edits a bare URL's URL, keeping its text", () => {
   const editor = renderProseMirror(pmu.parse("see https://a.test now\n"), {
     editorProps: { plugins: pmu.plugins() },

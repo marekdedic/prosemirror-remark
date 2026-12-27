@@ -16,6 +16,7 @@ import {
   type Selection,
   type Transaction,
 } from "prosemirror-state";
+import { AddMarkStep, RemoveMarkStep } from "prosemirror-transform";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
 import { fixLoadedDoc } from "../utils/fixLoadedDoc";
@@ -144,9 +145,9 @@ export function setListSpread(spread: boolean): Command {
 }
 
 // A range of the new document covering everything the transactions changed,
-// including attribute changes, whose step maps are empty. One range keeps this
-// linear in the number of steps; the lists between two distant changes are
-// checked too, which is cheap.
+// including attribute and mark changes, whose step maps are empty. One range
+// keeps this linear in the number of steps; the lists between two distant
+// changes are checked too, which is cheap.
 function changedRange(
   transactions: ReadonlyArray<Transaction>,
 ): [number, number] | null {
@@ -169,6 +170,9 @@ function changedRange(
       // Attribute and node mark steps, which leave positions unchanged
       if ("pos" in step && typeof step.pos === "number") {
         include(step.pos, step.pos + 1);
+      }
+      if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) {
+        include(step.from, step.to);
       }
     });
   }
