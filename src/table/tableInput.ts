@@ -31,21 +31,46 @@ export function tableInputRule(): InputRule {
   );
 }
 
+// Leaves out the characters at `skipped`, which has to be in ascending order
+function cutWithout(
+  content: Fragment,
+  from: number,
+  to: number,
+  skipped: Array<number>,
+): Fragment {
+  let result = Fragment.empty;
+  let start = from;
+  for (const position of skipped) {
+    if (position >= from && position < to) {
+      result = result.append(content.cut(start, position));
+      start = position + 1;
+    }
+  }
+  return result.append(content.cut(start, to));
+}
+
 function headerCells(paragraph: ProseMirrorNode): Array<Fragment> | null {
   const { content } = paragraph;
   if (paragraph.children.some((child) => child.type.name === "hard_break")) {
     return null;
   }
   const pipes: Array<number> = [];
+  const escapes: Array<number> = [];
   paragraph.forEach((child, offset) => {
     if (child.isText && !isCode(child)) {
+      // An escaped backslash doesn't escape a pipe after it
+      const regex = /\\[\\|]|\|/gu;
       const text = child.text ?? "";
       for (
-        let index = text.indexOf("|");
-        index >= 0;
-        index = text.indexOf("|", index + 1)
+        let match = regex.exec(text);
+        match !== null;
+        match = regex.exec(text)
       ) {
-        pipes.push(offset + index);
+        if (match[0] === "|") {
+          pipes.push(offset + match.index);
+        } else if (match[0] === "\\|") {
+          escapes.push(offset + match.index);
+        }
       }
     }
   });
@@ -59,7 +84,10 @@ function headerCells(paragraph: ProseMirrorNode): Array<Fragment> | null {
   return pipes
     .slice(1)
     .map((pipe, index) =>
-      trim(paragraph.type.schema, content.cut(pipes[index] + 1, pipe)),
+      trim(
+        paragraph.type.schema,
+        cutWithout(content, pipes[index] + 1, pipe, escapes),
+      ),
     );
 }
 

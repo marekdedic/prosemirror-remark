@@ -543,6 +543,60 @@ describe("TableExtension", () => {
       );
     });
 
+    test.each([
+      [
+        "an escaped pipe",
+        (b: TestBuilders): BuiltNode => b.p("| a \\| b | c |<cursor>"),
+        (b: TestBuilders): Array<BuiltNode> => [b.th("a | b"), b.th("c")],
+        "| a \\| b | c |\n| ------ | - |\n|        |   |",
+      ],
+      [
+        "several escaped pipes",
+        (b: TestBuilders): BuiltNode => b.p("| \\|\\| | b\\| |<cursor>"),
+        (b: TestBuilders): Array<BuiltNode> => [b.th("||"), b.th("b|")],
+        "| \\|\\| | b\\| |\n| ---- | --- |\n|      |     |",
+      ],
+      [
+        "an escaped pipe in a mark",
+        (b: TestBuilders): BuiltNode =>
+          b.p("| ", b.strong("a \\| b"), " | c |<cursor>"),
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.th(b.strong("a | b")),
+          b.th("c"),
+        ],
+        "| **a \\| b** | c |\n| ---------- | - |\n|            |   |",
+      ],
+    ])("%s doesn't split cells", (_, before, cells, markdown) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), before(b)],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(b.thr(...cells(b)), b.tr(b.td("<cursor>"), b.td())),
+          b.p(),
+        ],
+        `x\n\n${markdown}`,
+      );
+    });
+
+    test("a pipe after an escaped backslash splits cells", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p("x"), b.p("| a \\\\| b |<cursor>")],
+        "cursor",
+        "{Enter}",
+        (b) => [
+          b.p("x"),
+          b.table(
+            b.thr(b.th("a \\\\"), b.th("b")),
+            b.tr(b.td("<cursor>"), b.td()),
+          ),
+          b.p(),
+        ],
+        "x\n\n| a \\\\\\ | b |\n| ----- | - |\n|       |   |",
+      );
+    });
+
     test("whitespace in inline code at a cell's edges is kept", () => {
       expect(fx).toTransformInput(
         (b) => [
@@ -609,6 +663,15 @@ describe("TableExtension", () => {
           b.p("<cursor>"),
         ],
         "\\| a `|`",
+      ],
+      [
+        "an escaped trailing pipe",
+        (b: TestBuilders): Array<BuiltNode> => [b.p("| a | b \\|<cursor>")],
+        (b: TestBuilders): Array<BuiltNode> => [
+          b.p("| a | b \\|"),
+          b.p("<cursor>"),
+        ],
+        "\\| a | b \\\\|",
       ],
       [
         "a hard break",
