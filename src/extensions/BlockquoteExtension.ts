@@ -11,6 +11,7 @@ import { wrapIn } from "prosemirror-commands";
 import { type InputRule, wrappingInputRule } from "prosemirror-inputrules";
 import { createProseMirrorNode, NodeExtension } from "prosemirror-unified";
 
+import { withoutEmptyParagraphsBetweenLists } from "../utils/emptyParagraphs";
 import { typedSpace } from "../utils/typedSpace";
 
 export class BlockquoteExtension extends NodeExtension<Blockquote> {
@@ -52,7 +53,7 @@ export class BlockquoteExtension extends NodeExtension<Blockquote> {
   ): Array<Blockquote> {
     return [
       {
-        children: convertedChildren,
+        children: withoutEmptyParagraphsBetweenLists(convertedChildren),
         type: this.unistNodeName(),
       },
     ];

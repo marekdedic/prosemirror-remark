@@ -512,6 +512,51 @@ test.each([
   },
 );
 
+test.each([
+  [
+    "bullet lists",
+    [b.ul(b.li(b.p("a"))), b.p(), b.ul(b.li(b.p("b")))],
+    [b.ul(b.li(b.p("a"))), b.ul(b.li(b.p("b")))],
+    "> * a\n>\n> - b\n",
+  ],
+  [
+    "ordered lists",
+    [b.ol(b.li(b.p("a"))), b.p(), b.ol(b.li(b.p("b")))],
+    [b.ol(b.li(b.p("a"))), b.ol(b.li(b.p("b")))],
+    "> 1. a\n>\n> 1) b\n",
+  ],
+  [
+    "three bullet lists",
+    [
+      b.ul(b.li(b.p("a"))),
+      b.p(),
+      b.p(),
+      b.ul(b.li(b.p("b"))),
+      b.p(),
+      b.ul(b.li(b.p("c"))),
+    ],
+    [b.ul(b.li(b.p("a"))), b.ul(b.li(b.p("b"))), b.ul(b.li(b.p("c")))],
+    "> * a\n>\n> - b\n>\n> * c\n",
+  ],
+])(
+  "keeps %s separated by empty paragraphs apart on a round trip",
+  (_name, blocks, expected, markdown) => {
+    expect(pmu.parse(pmu.serialize(b.doc(...blocks)))).toEqualProseMirrorNode(
+      b.doc(...expected),
+    );
+    expect(pmu.serialize(b.doc(b.blockquote(...blocks)))).toBe(markdown);
+  },
+);
+
+test("keeps empty paragraphs that aren't between two lists", () => {
+  const blocks = [b.ul(b.li(b.p("a"))), b.p(), b.p("b"), b.p(), b.p("c")];
+
+  expect(pmu.serialize(b.doc(...blocks))).toBe("* a\n\n\n\nb\n\n\n\nc\n");
+  expect(pmu.serialize(b.doc(b.blockquote(...blocks)))).toBe(
+    "> * a\n>\n>\n>\n> b\n>\n>\n>\n> c\n",
+  );
+});
+
 test("`Mod-k` edits an autolink's URL, keeping its text", () => {
   const editor = renderProseMirror(pmu.parse("see <https://a.test> now\n"), {
     editorProps: { plugins: pmu.plugins() },
