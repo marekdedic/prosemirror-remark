@@ -1,7 +1,10 @@
-import type { LinkReference } from "mdast";
+import type { Definition, LinkReference, Nodes } from "mdast";
 import type { Mark, Node as ProseMirrorNode, Schema } from "prosemirror-model";
+import type { Node as UnistNode } from "unist";
 
 import { type Extension, MarkExtension } from "prosemirror-unified";
+
+import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import {
   DefinitionExtension,
@@ -14,6 +17,13 @@ import { LinkExtension } from "./LinkExtension";
 export interface LinkReferenceExtensionContext {
   marks: Record<string, Array<Mark>>;
 }
+
+// ProseMirror joins adjacent text when building its parent. The link marks
+// need their final URL and title by then, even for definitions further down.
+const definitionsByReference = new WeakMap<
+  LinkReference,
+  Map<string, Definition>
+>();
 
 export class LinkReferenceExtension extends MarkExtension<LinkReference> {
   public override dependencies(): Array<Extension> {
@@ -58,6 +68,12 @@ export class LinkReferenceExtension extends MarkExtension<LinkReference> {
     return null;
   }
 
+  public override unifiedInitializationHook(
+    processor: UnifiedProcessor,
+  ): UnifiedProcessor {
+    return processor.use(indexDefinitions);
+  }
+
   public override unistNodeName(): "linkReference" {
     return "linkReference";
   }
@@ -70,12 +86,15 @@ export class LinkReferenceExtension extends MarkExtension<LinkReference> {
       LinkReferenceExtension: LinkReferenceExtensionContext;
     }>,
   ): Array<ProseMirrorNode> {
-    // Until resolved, the identifier stands in for the title, so that adjacent
-    // references to different definitions don't merge into a single link.
+    const definition = definitionsByReference.get(node)?.get(node.identifier);
+    // For unist nodes supplied directly, keep the identifier until resolution.
     const mark = proseMirrorSchema.marks["link"].create({
-      href: null,
-      title: node.identifier,
+      href: definition?.url ?? null,
+      title: definition === undefined ? node.identifier : definition.title,
     });
+    if (definition !== undefined) {
+      return addMarkToNodes(convertedChildren, mark);
+    }
     // Identifiers come from the document, so they can be e.g. `constructor`.
     context.LinkReferenceExtension ??= {
       marks: Object.create(null) as LinkReferenceExtensionContext["marks"],
@@ -83,4 +102,22 @@ export class LinkReferenceExtension extends MarkExtension<LinkReference> {
     (context.LinkReferenceExtension.marks[node.identifier] ??= []).push(mark);
     return addMarkToNodes(convertedChildren, mark);
   }
+}
+
+function indexDefinitions(): (tree: UnistNode) => void {
+  return (tree) => {
+    const definitions = new Map<string, Definition>();
+    function visit(node: Nodes): void {
+      if (node.type === "definition") {
+        if (!definitions.has(node.identifier)) {
+          definitions.set(node.identifier, node);
+        }
+      } else if (node.type === "linkReference") {
+        definitionsByReference.set(node, definitions);
+      } else if ("children" in node) {
+        node.children.forEach(visit);
+      }
+    }
+    visit(tree as Nodes);
+  };
 }
