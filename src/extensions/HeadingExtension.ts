@@ -8,7 +8,6 @@ import type {
 } from "prosemirror-model";
 import type { Command } from "prosemirror-state";
 
-import { setBlockType } from "prosemirror-commands";
 import {
   createProseMirrorNode,
   EnterInputRule,
@@ -20,6 +19,7 @@ import { isAtStart } from "../utils/isAtStart";
 import { lineEndingGlobal } from "../utils/lineEnding";
 import { replaceParagraphOnEnter } from "../utils/replaceParagraphOnEnter";
 import { withoutTrailingBreaks } from "../utils/trailingBreaks";
+import { transactionCommand } from "../utils/transactionCommand";
 import { ParagraphExtension } from "./ParagraphExtension";
 import { TextExtension } from "./TextExtension";
 
@@ -67,9 +67,7 @@ export class HeadingExtension extends NodeExtension<Heading> {
 
       if (newHeadingLevel > 0) {
         dispatch(
-          state.tr.setNodeMarkup(headingPosition, undefined, {
-            level: newHeadingLevel,
-          }),
+          state.tr.setNodeAttribute(headingPosition, "level", newHeadingLevel),
         );
       } else {
         dispatch(
@@ -149,10 +147,17 @@ export class HeadingExtension extends NodeExtension<Heading> {
       ),
     };
 
-    for (let i = 1; i <= 6; i++) {
-      keymap[`Shift-Mod-${i.toString()}`] = setBlockType(
-        proseMirrorSchema.nodes[this.proseMirrorNodeName()],
-        { level: i },
+    const heading = proseMirrorSchema.nodes[this.proseMirrorNodeName()];
+    for (let level = 1; level <= 6; level++) {
+      keymap[`Shift-Mod-${level.toString()}`] = transactionCommand(
+        ({ selection, tr }) => {
+          for (const { $from, $to } of selection.ranges) {
+            tr.setBlockType($from.pos, $to.pos, heading, (node) =>
+              node.type === heading ? { ...node.attrs, level } : { level },
+            );
+          }
+          return tr.docChanged ? tr.scrollIntoView() : null;
+        },
       );
     }
     return keymap;
