@@ -510,3 +510,19 @@ test.each([
     `| ${cell} |\n${line}\n`,
   );
 });
+
+test.each([
+  ["~a.~b", b.p("~a.~b")],
+  ["a~.b~ c", b.p("a~.b~ c")],
+  ["~~a ~b~~ c", b.p(b.strikethrough("a ~b"), " c")],
+  ["~`a`~b", b.p("~", b.code("a"), "~b")],
+])("typing %j gives the same strikethrough as GFM", (markdown, block) => {
+  const node = b.doc(block);
+  const editor = renderProseMirror(b.doc(b.p()), {
+    editorProps: { plugins: pmu.plugins() },
+  });
+  editor.type(markdown);
+
+  expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
+  expect(editor.doc).toEqualProseMirrorNode(node);
+});

@@ -12,7 +12,7 @@ import type { Command, Transaction } from "prosemirror-state";
 import { toggleMark } from "prosemirror-commands";
 import { MarkExtension } from "prosemirror-unified";
 
-import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
+import { codeMarkInputRule } from "../utils/codeMarkInputRule";
 
 export class InlineCodeExtension extends MarkExtension<InlineCode> {
   public override processConvertedUnistNodes([convertedNode]: [
@@ -29,7 +29,7 @@ export class InlineCodeExtension extends MarkExtension<InlineCode> {
   ): Array<InputRule> {
     return [
       // Only the opening delimiter can be escaped, by an odd number of backslashes
-      escapableMarkInputRule(
+      codeMarkInputRule(
         // eslint-disable-next-line regexp/no-super-linear-move -- Input rules only get the last 500 characters
         /(?<opening>(?<!`|(?<!\\)(?:\\\\)*\\)(?<delimiter>`+)(?!`)(?<padding> ?)(?=\S))(?<content>(?:[^`]|(?!\k<delimiter>(?!`))`+(?!`))+)(?<closing>(?<=\S)\k<padding>\k<delimiter>)(?<trailing>[^`])$/u,
         proseMirrorSchema.marks[this.proseMirrorMarkName()],

@@ -179,8 +179,8 @@ describe("HorizontalRuleExtension", () => {
     test("does not match `***bold italic***`", () => {
       expect(fx).toTransformBlockInput(
         "***bold italic***",
-        (b) => [b.p(b.strong("*bold italic"), "*<cursor>")],
-        "**\\*bold italic**\\*",
+        (b) => [b.p("***bold italic***<cursor>")],
+        "\\*\\*\\*bold italic\\*\\*\\*",
       );
     });
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { BoldExtension } from "../../src/extensions/BoldExtension";
+import { BreakExtension } from "../../src/extensions/BreakExtension";
 import { ItalicExtension } from "../../src/extensions/ItalicExtension";
 import { createExtensionFixture } from "../utils/fixture";
 import { u } from "../utils/unist";
@@ -8,6 +9,7 @@ import { u } from "../utils/unist";
 describe("ItalicExtension", () => {
   const fx = createExtensionFixture(new ItalicExtension(), [
     new BoldExtension(),
+    new BreakExtension(),
   ]);
 
   test("handles the `emphasis` unist node", () => {
@@ -156,6 +158,59 @@ describe("ItalicExtension", () => {
       );
     });
 
+    test.each([
+      ["*a** b", "a", "* b", "*a*\\* b"],
+      ["*a**. b", "a", "*. b", "*a*\\*. b"],
+      ["*a*** b", "a", "** b", "*a*\\*\\* b"],
+      ["*a b** c", "a b", "* c", "*a b*\\* c"],
+      ["_a__ b", "a", "_ b", "*a*\\_ b"],
+      ["_a__. b", "a", "_. b", "*a*\\_. b"],
+    ])(
+      "keeps extra closing delimiters as text: %s",
+      (input, content, after, md) => {
+        expect(fx).toTransformInput(
+          (b) => [b.p()],
+          "start",
+          input,
+          (b) => [b.p(b.em(content), `${after}<cursor>`)],
+          md,
+        );
+      },
+    );
+
+    test("keeps an extra closing delimiter as text before a paragraph break", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        "*a**{Enter}",
+        (b) => [b.p(b.em("a"), "*"), b.p("<cursor>")],
+        "*a*\\*",
+      );
+    });
+
+    test("does not close at delimiters that can open bold", () => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        "*a **b** c* ",
+        (b) => [b.p(b.em("a ", b.strong("b"), " c"), " <cursor>")],
+        "*a **b** c*&#x20;",
+      );
+    });
+
+    test.each([
+      ["*a**b ", "\\*a\\*\\*b&#x20;"],
+      ["*a ** ", "\\*a \\*\\*&#x20;"],
+    ])("does not match %s", (input, md) => {
+      expect(fx).toTransformInput(
+        (b) => [b.p()],
+        "start",
+        input,
+        (b) => [b.p(input)],
+        md,
+      );
+    });
+
     test("does not match *Test_", () => {
       expect(fx).toTransformInlineInput("*Test_", () => ["*Test_"], {
         intraword: "\\*Test_",
@@ -206,6 +261,36 @@ describe("ItalicExtension", () => {
       input,
       (b) => [b.p(b.em("a\\*b"), " <cursor>")],
       "*a\\\\\\*b*&#x20;",
+    );
+  });
+
+  test("closes after text typed before a character outside the BMP", () => {
+    expect(fx).toTransformTextInput(
+      (b) => [b.p("*a*<cursor>")],
+      "cursor",
+      "\u{1F600}",
+      (b) => [b.p(b.em("a"), "\u{1F600}<cursor>")],
+      "*a*\u{1F600}",
+    );
+  });
+
+  test("does not close between a symbol outside the BMP and a letter", () => {
+    expect(fx).toTransformInput(
+      (b) => [b.p("*\u{1F600}*<cursor>")],
+      "cursor",
+      "a",
+      (b) => [b.p("*\u{1F600}*a<cursor>")],
+      "\\*\u{1F600}\\*a",
+    );
+  });
+
+  test("a delimiter after a hard break can open italic, but not close it", () => {
+    expect(fx).toTransformInput(
+      (b) => [b.p("*a", b.br(), "*.b<cursor>")],
+      "cursor",
+      "* c",
+      (b) => [b.p("*a", b.br(), b.em(".b"), " c<cursor>")],
+      "\\*a\\\n*.b* c",
     );
   });
 
