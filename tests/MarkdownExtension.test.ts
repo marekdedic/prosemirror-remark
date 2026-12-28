@@ -643,3 +643,31 @@ test("passes the texts to the extensions", () => {
   ).toBe("Jazyk:");
   expect(popovers).toStrictEqual(["Obrázek", "Odkaz"]);
 });
+
+test.each([
+  ["***a*** b", b.p(b.em(b.strong("a")), " b")],
+  ["**a *b*** c", b.p(b.strong("a ", b.em("b")), " c")],
+  ["*a **b*** c", b.p(b.em("a ", b.strong("b")), " c")],
+  ["*a **b** c* d", b.p(b.em("a ", b.strong("b"), " c"), " d")],
+  ["*a *b** c", b.p(b.em("a b"), " c")],
+  ["*a **b* c", b.p("*a *", b.em("b"), " c")],
+  ["*a***b", b.p(b.em("a"), "**b")],
+  ["*a**b* c", b.p(b.em("a**b"), " c")],
+  ["**a *b** c", b.p("*", b.em("a b"), " c")],
+  ["**a**b", b.p(b.strong("a"), "b")],
+  ["*a.*b", b.p("*a.*b")],
+  ["*a.*, b", b.p(b.em("a."), ", b")],
+  ["a*.b.* c", b.p("a*.b.* c")],
+  ["__a__b__ c", b.p(b.strong("a__b"), " c")],
+  ["*`a`*b", b.p("*", b.code("a"), "*b")],
+  ["*`a*`* b", b.p(b.em(b.code("a*")), " b")],
+])("typing %j gives the same emphasis as CommonMark", (markdown, block) => {
+  const node = b.doc(block);
+  const editor = renderProseMirror(b.doc(b.p()), {
+    editorProps: { plugins: pmu.plugins() },
+  });
+  editor.type(markdown);
+
+  expect(pmu.parse(markdown)).toEqualProseMirrorNode(node);
+  expect(editor.doc).toEqualProseMirrorNode(node);
+});

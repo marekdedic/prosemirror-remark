@@ -278,6 +278,27 @@ describe("InlineCodeExtension", () => {
       );
     });
 
+    test.each([
+      ["*`a*`* ", "em", "a*", "*`a*`*&#x20;"],
+      ["*`*`* ", "em", "*", "*`*`*&#x20;"],
+      ["_`a_`_ ", "em", "a_", "*`a_`*&#x20;"],
+      ["**`a*`** ", "strong", "a*", "**`a*`**&#x20;"],
+      ["__`a_`__ ", "strong", "a_", "**`a_`**&#x20;"],
+      ["~`a~`~ ", "strikethrough", "a~", "~~`a~`~~&#x20;"],
+      ["~~`a~`~~ ", "strikethrough", "a~", "~~`a~`~~&#x20;"],
+    ] as const)(
+      "delimiters in inline code are not part of those around it: %s",
+      (input, mark, content, markdown) => {
+        expect(fxWithMarks).toTransformInput(
+          (b) => [b.p("<cursor>")],
+          "cursor",
+          input,
+          (b) => [b.p(b[mark](b.code(content)), " <cursor>")],
+          markdown,
+        );
+      },
+    );
+
     test("a backslash in inline code does not escape a backtick after it", () => {
       expect(fxWithMarks).toTransformInput(
         (b) => [b.p(b.code("a\\"), "`b`<cursor>")],

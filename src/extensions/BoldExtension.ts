@@ -12,7 +12,7 @@ import { toggleMark } from "prosemirror-commands";
 import { MarkExtension } from "prosemirror-unified";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
-import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
+import { delimiterInputRule } from "../utils/delimiterInputRule";
 
 const normalWeight = /^(?:normal|lighter|[1-4]\d{2})$/u;
 
@@ -23,19 +23,12 @@ export class BoldExtension extends MarkExtension<Strong> {
     return { children: convertedNodes, type: this.unistNodeName() };
   }
 
-  public override proseMirrorInputRules(
-    proseMirrorSchema: Schema<string, string>,
-  ): Array<InputRule> {
+  public override proseMirrorInputRules(): Array<InputRule> {
+    // `***` makes both italic and bold text, so the rules handle both
+    const markNames = ["em", this.proseMirrorMarkName()] as const;
     return [
-      escapableMarkInputRule(
-        /(?<opening>(?<!\*)\*\*)(?<content>\S(?:.*\S)?)(?<closing>\*\*)(?<trailing>[\s\S])$/u,
-        proseMirrorSchema.marks[this.proseMirrorMarkName()],
-      ),
-      // CommonMark allows `_` emphasis only next to whitespace or punctuation
-      escapableMarkInputRule(
-        /(?<opening>(?<![^\s\p{P}\p{S}]|_)__)(?<content>\S(?:.*\S)?)(?<closing>__)(?<trailing>[\s\p{P}\p{S}])$/u,
-        proseMirrorSchema.marks[this.proseMirrorMarkName()],
-      ),
+      delimiterInputRule({ delimiter: "*", markNames }),
+      delimiterInputRule({ delimiter: "_", markNames }),
     ];
   }
 

@@ -18,7 +18,7 @@ import type { UnifiedProcessor } from "../utils/UnifiedProcessor";
 
 import { addMarkToNodes } from "../utils/addMarkToNodes";
 import { buildUnifiedExtension } from "../utils/buildUnifiedExtension";
-import { escapableMarkInputRule } from "../utils/escapableMarkInputRule";
+import { delimiterInputRule } from "../utils/delimiterInputRule";
 
 export class StrikethroughExtension extends MarkExtension<Delete> {
   public override processConvertedUnistNodes(
@@ -27,19 +27,9 @@ export class StrikethroughExtension extends MarkExtension<Delete> {
     return { children: convertedNodes, type: this.unistNodeName() };
   }
 
-  public override proseMirrorInputRules(
-    proseMirrorSchema: Schema<string, string>,
-  ): Array<InputRule> {
-    return [
-      escapableMarkInputRule(
-        /(?<opening>(?<!~)~)(?<content>[^\s~](?:.*[^\s~])?)(?<closing>~)(?<trailing>[^~])$/u,
-        proseMirrorSchema.marks[this.proseMirrorMarkName()],
-      ),
-      escapableMarkInputRule(
-        /(?<opening>(?<!~)~~)(?<content>[^\s~](?:.*[^\s~])?)(?<closing>~~)(?<trailing>[^~])$/u,
-        proseMirrorSchema.marks[this.proseMirrorMarkName()],
-      ),
-    ];
+  public override proseMirrorInputRules(): Array<InputRule> {
+    const name = this.proseMirrorMarkName();
+    return [delimiterInputRule({ delimiter: "~", markNames: [name, name] })];
   }
 
   public override proseMirrorMarkName(): string {

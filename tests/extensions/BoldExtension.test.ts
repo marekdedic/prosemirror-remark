@@ -150,34 +150,37 @@ describe("BoldExtension", () => {
 
     test.each([
       ["**Test__", { intraword: "\\*\\*Test__", spaced: "\\*\\*Test\\_\\_" }],
-      ["**Test_*", "\\*\\*Test\\_\\*"],
-      ["**Test*_", "\\*\\*Test\\*\\_"],
-      ["**Test* *", "\\*\\*Test\\* \\*"],
     ] as const)("does not match %s", (input, md) => {
       expect(fx).toTransformInlineInput(input, () => [input], md);
     });
 
-    test("does not match mismatched *_ pairs", () => {
-      expect(fx).toTransformInlineInput(
-        "X*_Test**X",
-        (b) => ["X", b.em("_Test*"), "X"],
-        "&#x58;*\\_Test\\**&#x58;",
-      );
-      expect(fx).toTransformInlineInput(
-        "X_*Test**X",
-        (b) => ["X_", b.em("Test*"), "X"],
-        "X\\_*Test\\**&#x58;",
-      );
-      expect(fx).toTransformInlineInput(
-        "X* *Test**X",
-        (b) => ["X* ", b.em("Test*"), "X"],
-        "X\\* *Test\\**&#x58;",
-      );
+    test.each([
+      ["**Test_* ", "Test_", " ", "\\**Test\\_*&#x20;"],
+      ["**Test* * ", "Test", " * ", "\\**Test* \\*&#x20;"],
+      ["**a\\** ", "a\\*", " ", "\\**a\\\\\\**&#x20;"],
+    ])(
+      "closes only italic with a single *: %s",
+      (input, content, after, md) => {
+        expect(fx).toTransformInput(
+          (b) => [b.p()],
+          "start",
+          input,
+          (b) => [b.p("*", b.em(content), `${after}<cursor>`)],
+          md,
+        );
+      },
+    );
+
+    test.each([
+      ["X*_Test**X", "X\\*\\_Test\\*\\*X"],
+      ["X_*Test**X", "X\\_\\*Test\\*\\*X"],
+      ["X* *Test**X", "X\\* \\*Test\\*\\*X"],
+    ])("does not match mismatched *_ pairs: %s", (input, md) => {
+      expect(fx).toTransformInlineInput(input, () => [input], md);
     });
 
     test.each([
       ["\\*\\*a\\*\\* ", "\\\\\\*\\\\\\*a\\\\\\*\\\\\\*&#x20;"],
-      ["**a\\** ", "\\*\\*a\\\\\\*\\*&#x20;"],
       ["\\_\\_a\\_\\_ ", "\\\\\\_\\\\\\_a\\\\\\_\\\\\\_&#x20;"],
     ])("does not match escaped delimiters: %s", (input, md) => {
       expect(fx).toTransformInput(
