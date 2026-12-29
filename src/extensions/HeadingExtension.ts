@@ -1,8 +1,10 @@
 import type { Heading, PhrasingContent } from "mdast";
 import type { InputRule } from "prosemirror-inputrules";
 import type {
+  Attrs,
   DOMOutputSpec,
   NodeSpec,
+  NodeType,
   Node as ProseMirrorNode,
   Schema,
 } from "prosemirror-model";
@@ -35,6 +37,11 @@ const singleLine = (node: PhrasingContent): PhrasingContent => {
   }
   return node;
 };
+
+const withLevel =
+  (heading: NodeType, level: number) =>
+  (node: ProseMirrorNode): Attrs =>
+    node.type === heading ? { ...node.attrs, level } : { level };
 
 export class HeadingExtension extends NodeExtension<Heading> {
   private static headingLevelCommandBuilder(
@@ -100,9 +107,11 @@ export class HeadingExtension extends NodeExtension<Heading> {
         /^\s{0,3}(?<hashes>#{1,6})\s$/u,
         (state, match, start, end) => {
           const nodeType = proseMirrorSchema.nodes[this.proseMirrorNodeName()];
-          const attrs = { level: match.groups?.["hashes"].length };
+          const level = match.groups?.["hashes"].length ?? 1;
           if (match[0].endsWith("\n")) {
-            return replaceParagraphOnEnter(state, start, end, nodeType, attrs);
+            return replaceParagraphOnEnter(state, start, end, nodeType, {
+              level,
+            });
           }
           const $start = state.doc.resolve(start);
           if (
@@ -114,7 +123,7 @@ export class HeadingExtension extends NodeExtension<Heading> {
           }
           return state.tr
             .delete(start, end)
-            .setBlockType(start, start, nodeType, attrs);
+            .setBlockType(start, start, nodeType, withLevel(nodeType, level));
         },
         { inCodeMark: false },
       ),
@@ -152,8 +161,11 @@ export class HeadingExtension extends NodeExtension<Heading> {
       keymap[`Shift-Mod-${level.toString()}`] = transactionCommand(
         ({ selection, tr }) => {
           for (const { $from, $to } of selection.ranges) {
-            tr.setBlockType($from.pos, $to.pos, heading, (node) =>
-              node.type === heading ? { ...node.attrs, level } : { level },
+            tr.setBlockType(
+              $from.pos,
+              $to.pos,
+              heading,
+              withLevel(heading, level),
             );
           }
           return tr.docChanged ? tr.scrollIntoView() : null;
