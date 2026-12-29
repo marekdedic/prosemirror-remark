@@ -163,6 +163,20 @@ describe("HeadingExtension", () => {
       );
     });
 
+    test.each([
+      ["#", 1],
+      ["###", 3],
+      ["######", 6],
+    ])("`%s ` in a level 6 heading keeps its id", (hashes, level) => {
+      expect(withIds).toTransformInput(
+        (b) => [b.heading({ id: "x", level: 6 }, "Hello")],
+        "start",
+        `${hashes} `,
+        (b) => [b.heading({ id: "x", level }, "<cursor>Hello")],
+        `${hashes} Hello`,
+      );
+    });
+
     test("Mod-Shift-4 keeps each heading's own id in a mixed selection", () => {
       expect(withIds).toTransformInput(
         (b) => [
