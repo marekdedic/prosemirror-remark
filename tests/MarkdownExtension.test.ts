@@ -293,11 +293,30 @@ test.each([
     ),
     "[a](https://x.test)[b](https://y.test)\n",
   ],
+  [
+    "[a][x][b][y]\n\n[x]: /u\n[y]: /u",
+    b.p(b.link({ href: "/u" }, "ab")),
+    "[ab](/u)\n",
+  ],
+  [
+    '[a](/u "Title")[b][x]\n\n[x]: /u "Title"',
+    b.p(b.link({ href: "/u", title: "Title" }, "ab")),
+    '[ab](/u "Title")\n',
+  ],
+  [
+    '[a][x][b][y]\n\n[x]: /u "First"\n[y]: /u "Second"',
+    b.p(
+      b.link({ href: "/u", title: "First" }, "a"),
+      b.link({ href: "/u", title: "Second" }, "b"),
+    ),
+    '[a](/u "First")[b](/u "Second")\n',
+  ],
 ])("references %s", (markdown, block, serialized) => {
   const parsed = pmu.parse(markdown);
 
   expect(parsed).toEqualProseMirrorNode(b.doc(block));
   expect(pmu.serialize(parsed)).toBe(serialized);
+  expect(pmu.parse(serialized)).toEqualProseMirrorNode(parsed);
 });
 
 test.each([
