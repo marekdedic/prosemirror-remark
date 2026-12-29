@@ -1,3 +1,5 @@
+import type { NodeSpec } from "prosemirror-model";
+
 import { toggleMark } from "prosemirror-commands";
 import { describe, expect, test } from "vitest";
 
@@ -132,6 +134,59 @@ describe("HeadingExtension", () => {
         "{Shift-Tab}",
         (b) => [b.p("<cursor>Hello")],
         "Hello",
+      );
+    });
+  });
+
+  describe("heading levels with extra attributes", () => {
+    class IdentifiedHeadingExtension extends HeadingExtension {
+      public override proseMirrorNodeSpec(): NodeSpec {
+        const spec = super.proseMirrorNodeSpec();
+        return { ...spec, attrs: { ...spec.attrs, id: { default: null } } };
+      }
+    }
+
+    const withIds = createExtensionFixture(new IdentifiedHeadingExtension());
+
+    test.each([
+      ["#", 3],
+      ["{Tab}", 3],
+      ["{Shift-Tab}", 1],
+      ["{Backspace}", 1],
+    ] as const)("%s keeps the heading's id", (input, level) => {
+      expect(withIds).toTransformInput(
+        (b) => [b.heading({ id: "x", level: 2 }, "Hello")],
+        "start",
+        input,
+        (b) => [b.heading({ id: "x", level }, "<cursor>Hello")],
+        `${"#".repeat(level)} Hello`,
+      );
+    });
+
+    test("Mod-Shift-4 keeps each heading's own id in a mixed selection", () => {
+      expect(withIds).toTransformInput(
+        (b) => [
+          b.heading({ id: "x", level: 2 }, "a<from>b"),
+          b.p("c"),
+          b.heading({ id: "y", level: 1 }, "d<to>e"),
+        ],
+        { anchor: "from", head: "to" },
+        "{Mod-Shift-4}",
+        (b) => [
+          b.heading({ id: "x", level: 4 }, "a<anchor>b"),
+          b.heading({ level: 4 }, "c"),
+          b.heading({ id: "y", level: 4 }, "d<head>e"),
+        ],
+        "#### ab\n\n#### c\n\n#### de",
+      );
+    });
+
+    test("a shortcut for the current level does not apply", () => {
+      expect(withIds).toReportKeymapApplicability(
+        (b) => [b.heading({ id: "x", level: 2 }, "He<cursor>llo")],
+        "cursor",
+        "Shift-Mod-2",
+        false,
       );
     });
   });
